@@ -54,7 +54,7 @@ export default function Home() {
           <div className="h-[300px] border border-primary/10 bg-surface/5 relative group overflow-hidden">
             {/* Photo */}
             <Image
-              src="/profile/puru.jpg"
+              src="/profile/puru.jpeg"
               alt="Puru Gupta"
               fill
               className="object-cover object-top"

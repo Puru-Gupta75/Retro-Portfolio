@@ -14,7 +14,7 @@ export const IdentityPanel: React.FC = () => {
       <div className="relative group aspect-square bg-surface/20 border border-primary/10 flex items-center justify-center overflow-hidden">
         {/* Actual photo */}
         <Image
-          src="/profile/puru.jpg"
+          src="/profile/puru.jpeg"
           alt="Puru Gupta"
           fill
           className="object-cover object-top"
