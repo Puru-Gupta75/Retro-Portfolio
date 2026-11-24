@@ -1,9 +1,11 @@
 import { Command, CommandResult } from './types';
 import { systemStore } from '@/store/useSystemStore';
+import { resolvePageAlias } from '@/lib/navigation';
 
 /**
  * COMMAND_REGISTRY
- * The single source of truth for all system actions.
+ * The single source of truth for all public terminal actions. There are no
+ * admin commands: the admin is reached only through its own sign-in at /admin.
  */
 export const COMMAND_REGISTRY: Record<string, Command> = {
   // --- SYSTEM COMMANDS ---
@@ -78,87 +80,22 @@ export const COMMAND_REGISTRY: Record<string, Command> = {
     })
   },
 
-  sync: {
-    name: 'sync',
-    description: 'TRIGGER MANUAL DATA SYNC (ADMIN ONLY)',
-    accessLevel: 'admin',
-    execute: async () => {
-      return {
-        outputs: [
-          { text: '[SYNC] INITIATED', type: 'ACTION' },
-          { text: '[SYNC] PIPELINE TRIGGERED VIA COMMAND_RUNTIME', type: 'INFO' },
-          { text: '[SYNC] MONITOR SYSTEM PANEL FOR PROGRESS', type: 'SYSTEM' }
-        ],
-        action: 'terminal_reset'
-      };
-    }
-  },
-
-  admin: {
-    name: 'admin',
-    description: 'INITIALIZE SECURE ADMIN RUNTIME',
+  go: {
+    name: 'go',
+    description: 'OPEN A PAGE [HOME|WORK|ABOUT|CONTACT|LAB]',
     accessLevel: 'public',
-    execute: (args, context) => {
-      if (systemStore.getState().adminModuleActive) {
+    execute: (args) => {
+      const target = resolvePageAlias(args[0] ?? '');
+      if (!target) {
         return {
-          outputs: [{ text: '[SYSTEM] ADMIN RUNTIME ALREADY INITIALIZED', type: 'INFO' }]
+          outputs: [
+            { text: '[ERROR] UNKNOWN_PAGE', type: 'ERROR' },
+            { text: '[SYSTEM] USAGE: GO [HOME|WORK|ABOUT|CONTACT|LAB]', type: 'INFO' },
+          ],
         };
       }
-
-      systemStore.setAdminModuleActive(true);
-      
-      return {
-        outputs: [
-          { text: '[SYSTEM] ADMIN MODE INITIALIZING...', type: 'ACTION' },
-          { text: '[AUTH] ELEVATED PRIVILEGES REQUESTED', type: 'INFO' },
-          { text: '[AUTH] REDIRECTING TO SECURE_LOGIN_GATE...', type: 'SUCCESS' }
-        ],
-        action: 'navigate',
-        data: '/admin'
-      };
-    }
-  },
-
-  logout: {
-    name: 'logout',
-    description: 'TERMINATE ADMIN SESSION AND PURGE PRIVILEGES',
-    accessLevel: 'public',
-    execute: async () => {
-      // 1. Destroy server session
-      try {
-        await fetch('/api/admin/logout', { method: 'POST' });
-      } catch (e) {}
-
-      // 2. Reset local state
-      systemStore.resetAdminState();
-
-      return {
-        outputs: [
-          { text: '[SYSTEM] ADMIN SESSION TERMINATED', type: 'ACTION' },
-          { text: '[SYSTEM] PRIVILEGES PURGED', type: 'INFO' },
-          { text: '[SYSTEM] RETURNING TO ROOT...', type: 'SUCCESS' }
-        ],
-        action: 'navigate',
-        data: '/'
-      };
-    }
-  },
-
-  exit: {
-    name: 'exit',
-    description: 'DEACTIVATE ADMIN MODULE VISIBILITY',
-    accessLevel: 'public',
-    execute: () => {
-      systemStore.setAdminModuleActive(false);
-      return {
-        outputs: [
-          { text: '[SYSTEM] ADMIN MODULE DEACTIVATED', type: 'ACTION' },
-          { text: '[SYSTEM] VISIBILITY TERMINATED', type: 'INFO' }
-        ],
-        action: 'navigate',
-        data: '/'
-      };
-    }
+      return { outputs: [{ text: `[SYSTEM] OPENING ${target}`, type: 'ACTION' }], action: 'navigate', data: target };
+    },
   },
 
   clear: {

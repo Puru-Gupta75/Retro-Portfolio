@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useSystem } from '@/context/SystemContext';
 
 export const SystemActions: React.FC = () => {
@@ -10,9 +10,16 @@ export const SystemActions: React.FC = () => {
     setIsBooting(true);
   };
 
+  // Wiping is two-step: the first press asks, the second (Confirm) wipes.
+  const [confirmingWipe, setConfirmingWipe] = useState(false);
+
   const handleClearState = () => {
-    localStorage.clear();
-    sessionStorage.clear();
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+    } catch {
+      // Storage blocked (private mode, site data disabled): nothing to wipe.
+    }
     window.location.reload();
   };
 
@@ -35,13 +42,40 @@ export const SystemActions: React.FC = () => {
         >
           [ RESTART_BOOT ]
         </button>
-        <button
-          onClick={handleClearState}
-          className="py-3 px-4 font-mono text-xs border border-red-400/60 text-red-300 hover:border-red-500 hover:bg-red-500/5 transition-colors uppercase"
-        >
-          [ WIPE_ALL_DATA ]
-        </button>
+        {!confirmingWipe && (
+          <button
+            type="button"
+            onClick={() => setConfirmingWipe(true)}
+            className="py-3 px-4 font-mono text-xs border border-red-400/60 text-red-300 hover:border-red-500 hover:bg-red-500/5 transition-colors uppercase"
+          >
+            [ WIPE_ALL_DATA ]
+          </button>
+        )}
       </div>
+      {confirmingWipe && (
+        <div role="alertdialog" aria-labelledby="wipe-confirm-text" className="border border-red-400/60 p-3 font-mono text-xs space-y-3">
+          <p id="wipe-confirm-text" className="text-red-300">
+            Clear this site&apos;s saved settings, handle and progress from this browser? This can&apos;t be undone.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setConfirmingWipe(false)}
+              className="py-2 px-4 border border-primary/40 hover:border-primary uppercase"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleClearState}
+              className="py-2 px-4 border border-red-400/60 text-red-300 hover:border-red-500 hover:bg-red-500/5 uppercase"
+            >
+              Confirm wipe
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

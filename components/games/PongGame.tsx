@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { GameAudio } from '@/lib/gameAudio';
+import { createFixedStepClock } from '@/lib/games/fixedStep';
 
 interface PongGameProps {
   onGameOver: (score: number) => void;
@@ -34,7 +35,7 @@ export default function PongGame({ onGameOver, onExit, contained = false, theme 
     onGameOver(score);
   }, [score, onGameOver]);
 
-  const gameLoop = useCallback(() => {
+  const gameLoop = useCallback((): boolean | void => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -123,8 +124,28 @@ export default function PongGame({ onGameOver, onExit, contained = false, theme 
     ctx.font = '20px monospace';
     ctx.fillText(score.toString(), 20, 30);
 
-    gameLoopRef.current = requestAnimationFrame(gameLoop);
+    return true;
   }, [score, endGame, contained, theme]);
+
+  // Fixed 60 Hz updates regardless of display refresh rate (lib/games/fixedStep.ts);
+  // nothing advances while the tab is hidden.
+  const clockRef = useRef(createFixedStepClock());
+  const startLoop = useCallback(() => {
+    clockRef.current.reset();
+    const frame = (now: number) => {
+      if (document.hidden) {
+        clockRef.current.reset();
+        gameLoopRef.current = requestAnimationFrame(frame);
+        return;
+      }
+      const steps = clockRef.current.steps(now);
+      for (let i = 0; i < steps; i++) {
+        if (gameLoop() !== true) return; // game over or unmounted
+      }
+      gameLoopRef.current = requestAnimationFrame(frame);
+    };
+    gameLoopRef.current = requestAnimationFrame(frame);
+  }, [gameLoop]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -148,7 +169,7 @@ export default function PongGame({ onGameOver, onExit, contained = false, theme 
 
     window.addEventListener('keydown', handleKeyDown, { passive: false });
     window.addEventListener('keyup', handleKeyUp, { passive: false });
-    gameLoopRef.current = requestAnimationFrame(gameLoop);
+    startLoop();
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
@@ -157,7 +178,7 @@ export default function PongGame({ onGameOver, onExit, contained = false, theme 
         cancelAnimationFrame(gameLoopRef.current);
       }
     };
-  }, [gameLoop, onExit, contained]);
+  }, [startLoop, onExit, contained]);
 
   if (contained) {
     const isRed = theme === 'red';

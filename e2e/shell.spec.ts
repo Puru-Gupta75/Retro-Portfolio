@@ -125,6 +125,54 @@ test.describe('shell, navigation and routes', () => {
     expect(headers['x-content-type-options']).toBe('nosniff');
     expect(headers['x-powered-by']).toBeUndefined();
   });
+
+  test('command palette: Ctrl+K opens a combobox, arrows choose, Enter navigates', async ({ page }) => {
+    await page.goto('/');
+    await page.keyboard.press('Control+k');
+    const dialog = page.getByRole('dialog', { name: 'Command palette' });
+    await expect(dialog).toBeVisible();
+    const box = dialog.getByRole('combobox');
+    await expect(box).toBeFocused();
+    await box.fill('contact');
+    const options = dialog.getByRole('option');
+    await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+    const activeId = await box.getAttribute('aria-activedescendant');
+    expect(activeId).toBeTruthy();
+    expect(await options.first().getAttribute('id')).toBe(activeId);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/contact$/);
+    await expect(dialog).toBeHidden();
+  });
+
+  test('command palette: Escape closes and returns focus; "go work" command', async ({ page }) => {
+    await page.goto('/');
+    const skip = page.getByRole('link', { name: /skip to content/i });
+    await page.keyboard.press('Tab');
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Control+k');
+    const dialog = page.getByRole('dialog', { name: 'Command palette' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(skip).toBeFocused();
+
+    await page.keyboard.press('Control+k');
+    await dialog.getByRole('combobox').fill('go work');
+    await expect(dialog.getByRole('option', { name: /Go to \/work/ })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/work$/);
+  });
+
+  test('wipe all data asks for confirmation first', async ({ page }) => {
+    await page.goto('/lab');
+    await page.getByRole('button', { name: '[ WIPE_ALL_DATA ]' }).click();
+    const confirm = page.getByRole('alertdialog');
+    await expect(confirm).toBeVisible();
+    await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '[ WIPE_ALL_DATA ]' })).toBeVisible();
+  });
 });
 
 test.describe('first-visit boot', () => {

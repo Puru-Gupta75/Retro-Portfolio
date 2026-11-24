@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { GameAudio } from '@/lib/gameAudio';
 
 interface MemoryGameProps {
@@ -127,21 +127,29 @@ export default function MemoryGame({ onGameOver, onExit, contained = false, them
     setCards(shuffledDeck);
   }, []);
 
-  // Effect to handle game over logic cleanly
+  // Game over: compute the score once, then report it after the match animation.
+  // The report runs in its own effect keyed on the final score, so the state
+  // change to 'over' can't cancel the pending timer (it used to: the effect
+  // re-ran on gameState and its cleanup cleared the timeout).
+  const [finalScore, setFinalScore] = useState<number | null>(null);
+  const onGameOverRef = useRef(onGameOver);
+  useEffect(() => {
+    onGameOverRef.current = onGameOver;
+  }, [onGameOver]);
+
   useEffect(() => {
     if (matches === PAIRS_NEEDED && gameState === 'playing') {
-      setGameState('over');
       const timeTaken = Math.floor((Date.now() - startTime) / 1000);
-      const score = Math.max(1000 - moves * 10 - timeTaken, 100);
-      
-      // Delay high-level callback to allow for local match animation
-      const timer = setTimeout(() => {
-        onGameOver(score);
-      }, 800);
-      
-      return () => clearTimeout(timer);
+      setFinalScore(Math.max(1000 - moves * 10 - timeTaken, 100));
+      setGameState('over');
     }
-  }, [matches, gameState, moves, startTime, onGameOver]);
+  }, [matches, gameState, moves, startTime]);
+
+  useEffect(() => {
+    if (finalScore === null) return;
+    const timer = setTimeout(() => onGameOverRef.current(finalScore), 800);
+    return () => clearTimeout(timer);
+  }, [finalScore]);
 
   const handleCardClick = useCallback((index: number) => {
     if (

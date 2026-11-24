@@ -24,12 +24,6 @@ type State = {
   anomalyRoute: string | null; // stores the 404 route that triggered anomaly
   currentGame: GameType;
   playerName: string;
-  
-  // ADMIN RUNTIME STATE
-  adminModuleActive: boolean;
-  adminAuthenticated: boolean;
-  adminSessionValid: boolean;
-  adminLoading: boolean;
 };
 
 type Listener = () => void;
@@ -41,12 +35,7 @@ let state: State = {
   systemMode: 'NORMAL',
   anomalyRoute: null,
   currentGame: null,
-  playerName: '',
-  
-  adminModuleActive: false,
-  adminAuthenticated: false,
-  adminSessionValid: false,
-  adminLoading: false
+  playerName: ''
 };
 const listeners = new Set<Listener>();
 
@@ -114,36 +103,6 @@ export const systemStore = {
     notify();
   },
   
-  setAdminModuleActive(active: boolean) {
-    state = { ...state, adminModuleActive: active };
-    notify();
-  },
-
-  setAdminAuthenticated(authenticated: boolean) {
-    state = { ...state, adminAuthenticated: authenticated };
-    notify();
-  },
-
-  setAdminSessionValid(valid: boolean) {
-    state = { ...state, adminSessionValid: valid };
-    notify();
-  },
-
-  setAdminLoading(loading: boolean) {
-    state = { ...state, adminLoading: loading };
-    notify();
-  },
-
-  resetAdminState() {
-    state = { 
-      ...state, 
-      adminModuleActive: false,
-      adminAuthenticated: false,
-      adminSessionValid: false,
-      adminLoading: false
-    };
-    notify();
-  },
 
   resetAnomalyState() {
     state = { 

@@ -34,8 +34,13 @@ export default function SnakeGame({ onGameOver, onExit, contained = false, theme
     };
   }
 
+  // The pending tick timer is tracked so a restarted effect (e.g. after a score
+  // change) can't leave an old loop running alongside the new one.
+  const tickTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
   const endGame = useCallback(() => {
     setGameState('over');
+    if (tickTimerRef.current) clearTimeout(tickTimerRef.current);
     if (gameLoopRef.current) {
       cancelAnimationFrame(gameLoopRef.current);
     }
@@ -140,8 +145,9 @@ export default function SnakeGame({ onGameOver, onExit, contained = false, theme
       CELL_SIZE - 4
     );
 
-    // Continue loop
-    setTimeout(() => {
+    // Continue loop (one tick timer at a time)
+    if (tickTimerRef.current) clearTimeout(tickTimerRef.current);
+    tickTimerRef.current = setTimeout(() => {
       gameLoopRef.current = requestAnimationFrame(gameLoop);
     }, INITIAL_SPEED);
   }, [endGame, contained]);
@@ -174,6 +180,7 @@ export default function SnakeGame({ onGameOver, onExit, contained = false, theme
 
     return () => {
       window.removeEventListener('keydown', handleKeyPress);
+      if (tickTimerRef.current) clearTimeout(tickTimerRef.current);
       if (gameLoopRef.current) {
         cancelAnimationFrame(gameLoopRef.current);
       }

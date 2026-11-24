@@ -133,7 +133,7 @@ export default function AnomalyTerminal() {
     setHistoryIndex(-1);
 
     const context = {
-      isAdmin: systemStore.getState().adminAuthenticated,
+      isAdmin: false, // the public terminal never has admin capabilities
       systemMode: 'ANOMALY' as const,
       pathname: window.location.pathname
     };
@@ -253,6 +253,10 @@ export default function AnomalyTerminal() {
       {/* Terminal output - FLEX, SCROLLABLE - RED THEME */}
       <div
         ref={outputRef}
+        role="log"
+        aria-live="polite"
+        aria-label="Anomaly terminal output"
+        tabIndex={0}
         className="bg-transparent p-4 flex-1 overflow-y-auto font-mono text-sm text-red-500 mb-2 scrollbar-red"
       >
         {output.map((line, i) => (

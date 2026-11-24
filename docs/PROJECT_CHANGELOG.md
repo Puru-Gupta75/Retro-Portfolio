@@ -4,6 +4,28 @@ Newest first. Record every significant change, decision, and the docs it affects
 
 ---
 
+## 2026-11-24 · Phase 6: terminal, palette and games (local commit, not deployed)
+
+**Why:** [MODERNISATION_PLAN.md](MODERNISATION_PLAN.md) §14 Phase 6, plus SEC-10 (leaderboard). The terminal and games stay as optional extras. They no longer carry admin or sync power, and they behave the same on every display.
+
+| Area | Change |
+|---|---|
+| Terminal | Removed the `sync`, `admin`, `logout` and `exit` commands and the client sync context (`context/SyncContext.tsx`), the lab `SystemPanel` and `SystemAlert`. Admin is only reachable at `/admin` (Phase 5). New `go <page>` command via `resolvePageAlias` (own-key lookup, so `constructor` and `__proto__` don't resolve). Output is a focusable `role="log"` live region in both terminals. "SCORE NOT SAVED" is printed when a save fails. Keyboard-only games are refused on touch-only devices |
+| Command palette | Rebuilt as a native modal `<dialog>` with a WAI-ARIA combobox + listbox: pages, case studies (from `/api/projects`) and display toggles (CRT effects, motion). Typing `go work` works. Ctrl/Cmd+K toggles it. Escape or a backdrop click closes it, and focus returns to where it was |
+| Game loop | `lib/games/fixedStep.ts`: a fixed 60 Hz timestep, so Pong and Runner no longer run twice as fast on 120 Hz screens. Steps are capped per frame, so returning to a background tab can't fast-forward, and nothing advances while the tab is hidden |
+| Game bugs | Snake: each restarted effect leaked a `setTimeout`, so loops piled up after every score change. The timer is now tracked and cleared. Memory: setting the game to "over" re-ran the effect, whose cleanup cancelled the 800 ms score report, so scores were never reported. The report is now a separate effect |
+| Leaderboard (SEC-10) | `POST /api/leaderboard`: **10 submissions per 10 min per IP** (shared limiter), integer scores only, **per-game plausibility ceilings** (Snake 4000, Memory 1000, Pong/Runner 10 000), and an explicit JSON error. Scores that wouldn't make the top 10 aren't stored, and each write trims the board back to 10, so the collection is bounded. Scores are still browser-reported (not anti-cheat) |
+| Lab | "Wipe all data" now asks first (an inline alert dialog with focus on Cancel). Storage errors are caught |
+| Lint ratchet | Ceiling lowered to 43 errors / 17 warnings |
+
+### Verification (run locally)
+
+- `npm test`: **59/59 pass**. New: fixed-step clock (60/120 Hz parity, pause cap, clock skew, reset) and page aliases.
+- `npx tsc --noEmit`: clean. Lint ratchet: 43 errors / 17 warnings, at the new ceiling.
+- `npm run build` with `CONTENT_FIXTURE_DIR=e2e/fixtures`: ok.
+- Public e2e (Edge, desktop and mobile): **106/106 pass**. New: palette open/filter/Enter, Escape focus restore, the `go work` command, and the wipe confirmation.
+- Admin e2e against the Firestore emulator: **16/16 pass**. New `leaderboard.spec.ts`: validation, top-10 trimming, the low-score skip, and 429 with `Retry-After`.
+
 ## 2026-11-24 · Phase 5: secure admin (local commit, not deployed)
 
 **Why:** [MODERNISATION_PLAN.md §11](MODERNISATION_PLAN.md#11-admin-architecture-domain-and-deployment) and §14 Phase 5a, plus the Phase 4 review fixes. This covers SEC-06, SEC-12, SEC-16, the admin parts of SEC-09 and M-07, and the removal of the terminal-gated admin.

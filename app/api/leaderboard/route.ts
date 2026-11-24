@@ -1,9 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/utils/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
+import { checkRateLimit, clientIp, getRateLimitStore, hashKey } from '@/lib/server/rateLimit';
 
 const MAX_SCORES = 10;
 const VALID_GAMES = ['snake', 'pong', 'runner', 'memory'];
+
+/**
+ * Highest score each game can plausibly produce. Snake: 20x20 grid, 10 points
+ * per food. Memory: 1000 minus penalties. Pong and Runner have no natural
+ * ceiling, so they get a generous one. This is a plausibility check, not
+ * anti-cheat: scores are reported by the browser.
+ */
+const MAX_SCORE: Record<string, number> = { snake: 4000, memory: 1000, pong: 10_000, runner: 10_000 };
+
+const SUBMITS_PER_WINDOW = 10;
+const SUBMIT_WINDOW_MS = 10 * 60 * 1000;
 
 /**
  * GET /api/leaderboard?game=snake
@@ -44,58 +56,62 @@ export async function GET(req: NextRequest) {
 /**
  * POST /api/leaderboard
  * Body: { game, name, score }
- * Saves a score and returns whether it made the top 10.
+ * Rate-limited per IP. Scores that wouldn't make the top 10 aren't stored, and
+ * each write trims the board back to the top 10, so the collection can't grow
+ * without bound.
  */
 export async function POST(req: NextRequest) {
+  const limit = await checkRateLimit(getRateLimitStore(), hashKey(['leaderboard', clientIp(req.headers)]), SUBMITS_PER_WINDOW, SUBMIT_WINDOW_MS);
+  if (!limit.allowed) {
+    return NextResponse.json({ error: 'Too many scores, try again later' }, { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } });
+  }
+
+  let body: unknown;
   try {
-    const body = await req.json();
-    const { game, name, score } = body;
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+  const { game, name, score } = (body ?? {}) as { game?: unknown; name?: unknown; score?: unknown };
 
-    if (!game || !VALID_GAMES.includes(game?.toLowerCase())) {
-      return NextResponse.json({ error: 'Invalid game' }, { status: 400 });
-    }
-    if (typeof score !== 'number' || score < 0) {
-      return NextResponse.json({ error: 'Invalid score' }, { status: 400 });
-    }
-    if (!name || typeof name !== 'string') {
-      return NextResponse.json({ error: 'Invalid name' }, { status: 400 });
-    }
+  if (typeof game !== 'string' || !VALID_GAMES.includes(game.toLowerCase())) {
+    return NextResponse.json({ error: 'Invalid game' }, { status: 400 });
+  }
+  const gameKey = game.toLowerCase();
+  if (typeof score !== 'number' || !Number.isInteger(score) || score < 0 || score > MAX_SCORE[gameKey]) {
+    return NextResponse.json({ error: 'Invalid score' }, { status: 400 });
+  }
+  if (typeof name !== 'string' || name.length > 100) {
+    return NextResponse.json({ error: 'Invalid name' }, { status: 400 });
+  }
 
-    // Sanitize name: strip non-printable/non-ASCII and HTML-unsafe chars, cap length
-    const safeName = name
-      .replace(/[^\x20-\x7E]/g, '')   // printable ASCII only
-      .replace(/[<>"'&]/g, '')         // strip HTML special chars
+  // Printable ASCII only, no HTML-special characters, at most 20 characters.
+  const safeName =
+    name
+      .replace(/[^ -~]/g, '')
+      .replace(/[<>"'&]/g, '')
       .substring(0, 20)
       .trim() || 'ANON';
 
-    // Cap score to prevent absurd values
-    const safeScore = Math.min(score, 9_999_999);
-    const gameKey = game.toLowerCase();
+  try {
+    const scores = getDb().collection('leaderboards').doc(gameKey).collection('scores');
+    const top = await scores.orderBy('score', 'desc').limit(MAX_SCORES).get();
+    const lowest = top.docs.length ? (top.docs[top.docs.length - 1].data().score as number) : 0;
+    if (top.docs.length >= MAX_SCORES && score <= lowest) {
+      return NextResponse.json({ success: true, isHighScore: false });
+    }
 
-    // Add the score
-    await getDb()
-      .collection('leaderboards')
-      .doc(gameKey)
-      .collection('scores')
-      .add({
-        name: safeName,
-        score: safeScore,
-        timestamp: FieldValue.serverTimestamp(),
-      });
+    await scores.add({ name: safeName, score, timestamp: FieldValue.serverTimestamp() });
 
-    // Check if it's a high score (top 10)
-    const snap = await getDb()
-      .collection('leaderboards')
-      .doc(gameKey)
-      .collection('scores')
-      .orderBy('score', 'desc')
-      .limit(MAX_SCORES)
-      .get();
+    // Trim everything below the top 10 (bounded per write).
+    const extra = await scores.orderBy('score', 'desc').offset(MAX_SCORES).limit(20).get();
+    if (!extra.empty) {
+      const batch = getDb().batch();
+      extra.docs.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+    }
 
-    const topScores = snap.docs.map(d => d.data().score as number);
-    const isHighScore = topScores.includes(safeScore);
-
-    return NextResponse.json({ success: true, isHighScore });
+    return NextResponse.json({ success: true, isHighScore: true });
   } catch (error) {
     console.error('[api/leaderboard]', error);
     return NextResponse.json({ error: 'Failed to save score' }, { status: 500 });

@@ -4,7 +4,6 @@ import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SystemProvider } from "@/context/SystemContext";
-import { SyncProvider } from "@/context/SyncContext";
 import { Analytics } from "@vercel/analytics/react";
 import { SETTINGS_BOOTSTRAP_SCRIPT } from "@/lib/settings";
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/site";
@@ -49,11 +48,9 @@ export default function RootLayout({
       <body className="antialiased">
         <ErrorBoundary label="ROOT">
           <SystemProvider>
-            <SyncProvider>
               <AppShell>
                 {children}
               </AppShell>
-            </SyncProvider>
           </SystemProvider>
         </ErrorBoundary>
         <Analytics />

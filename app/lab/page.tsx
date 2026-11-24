@@ -7,7 +7,6 @@ import { SystemLogs } from '@/components/SystemLogs';
 import { CommandTerminal } from '@/components/CommandTerminal';
 import { DisplaySettings } from '@/components/DisplaySettings';
 import { SystemActions } from '@/components/SystemActions';
-import { SystemPanel } from '@/components/system/SystemPanel';
 
 export default function LabPage() {
   useEffect(() => {
@@ -49,13 +48,6 @@ export default function LabPage() {
           Diagnostics <span className="normal-case tracking-normal text-primary/75">(live readings from your browser)</span>
         </h2>
         <SystemMetrics />
-      </section>
-
-      <section aria-labelledby="lab-sync" className="space-y-4">
-        <h2 id="lab-sync" className="font-mono text-sm uppercase tracking-[0.3em] text-primary/90">
-          Sync engine
-        </h2>
-        <SystemPanel />
       </section>
 
       <section className="border-t border-primary/10 pt-6">

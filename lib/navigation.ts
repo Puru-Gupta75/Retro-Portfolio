@@ -34,3 +34,21 @@ export function isActivePath(pathname: string, path: string): boolean {
   if (path === '/') return pathname === '/';
   return pathname === path || pathname.startsWith(`${path}/`);
 }
+
+/** Page names accepted by `go <page>` (terminal and palette), incl. the old AMBER_OS names. */
+const PAGE_ALIASES: Readonly<Record<string, string>> = {
+  home: '/',
+  work: '/work',
+  about: '/about',
+  contact: '/contact',
+  lab: '/lab',
+  archive: '/work',
+  profile: '/about',
+  uplink: '/contact',
+  system: '/lab',
+};
+
+export function resolvePageAlias(name: string): string | undefined {
+  const key = name.trim().toLowerCase();
+  return Object.hasOwn(PAGE_ALIASES, key) ? PAGE_ALIASES[key] : undefined;
+}

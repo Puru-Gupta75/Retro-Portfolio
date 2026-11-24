@@ -20,13 +20,11 @@ import { PRIMARY_NAV, isActivePath, type NavItem } from '@/lib/navigation';
 export const Navigation: React.FC = () => {
   const pathname = usePathname();
   const [systemMode, setSystemMode] = useState(() => systemStore.getState().systemMode);
-  const [isAdminActive, setIsAdminActive] = useState(() => systemStore.getState().adminModuleActive);
 
   useEffect(() => {
     const sync = () => {
       const state = systemStore.getState();
       setSystemMode(state.systemMode);
-      setIsAdminActive(state.adminModuleActive);
     };
     const unsubscribe = systemStore.subscribe(sync);
     sync(); // catch changes made by child effects before this subscription existed
@@ -38,9 +36,8 @@ export const Navigation: React.FC = () => {
   }, [pathname]);
 
   const anomaly = systemMode === 'ANOMALY';
-  const items: NavItem[] = isAdminActive
-    ? [...PRIMARY_NAV, { id: '06', label: 'ADMIN', path: '/admin', description: 'Site administration' }]
-    : [...PRIMARY_NAV];
+  // The admin is never linked from public navigation; it lives at /admin behind sign-in.
+  const items: NavItem[] = [...PRIMARY_NAV];
 
   return (
     <nav

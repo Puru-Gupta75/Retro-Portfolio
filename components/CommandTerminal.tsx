@@ -11,7 +11,6 @@ import RunnerGame from './games/RunnerGame';
 import MemoryGame from './games/MemoryGame';
 import { saveScore, getLeaderboard, formatLeaderboard } from '@/lib/leaderboard';
 
-import { useSync } from '@/context/SyncContext';
 import { commandEngine } from '@/lib/command/engine';
 
 type Line = { id: string; text: string; isCmd?: boolean };
@@ -29,7 +28,6 @@ function uid() {
 export const CommandTerminal: React.FC = () => {
   useSystem(); // Ensures component re-renders on system context changes
   const router = useRouter();
-  const { triggerSync, status, logs } = useSync();
   const [input, setInput] = useState('');
   const [lines, setLines] = useState<Line[]>([
     { id: uid(), text: 'AMBER_OS TERMINAL v1.2' },
@@ -58,14 +56,6 @@ export const CommandTerminal: React.FC = () => {
     }
   }, [lines, currentGame]);
 
-  // Pipe sync logs to terminal
-  useEffect(() => {
-    if (status === 'SYNCING' && logs.length > 0) {
-      const lastLog = logs[logs.length - 1];
-      push(`[${lastLog.stage}] ${lastLog.message}`);
-    }
-  }, [logs, status, push]);
-
   // Re-focus the input after a game exits (not on first mount: autofocus on page
   // load would take focus away from the skip link and page content).
   const prevGameRef = useRef(currentGame);
@@ -82,11 +72,11 @@ export const CommandTerminal: React.FC = () => {
     const isNew = board.length < 10 || score > (board[board.length - 1]?.score ?? 0);
 
     if (isNew && score > 0) {
-      await saveScore(game, currentHandle, score);
+      const saved = await saveScore(game, currentHandle, score);
       const updatedBoard = await getLeaderboard(game);
       push(
         `> SESSION_END — ${game.toUpperCase()} — SCORE: ${score}`,
-        `> ENTRY COMMITTED FOR HANDLE: ${currentHandle}`,
+        saved ? `> ENTRY COMMITTED FOR HANDLE: ${currentHandle}` : `> SCORE NOT SAVED (LEADERBOARD UNAVAILABLE OR LIMIT REACHED)`,
         ``,
         ...formatLeaderboard(game, updatedBoard).split('\n'),
         ``,
@@ -140,7 +130,7 @@ export const CommandTerminal: React.FC = () => {
     setHistIdx(-1);
 
     const context = {
-      isAdmin: systemStore.getState().adminAuthenticated,
+      isAdmin: false, // the public terminal never has admin capabilities
       systemMode: systemStore.getState().systemMode,
       pathname: window.location.pathname
     };
@@ -154,12 +144,17 @@ export const CommandTerminal: React.FC = () => {
 
     // ── Action Handling ───────────────────────────────────────────────────
     if (result.action === 'navigate' && result.data) {
-      if (result.data === '/admin') systemStore.setAdminModuleActive(true);
       router.push(result.data);
     } else if (result.action === 'clear') {
       systemStore.clearLogs();
       setLines([{ id: uid(), text: 'TERMINAL CLEARED.' }]);
     } else if (result.action === 'game' && result.data) {
+      // Snake, Pong and Runner are keyboard games; on touch-only devices offer Memory.
+      const keyboardGame = ['snake', 'pong', 'runner'].includes(result.data);
+      if (keyboardGame && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches) {
+        push('> THIS GAME NEEDS A KEYBOARD. TRY "PLAY MEMORY" ON TOUCH SCREENS.');
+        return;
+      }
       push(
         `> TARGET: ${result.data.toUpperCase()}`,
         `> ENTER SYSTEM_HANDLE (max 20 chars, alphanumeric):`,
@@ -169,11 +164,8 @@ export const CommandTerminal: React.FC = () => {
       push(`[DB] FETCHING_SCORES — ${result.data.toUpperCase()}...`);
       const board = await getLeaderboard(result.data);
       push(...formatLeaderboard(result.data, board).split('\n'));
-    } else if (result.action === 'terminal_reset') {
-      triggerSync();
     }
-    
-  }, [mode, push, router, triggerSync]);
+  }, [mode, push, router]);
 
   const onKeyDown = useCallback((e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
@@ -256,14 +248,17 @@ export const CommandTerminal: React.FC = () => {
 
       <div
         ref={bottomRef}
+        role="log"
+        aria-live="polite"
+        aria-label="Terminal output"
+        tabIndex={0}
         className="bg-primary/5 border border-primary/10 h-52 overflow-y-auto p-3 space-y-px cursor-text"
         onClick={() => inputRef.current?.focus()}
       >
         {lines.map((line) => (
           <div
             key={line.id}
-            className={`font-mono text-xs leading-relaxed whitespace-pre-wrap ${line.isCmd ? 'text-primary' : 'text-primary/50'
-              }`}
+            className={`font-mono text-xs leading-relaxed whitespace-pre-wrap ${line.isCmd ? 'text-primary' : 'text-primary/85'}`}
           >
             {line.text}
           </div>
@@ -276,6 +271,7 @@ export const CommandTerminal: React.FC = () => {
         </span>
         <input
           ref={inputRef}
+          aria-label={mode.kind === 'command' ? 'Terminal command' : 'Player handle'}
           type="text"
           value={input}
           onChange={(e) => setInput(
@@ -284,18 +280,18 @@ export const CommandTerminal: React.FC = () => {
               : e.target.value
           )}
           onKeyDown={onKeyDown}
-          className="flex-1 bg-transparent font-mono text-xs text-primary outline-none placeholder:opacity-20 uppercase"
+          className="flex-1 bg-transparent font-mono text-xs text-primary outline-none placeholder:text-primary/70 uppercase"
           placeholder={inputPlaceholder}
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
         />
-        <span className="font-mono text-xs text-primary animate-blink shrink-0">█</span>
+        <span aria-hidden="true" className="font-mono text-xs text-primary animate-blink shrink-0">█</span>
       </div>
 
       {mode.kind !== 'command' && (
         <p className="text-xs font-mono text-primary/30 uppercase tracking-widest">
-          ↳ Awaiting handle — alphanumeric only, max 12 chars
+          ↳ Awaiting handle — letters, digits and _ only, max 20 chars
         </p>
       )}
       {mode.kind === 'command' && (

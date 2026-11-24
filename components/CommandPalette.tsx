@@ -1,157 +1,209 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { SystemAlert } from './SystemAlert';
+import { PRIMARY_NAV, resolvePageAlias } from '@/lib/navigation';
+import { useSystem } from '@/context/SystemContext';
 
+interface PaletteItem {
+  id: string;
+  label: string;
+  hint: string;
+  group: 'Pages' | 'Projects' | 'Display';
+  run: () => void;
+}
+
+interface ProjectSummary {
+  name?: string;
+  displayName?: string;
+}
+
+/**
+ * Command palette (Ctrl/Cmd+K): a native modal <dialog> (focus trap, Escape and
+ * inert background come from the platform) containing a WAI-ARIA combobox
+ * with a listbox of results: pages, projects and display actions. Typing
+ * "go <page>" also works. Focus returns to where it was when the palette closes.
+ */
 export const CommandPalette: React.FC = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [command, setCommand] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
-  const [alertState, setAlertState] = useState<{
-    isOpen: boolean;
-    title: string;
-    message: string;
-    type: 'info' | 'emergency';
-  }>({
-    isOpen: false,
-    title: '',
-    message: '',
-    type: 'info'
-  });
+  const { settings, updateSettings } = useSystem();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const [projects, setProjects] = useState<Array<{ name: string; slug: string }>>([]);
+  const baseId = useId();
+  const listId = `${baseId}-list`;
 
-  const showAlert = (message: string, title = "SYSTEM ALERT", type: 'info' | 'emergency' = 'info') => {
-    setAlertState({ isOpen: true, message, title, type });
-  };
+  const close = useCallback(() => {
+    dialogRef.current?.close();
+  }, []);
 
+  // Ctrl/Cmd+K toggles (a modifier shortcut, so WCAG 2.1.4 doesn't apply).
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        setIsOpen((prev) => !prev);
-      }
-      if (e.key === 'Escape' && isOpen) {
-        setIsOpen(false);
+        if (dialogRef.current?.open) close();
+        else {
+          returnFocusRef.current = document.activeElement as HTMLElement | null;
+          setOpen(true);
+        }
       }
     };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [close]);
 
   useEffect(() => {
-    if (isOpen) {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+      setQuery('');
+      setActive(0);
       inputRef.current?.focus();
-    }
-  }, [isOpen]);
-
-  const handleCommand = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cmd = command.toLowerCase().trim();
-    const parts = cmd.split(' ');
-    const base = parts[0];
-    const args = parts.slice(1);
-    
-    if (base === 'go') {
-      // New page names, plus the old AMBER_OS names as aliases.
-      const aliases: Record<string, string> = {
-        home: '/', work: '/work', about: '/about', contact: '/contact', lab: '/lab',
-        archive: '/work', profile: '/about', uplink: '/contact', system: '/lab',
-      };
-      const key = args[0] ?? '';
-      // Own-property lookup only ("go constructor" must not resolve to a function).
-      const target = Object.hasOwn(aliases, key) ? aliases[key] : undefined;
-      if (target) {
-        router.push(target);
-        setIsOpen(false);
+      if (projects.length === 0) {
+        fetch('/api/projects')
+          .then((r) => (r.ok ? r.json() : []))
+          .then((data: ProjectSummary[]) =>
+            setProjects(
+              (Array.isArray(data) ? data : [])
+                .map((p) => ({ name: p.displayName || p.name || '', slug: (p.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') }))
+                .filter((p) => p.name && p.slug),
+            ),
+          )
+          .catch(() => undefined);
       }
-    } else if (base === 'play') {
-      showAlert(
-        "CRITICAL: GAME MODULES LOCKED.\n\nEmergency Protocol 404 is active. Access to entertainment subsystems is restricted to SYSTEM ANOMALY conditions only.\n\n[ Error Code: ERR_RESTRICTED_ACCESS ]",
-        "PROTOCOL VIOLATION",
-        "emergency"
-      );
-    } else if (base === 'status') {
-      showAlert(
-        "SYSTEM STATUS: NOMINAL\nUPTIME: 100%\nMODULES: ALL ACTIVE\nENCRYPTION: AES-256-GCM\n\nAll systems functioning within expected parameters.",
-        "SYSTEM DIAGNOSTICS",
-        "info"
-      );
-    } else if (base === 'about') {
-      showAlert(
-        "AMBER_OS v1.2.0\nBUILD: PHOSPHOR_GHOST\nLOC: DELHI_IN\nIDENTITY: PURU\n\n[ Developed for high-fidelity terminal interactions ]",
-        "SYSTEM INFO",
-        "info"
-      );
-    } else if (base === 'help' || base === '?') {
-      showAlert(
-        "AVAILABLE COMMANDS:\n- go [page]\n- status\n- about\n- clear\n- exit\n\nUsage: type command and press ENTER.",
-        "COMMAND DIRECTORY",
-        "info"
-      );
-    } else if (base === 'clear') {
-      setCommand('');
-    } else if (base === 'exit') {
-      setIsOpen(false);
     }
-    
-    setCommand('');
+  }, [open, projects.length]);
+
+  // The native dialog emits `close` for Escape, the backdrop and close() alike.
+  const onDialogClose = () => {
+    setOpen(false);
+    returnFocusRef.current?.focus?.();
   };
 
+  const go = useCallback(
+    (path: string) => {
+      close();
+      router.push(path);
+    },
+    [close, router],
+  );
+
+  const items = useMemo<PaletteItem[]>(() => {
+    const all: PaletteItem[] = [
+      ...PRIMARY_NAV.map((n) => ({ id: `page-${n.id}`, label: n.label, hint: n.description, group: 'Pages' as const, run: () => go(n.path) })),
+      ...projects.map((p) => ({ id: `project-${p.slug}`, label: p.name, hint: 'Case study', group: 'Projects' as const, run: () => go(`/work/${p.slug}`) })),
+      {
+        id: 'display-effects',
+        label: settings.effects ? 'Turn CRT effects off' : 'Turn CRT effects on',
+        hint: 'Display',
+        group: 'Display',
+        run: () => updateSettings({ effects: !settings.effects }),
+      },
+      {
+        id: 'display-motion',
+        label: settings.motion === 'reduced' ? 'Allow motion' : 'Reduce motion',
+        hint: 'Display',
+        group: 'Display',
+        run: () => updateSettings({ motion: settings.motion === 'reduced' ? 'full' : 'reduced' }),
+      },
+    ];
+    const q = query.trim().toLowerCase();
+    if (!q) return all;
+    const goTarget = q.startsWith('go ') ? resolvePageAlias(q.slice(3)) : undefined;
+    const matches = all.filter((i) => `${i.label} ${i.hint}`.toLowerCase().includes(q));
+    if (goTarget) matches.unshift({ id: 'go-command', label: `Go to ${goTarget}`, hint: 'Command', group: 'Pages', run: () => go(goTarget) });
+    return matches;
+  }, [projects, settings, query, go, updateSettings]);
+
+  useEffect(() => {
+    setActive((i) => Math.min(i, Math.max(items.length - 1, 0)));
+  }, [items.length]);
+
+  const onInputKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActive((i) => (items.length ? (i + 1) % items.length : 0));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive((i) => (items.length ? (i - 1 + items.length) % items.length : 0));
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setActive(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setActive(Math.max(items.length - 1, 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      items[active]?.run();
+    }
+  };
+
+  const activeId = items[active] ? `${baseId}-opt-${items[active].id}` : undefined;
+
   return (
-    <>
-      {!isOpen ? null : (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Command palette"
-          className="fixed inset-0 z-1000 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
-        >
-          <div className="w-full max-w-lg bg-black border-2 border-primary/30 p-8 shadow-[0_0_50px_rgba(0,255,159,0.1)]">
-            <form onSubmit={handleCommand} className="space-y-4">
-              <div className="flex justify-between items-center mb-2">
-                <label className="block text-xs font-mono text-primary/60 uppercase tracking-widest">
-                  :: AMBER_SYS_PROMPT v1.2
-                </label>
-                <span className="text-xs font-mono text-primary/30">ID: {Math.random().toString(36).substring(7).toUpperCase()}</span>
-              </div>
-              <div className="flex items-center gap-4 text-primary font-mono text-2xl border-b border-primary/20 pb-2">
-                <span className="animate-pulse">&gt;</span>
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={command}
-                  onChange={(e) => setCommand(e.target.value)}
-                  className="flex-1 bg-transparent border-none outline-none caret-primary uppercase tracking-wider"
-                  placeholder="TYPE COMMAND..."
-                  autoComplete="off"
-                />
-              </div>
-              <div className="pt-4 grid grid-cols-2 gap-4 text-xs text-primary/40 font-mono uppercase tracking-tighter">
-                <div className="space-y-1">
-                  <p className="text-primary/60 mb-2">:: NAVIGATION</p>
-                  <p>GO HOME | WORK | ABOUT | CONTACT | LAB</p>
-                  <p>GO UPLINK | SYSTEM</p>
-                </div>
-                <div className="space-y-1 text-right">
-                  <p className="text-primary/60 mb-2">:: SYSTEM</p>
-                  <p>STATUS | ABOUT | HELP</p>
-                  <p>CLEAR | EXIT [ESC]</p>
-                </div>
-              </div>
-            </form>
-          </div>
+    <dialog
+      ref={dialogRef}
+      onClose={onDialogClose}
+      onClick={(e) => {
+        if (e.target === dialogRef.current) close(); // backdrop click
+      }}
+      aria-label="Command palette"
+      className="command-palette m-auto w-[min(36rem,calc(100vw-2rem))] border border-primary/50 bg-background p-0 text-primary backdrop:bg-black/80"
+    >
+      {open && (
+        <div className="p-4">
+          <label htmlFor={`${baseId}-input`} className="sr-only">
+            Search pages, projects and settings
+          </label>
+          <input
+            ref={inputRef}
+            id={`${baseId}-input`}
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-activedescendant={activeId}
+            aria-autocomplete="list"
+            autoComplete="off"
+            spellCheck={false}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(0);
+            }}
+            onKeyDown={onInputKey}
+            placeholder="Search, or type go work…"
+            className="w-full border border-primary/40 bg-background px-3 py-3 font-mono text-base text-primary placeholder:text-primary/70"
+          />
+          <ul id={listId} role="listbox" aria-label="Results" className="mt-3 max-h-80 overflow-y-auto">
+            {items.length === 0 && (
+              <li role="presentation" className="px-3 py-2 text-sm text-primary/85">
+                No results.
+              </li>
+            )}
+            {items.map((item, index) => (
+              <li
+                key={item.id}
+                id={`${baseId}-opt-${item.id}`}
+                role="option"
+                aria-selected={index === active}
+                onMouseMove={() => setActive(index)}
+                onClick={() => item.run()}
+                className={`flex cursor-pointer items-center justify-between gap-4 px-3 py-2 font-mono text-sm ${index === active ? 'bg-primary text-black' : 'text-primary'}`}
+              >
+                <span>{item.label}</span>
+                <span className={index === active ? 'text-black/80' : 'text-primary/85'}>{item.group === 'Projects' ? item.hint : item.group}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-primary/85">↑↓ to choose · Enter to open · Esc to close</p>
         </div>
       )}
-
-      <SystemAlert 
-        isOpen={alertState.isOpen}
-        onClose={() => setAlertState(prev => ({ ...prev, isOpen: false }))}
-        title={alertState.title}
-        message={alertState.message}
-        type={alertState.type}
-      />
-    </>
+    </dialog>
   );
 };
