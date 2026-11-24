@@ -4,7 +4,65 @@ Newest first. Record every significant change, decision, and the docs it affects
 
 ---
 
-## 2026-11-24 · Phase 1: foundation (same branch, uncommitted, not deployed)
+## 2026-11-24 · Phase 2: navigation and accessibility foundations (local commit, not deployed)
+
+**Why:** [MODERNISATION_PLAN.md §14](MODERNISATION_PLAN.md#14-prioritised-implementation-roadmap), Phase 2 (A11Y-01…A11Y-07, A11Y-10, A11Y-12, PERF-03, DS-7/8/10, F1–F9 of the animation inventory). Also the Phase 0–1 code-review fixes.
+
+### Phase 0–1 review fixes
+
+- **Sync scope reconciliation (review issue 1, SEC-03).** Each successful sync marks projects whose repository is no longer among the owner's public repos `syncScope: 'out'`; the public DTO excludes them. The field is sync-owned, so the admin `isHidden` is untouched. This is skipped when the GitHub listing is empty. Files: `lib/sync/scope.ts`, `lib/sync/run.ts`.
+- **Cheaper logging (review issue 2).** Rejected `/api/sync` calls log to the console only (no Firestore write). `pruneLogs` uses `count()` and reads only the excess docs instead of the whole collection.
+- **Smaller items:**
+  - The DTO re-validates link schemes on output.
+  - `FirestoreProject` now matches the public DTO (`lib/types/project.ts`).
+  - The admin editor's link checkboxes default to off, matching the site.
+  - `engines.node >= 22.18` added.
+  - Stale comments and changelog wording fixed. The checklist now says non-owned repos disappear after the first sync on the new code.
+
+### Phase 2 changes
+
+| Area | Change |
+|---|---|
+| Routes | `/archive`, `/profile`, `/uplink` and `/system` move to `/work`, `/about`, `/contact` and `/lab` (`git mv`). Exact-path 308 redirects (not wildcards: a wildcard caught `/profile/puru.jpeg`). Per-route titles via segment layouts; title template "%s · Puru Gupta" |
+| Navigation | Code-defined (`lib/navigation.ts`); Firestore `navigation` is no longer read. One `<nav aria-label="Main">`: a left rail at md+, a labelled bottom tab bar below md (≥ 48 px targets, safe-area padding), `aria-current`. **Number-key shortcuts removed** (WCAG 2.1.4); Ctrl/Cmd+K kept. In anomaly mode the links keep their real labels and work |
+| Shell | `AppShell` rewritten: one tree for every breakpoint (`useDeviceType` and JS layout switching deleted), **document scrolling** (no inner scroll container), page content rendered on the server (no longer hidden until hydration), skip link, `main#main`, `inert` app behind the boot overlay. `HUD` is now a slim banner: site link, a decorative clock and session timer, and a **Display** settings disclosure (Esc closes and returns focus). The fixed "SECURE TERMINAL CONNECTION" banner and the fake bottom HUD panels are removed |
+| Settings | `lib/settings.ts` plus `DisplaySettings`: CRT effects (default on), Reduce motion, Lens distortion (**default off**) and Sound. Stored in `localStorage` (`amber_os_v2_settings`, wrapped in try/catch) and applied to `<html data-effects/data-motion/data-lens>` by an inline pre-paint script. The OS `prefers-reduced-motion` always wins. CRTControl, AudioControl, DisplayControl (false claims) and ModuleStatus (fake module states) were removed |
+| CRT layers | `CrtOverlay` (fixed, `aria-hidden`, `pointer-events:none`, no animation) and `CrtLensFilter` (applied by CSS only when effects and lens are on, at md+, to the main content only). The invisible 6.67 Hz flicker layer (AN-01) and the hero/title infinite flicker (AN-02) are removed |
+| Motion and a11y CSS | `globals.css` rewritten around tokens: global reduced-motion rules (media query and `[data-motion=reduced]`), one `:focus-visible` ring, `scroll-padding` for the fixed bars, hover lift only under `(hover: hover)`, native cursors and a thin themed scrollbar restored. The boot exit no longer inverts the screen (AN-05); the anomaly red flash is now a soft vignette pulse, skipped under reduced motion or with effects off (AN-07). Entrance keyframes end on `transform: none`, which fixes the overlay trap root cause (H-10 / AN-06). Text opacity floors were raised |
+| Type | 149 uses of `text-[8–11px]` raised to `text-xs` (12 px) |
+| Boot | About 2.4 s (was 7.4–9.8 s), a focused visible SKIP button, any key/click/tap skips, home page first visit only, never under reduced motion. The log lines are plainly retro and make no factual claims |
+| Resilience | The `NotFound`/`AppShell`/`HUD`/`Navigation` subscriptions sync after subscribing (child effects run first). `NotFound` restores NORMAL mode when you leave the route. The anomaly content keeps the route tree mounted (this fixed a mount/unmount loop) |
+| Local content | `lib/server/contentSource.ts`: public routes read Firestore, or a JSON fixture when `CONTENT_FIXTURE_DIR` is set **and** no Firestore credentials exist |
+| Tests | `tests/shell.test.ts` (+6 unit tests: settings, pre-paint script, nav, boot budget, sync scope, DTO links). **New dev dependencies:** `@playwright/test` 1.64.1 and `@axe-core/playwright` 4.14.0 (`playwright-core` pinned through `overrides`). `e2e/shell.spec.ts` (19 tests × 2 viewports) and `e2e/a11y.spec.ts` (axe WCAG 2.2 A/AA on every route, effects on/off). `e2e/fixtures/` holds **synthetic** content with neutral labels, including a hidden project and admin metadata, to prove the DTOs end to end |
+
+### Verification (run locally)
+
+- `npm test`: **31/31 pass**.
+- `tsc`: **0 errors**.
+- Lint: **79 problems (55 errors, 24 warnings)**, down from 90. Ceiling lowered.
+- `npm run build`: passes with no env.
+- **`npx playwright test e2e/shell.spec.ts`: 38/38 pass** (desktop 1440 and mobile 390, Edge). This covers:
+  - landmarks and a single h1 on every route;
+  - 308 redirects (and the photo is not redirected);
+  - `aria-current`;
+  - the skip link as the first tab stop, moving focus to main;
+  - pressing "3" does not navigate;
+  - effects toggle persistence across reload (pre-paint);
+  - **no infinite animations under OS reduced motion or the site setting**;
+  - 404 anomaly with working exits;
+  - no hidden projects or admin metadata in the APIs;
+  - security headers;
+  - boot: visible focused skip, done within 3 s, never on deep links, never under reduced motion.
+- **axe:** the 404 page passes. **Page-level violations remain** in components that Phase 3 replaces: contrast on activity-feed timestamps, the work footer, the about timeline and the contact chips; a link nested in a button and an accessible-name mismatch in ProjectCard; a 24 px target size on the work filter. No shell-level violations remain. `e2e/a11y.spec.ts` is expected to fail until Phase 3 lands.
+- **Screenshots** with real public content (local fixture) at 1440 and 390 confirm the new shell: crisp text with the lens off, labelled rail and tab bar, no overlap with fixed bars, and the anomaly exits.
+
+**Not verified:** screen readers (planned for Phase 7); the 200 % zoom check is scheduled for Phase 3, with the new pages.
+
+**Rollback:** revert this commit. Visitors keep their old `amber_os_v1_settings`; only the audio flag is migrated.
+
+---
+
+## 2026-11-24 · Phase 1: foundation (branch `modernise/phase-0-security`, local commit, not deployed)
 
 **Why:** [MODERNISATION_PLAN.md §14](MODERNISATION_PLAN.md#14-prioritised-implementation-roadmap), Phase 1 (M-01, M-02, H-06/SEC-17, H-07, M-03, SEC-09, SEC-13, SEC-15, PERF-09, CI).
 
@@ -19,7 +77,7 @@ Newest first. Record every significant change, decision, and the docs it affects
 | 1.6 Store | Uptime is derived from the start time (`systemStore.getUptime()`). The global 1 Hz `tickUptime` notification is removed; the HUD and metrics refresh locally | `store/useSystemStore.ts`, `AppShell.tsx`, `HUD.tsx`, `SystemMetrics.tsx`, `lib/command/registry.ts` |
 | 1.7 Headers, errors, URLs | CSP (`frame-ancestors 'none'`, `object-src 'none'`, same-origin only), nosniff, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, `poweredByHeader:false`. 9 handlers no longer return `error.message` (logged server-side instead). Admin writes reject unsafe link schemes. Links open with `noopener,noreferrer` | `next.config.ts`, `app/api/**`, `lib/safeUrl.ts`, `app/page.tsx`, `components/QuickCommands.tsx` |
 | Resilience (PERF-09) | Built-in fallback navigation and hero identity when `/api/site-config` fails | `lib/fallbackContent.ts`, `Navigation.tsx`, `HeroCore.tsx` |
-| 1.8 CI | GitHub Actions: `npm ci` → `tsc` → lint ratchet → `npm test` → build (no secrets). The lint ratchet fails if problems rise above 62 errors / 28 warnings | `.github/workflows/ci.yml`, `scripts/lint-ratchet.mjs` |
+| 1.8 CI | GitHub Actions: `npm ci` → `tsc` → lint ratchet → `npm test` → build (no secrets). The lint ratchet fails if problems rise above the ceiling in `scripts/lint-ratchet.mjs` | `.github/workflows/ci.yml`, `scripts/lint-ratchet.mjs` |
 | Tests | +9 tests (25 total) | `tests/foundation.test.ts` |
 
 **Deferred from Phase 1 (moved to Phase 3):** 1.4, i.e. server-rendered content (`use cache`), content/case-study zod models and the server DAL. They are built together with the new pages, so the client fetching isn't rewritten twice.
@@ -44,7 +102,7 @@ Newest first. Record every significant change, decision, and the docs it affects
 
 ---
 
-## 2026-11-14 · Phase 0: security baseline (branch `modernise/phase-0-security`, not merged or deployed)
+## 2026-11-14 · Phase 0: security baseline (branch `modernise/phase-0-security`, local commit, not pushed or deployed)
 
 **Why:** findings SEC-01–05, 07, 08, 14, 17 (partly) and 18 in [MODERNISATION_PLAN.md §6](MODERNISATION_PLAN.md#6-security-audit-auth-flow-and-public-data-exposure).
 

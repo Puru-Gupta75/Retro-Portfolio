@@ -6,6 +6,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SystemProvider } from "@/context/SystemContext";
 import { SyncProvider } from "@/context/SyncContext";
 import { Analytics } from "@vercel/analytics/react";
+import { SETTINGS_BOOTSTRAP_SCRIPT } from "@/lib/settings";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -20,7 +21,7 @@ const jetBrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PURU GUPTA",
+  title: { default: "Puru Gupta", template: "%s · Puru Gupta" },
   description: "High-fidelity 1980s CRT hardware simulation portfolio.",
 };
 
@@ -30,7 +31,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} ${jetBrainsMono.variable}`}>
+    <html
+      lang="en"
+      className={`${spaceGrotesk.variable} ${jetBrainsMono.variable}`}
+      // The settings script below adds data-* attributes before hydration.
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Applies saved display settings before first paint (no effects flash). */}
+        <script dangerouslySetInnerHTML={{ __html: SETTINGS_BOOTSTRAP_SCRIPT }} />
+      </head>
       <body className="antialiased">
         <ErrorBoundary label="ROOT">
           <SystemProvider>

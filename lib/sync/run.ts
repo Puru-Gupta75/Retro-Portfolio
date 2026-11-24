@@ -6,11 +6,20 @@ import { hasApiBudget } from '@/utils/github';
 import { getDb } from '@/utils/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
 import { safetyLogger } from '@/lib/safety/logger';
+import { reconcileSyncScope } from '@/lib/sync/scope';
 
 export type SyncTrigger = 'ADMIN' | 'CRON';
 
 export type SyncResult =
-  | { ok: true; syncId: string; itemsProcessed: number; activitiesCreated: number; duration: number }
+  | {
+      ok: true;
+      syncId: string;
+      itemsProcessed: number;
+      activitiesCreated: number;
+      /** Projects newly marked out of scope (no longer public owner repos). */
+      projectsOutOfScope: number;
+      duration: number;
+    }
   | { ok: false; reason: 'budget-exhausted' };
 
 /**
@@ -54,6 +63,37 @@ export async function runSync(trigger: SyncTrigger): Promise<SyncResult> {
     itemsProcessed++;
   }
 
+  // Reconcile scope: projects whose repository is no longer among the owner's
+  // public repos are withdrawn from the public API. Skipped when the listing is
+  // empty, so a transient empty response can never withdraw everything.
+  let projectsOutOfScope = 0;
+  if (repos.length > 0) {
+    const fetchedIds = new Set(repos.map((r) => r.id.toString()));
+    const existing = await getDb().collection('projects').select('syncScope').get();
+    const { markOut, markIn } = reconcileSyncScope(
+      existing.docs.map((d) => ({ id: d.id, syncScope: d.get('syncScope') })),
+      fetchedIds,
+    );
+    const updates = [
+      ...markOut.map((id) => ({ id, syncScope: 'out' as const })),
+      ...markIn.map((id) => ({ id, syncScope: 'in' as const })),
+    ];
+    for (let i = 0; i < updates.length; i += 450) {
+      const batch = getDb().batch();
+      for (const u of updates.slice(i, i + 450)) {
+        batch.update(getDb().collection('projects').doc(u.id), {
+          syncScope: u.syncScope,
+          syncScopeChangedAt: FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+    projectsOutOfScope = markOut.length;
+    if (markOut.length > 0) {
+      await safetyLogger.action(`Sync scope: ${markOut.length} project(s) withdrawn from public listing`);
+    }
+  }
+
   const duration = Date.now() - startTime;
   await getDb().collection('syncHistory').doc(syncId).set({
     syncId,
@@ -62,11 +102,12 @@ export async function runSync(trigger: SyncTrigger): Promise<SyncResult> {
     duration,
     itemsProcessed,
     activitiesCreated,
+    projectsOutOfScope,
     apiCallsUsed,
     timestamp: FieldValue.serverTimestamp(),
   });
 
   await safetyLogger.action(`Sync completed: ${itemsProcessed} projects, ${activitiesCreated} activities.`);
 
-  return { ok: true, syncId, itemsProcessed, activitiesCreated, duration };
+  return { ok: true, syncId, itemsProcessed, activitiesCreated, projectsOutOfScope, duration };
 }

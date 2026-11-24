@@ -1,0 +1,206 @@
+[
+  {
+    "repoId": "1001",
+    "id": "1001",
+    "name": "sample-project-1",
+    "displayName": "Sample Project A",
+    "description": "Synthetic fixture project used by automated tests.",
+    "customDesc": "A sample project description used only by the automated test suite. It is long enough to exercise wrapping on small screens.",
+    "category": "AI",
+    "tags": [
+      "sample"
+    ],
+    "topics": [
+      "testing"
+    ],
+    "language": "TypeScript",
+    "stars": 1,
+    "forks": 0,
+    "lastUpdated": "2026-01-01T00:00:00Z",
+    "isFeatured": true,
+    "isHidden": false,
+    "isVisible": true,
+    "techStack": {
+      "frontend": [
+        "React",
+        "TypeScript"
+      ],
+      "backend": [
+        "Node.js"
+      ],
+      "database": [
+        "Firestore"
+      ],
+      "other": [
+        "Vercel"
+      ]
+    },
+    "features": [
+      "FEATURE_ONE",
+      "FEATURE_TWO",
+      "FEATURE_THREE"
+    ],
+    "systemFlow": "Client → API → Database",
+    "sortOrder": 1,
+    "priorityScore": 9,
+    "showRepoLink": true,
+    "url": "https://example.com/repo-1",
+    "repoUrl": "https://example.com/repo-1",
+    "showWebsiteLink": true,
+    "websiteUrl": "https://example.com/demo-1",
+    "modifiedBy": "fixture-admin"
+  },
+  {
+    "repoId": "1002",
+    "id": "1002",
+    "name": "sample-project-2",
+    "displayName": "Sample Project B",
+    "description": "Synthetic fixture project used by automated tests.",
+    "customDesc": "A sample project description used only by the automated test suite. It is long enough to exercise wrapping on small screens.",
+    "category": "DATA",
+    "tags": [
+      "sample"
+    ],
+    "topics": [
+      "testing"
+    ],
+    "language": "TypeScript",
+    "stars": 2,
+    "forks": 0,
+    "lastUpdated": "2026-02-01T00:00:00Z",
+    "isFeatured": false,
+    "isHidden": false,
+    "isVisible": true,
+    "techStack": {
+      "frontend": [
+        "React",
+        "TypeScript"
+      ],
+      "backend": [
+        "Node.js"
+      ],
+      "database": [
+        "Firestore"
+      ],
+      "other": [
+        "Vercel"
+      ]
+    },
+    "features": [
+      "FEATURE_ONE",
+      "FEATURE_TWO",
+      "FEATURE_THREE"
+    ],
+    "systemFlow": "Client → API → Database",
+    "sortOrder": 2,
+    "priorityScore": 8,
+    "showRepoLink": true,
+    "url": "https://example.com/repo-2",
+    "repoUrl": "https://example.com/repo-2",
+    "showWebsiteLink": false,
+    "websiteUrl": "https://example.com/demo-2",
+    "modifiedBy": "fixture-admin"
+  },
+  {
+    "repoId": "1003",
+    "id": "1003",
+    "name": "sample-project-3",
+    "displayName": "Sample Project C",
+    "description": "Synthetic fixture project used by automated tests.",
+    "customDesc": "A sample project description used only by the automated test suite. It is long enough to exercise wrapping on small screens.",
+    "category": "FULLSTACK",
+    "tags": [
+      "sample"
+    ],
+    "topics": [
+      "testing"
+    ],
+    "language": "TypeScript",
+    "stars": 3,
+    "forks": 0,
+    "lastUpdated": "2026-03-01T00:00:00Z",
+    "isFeatured": false,
+    "isHidden": false,
+    "isVisible": true,
+    "techStack": {
+      "frontend": [
+        "React",
+        "TypeScript"
+      ],
+      "backend": [
+        "Node.js"
+      ],
+      "database": [
+        "Firestore"
+      ],
+      "other": [
+        "Vercel"
+      ]
+    },
+    "features": [
+      "FEATURE_ONE",
+      "FEATURE_TWO",
+      "FEATURE_THREE"
+    ],
+    "systemFlow": "Client → API → Database",
+    "sortOrder": 3,
+    "priorityScore": 7,
+    "showRepoLink": true,
+    "url": "https://example.com/repo-3",
+    "repoUrl": "https://example.com/repo-3",
+    "showWebsiteLink": false,
+    "websiteUrl": "https://example.com/demo-3",
+    "modifiedBy": "fixture-admin"
+  },
+  {
+    "repoId": "1004",
+    "id": "1004",
+    "name": "sample-project-4",
+    "displayName": "Hidden Fixture Project",
+    "description": "Synthetic fixture project used by automated tests.",
+    "customDesc": "A sample project description used only by the automated test suite. It is long enough to exercise wrapping on small screens.",
+    "category": "OTHER",
+    "tags": [
+      "sample"
+    ],
+    "topics": [
+      "testing"
+    ],
+    "language": "TypeScript",
+    "stars": 4,
+    "forks": 0,
+    "lastUpdated": "2026-04-01T00:00:00Z",
+    "isFeatured": false,
+    "isHidden": true,
+    "isVisible": true,
+    "techStack": {
+      "frontend": [
+        "React",
+        "TypeScript"
+      ],
+      "backend": [
+        "Node.js"
+      ],
+      "database": [
+        "Firestore"
+      ],
+      "other": [
+        "Vercel"
+      ]
+    },
+    "features": [
+      "FEATURE_ONE",
+      "FEATURE_TWO",
+      "FEATURE_THREE"
+    ],
+    "systemFlow": "Client → API → Database",
+    "sortOrder": 4,
+    "priorityScore": 6,
+    "showRepoLink": true,
+    "url": "https://example.com/repo-4",
+    "repoUrl": "https://example.com/repo-4",
+    "showWebsiteLink": false,
+    "websiteUrl": "https://example.com/demo-4",
+    "modifiedBy": "fixture-admin"
+  }
+]

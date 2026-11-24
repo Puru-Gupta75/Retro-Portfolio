@@ -54,9 +54,14 @@ export const CommandPalette: React.FC = () => {
     const args = parts.slice(1);
     
     if (base === 'go') {
-      const page = args[0];
-      if (['home', 'archive', 'profile', 'uplink', 'system'].includes(page)) {
-        router.push(page === 'home' ? '/' : `/${page}`);
+      // New page names, plus the old AMBER_OS names as aliases.
+      const aliases: Record<string, string> = {
+        home: '/', work: '/work', about: '/about', contact: '/contact', lab: '/lab',
+        archive: '/work', profile: '/about', uplink: '/contact', system: '/lab',
+      };
+      const target = aliases[args[0] ?? ''];
+      if (target) {
+        router.push(target);
         setIsOpen(false);
       }
     } else if (base === 'play') {
@@ -104,10 +109,10 @@ export const CommandPalette: React.FC = () => {
           <div className="w-full max-w-lg bg-black border-2 border-primary/30 p-8 shadow-[0_0_50px_rgba(0,255,159,0.1)]">
             <form onSubmit={handleCommand} className="space-y-4">
               <div className="flex justify-between items-center mb-2">
-                <label className="block text-[10px] font-mono text-primary/60 uppercase tracking-widest">
+                <label className="block text-xs font-mono text-primary/60 uppercase tracking-widest">
                   :: AMBER_SYS_PROMPT v1.2
                 </label>
-                <span className="text-[10px] font-mono text-primary/30">ID: {Math.random().toString(36).substring(7).toUpperCase()}</span>
+                <span className="text-xs font-mono text-primary/30">ID: {Math.random().toString(36).substring(7).toUpperCase()}</span>
               </div>
               <div className="flex items-center gap-4 text-primary font-mono text-2xl border-b border-primary/20 pb-2">
                 <span className="animate-pulse">&gt;</span>
@@ -121,7 +126,7 @@ export const CommandPalette: React.FC = () => {
                   autoComplete="off"
                 />
               </div>
-              <div className="pt-4 grid grid-cols-2 gap-4 text-[9px] text-primary/40 font-mono uppercase tracking-tighter">
+              <div className="pt-4 grid grid-cols-2 gap-4 text-xs text-primary/40 font-mono uppercase tracking-tighter">
                 <div className="space-y-1">
                   <p className="text-primary/60 mb-2">:: NAVIGATION</p>
                   <p>GO HOME | PROFILE | ARCHIVE</p>

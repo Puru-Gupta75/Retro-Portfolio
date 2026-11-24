@@ -2,111 +2,64 @@
 
 import React, { useEffect, useRef } from 'react';
 import { useBootSequence } from '@/hooks/useBootSequence';
+import { CrtOverlay } from './CrtOverlay';
 
 interface BootScreenProps {
   onComplete: () => void;
 }
 
-function getLineColor(log: string): string {
-  if (log.startsWith('[OK]'))            return 'text-primary phosphor-glow';
-  if (log.startsWith('[SECURE]'))        return 'text-primary/90';
-  if (log.startsWith('[INIT]'))          return 'text-primary/70';
-  if (log.startsWith('[LOAD]'))          return 'text-primary/55';
-  if (log.startsWith('[ERR]'))           return 'text-red-400';
-  if (log.startsWith('ACCESS_GRANTED')) return 'text-primary text-glow font-bold tracking-widest';
-  if (log.startsWith('LAUNCHING'))       return 'text-primary phosphor-glow font-bold';
-  if (log.includes('[██'))               return 'text-primary/80';
-  return 'text-primary/45';
-}
-
+/**
+ * First-visit boot overlay (home page only, never under reduced motion;
+ * gated in AppShell). About 2.4 s long. The visible SKIP button takes focus,
+ * and any key, click or tap also skips.
+ */
 export const BootScreen: React.FC<BootScreenProps> = ({ onComplete }) => {
-  const { displayedLogs, isSkipping, bootComplete } = useBootSequence(onComplete);
-  const logEndRef = useRef<HTMLDivElement>(null);
+  const { displayedLogs, isSkipping, bootComplete, skipBoot } = useBootSequence(onComplete);
+  const skipRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [displayedLogs]);
+    skipRef.current?.focus();
+  }, []);
 
   return (
-    /* CRT frame — matches site's crt-frame + crt-screen structure */
-    <div className="crt-frame fixed inset-0 z-999">
-      <div className="crt-screen">
-
-        {/* Main content layer */}
-        <div
-          className={`
-            relative z-5 w-full h-full flex flex-col font-mono p-8 md:p-12 overflow-hidden bg-background
-            ${bootComplete ? 'animate-glitch-exit' : ''}
-          `}
-        >
-          {/* ── HEADER ── */}
-          <div className="mb-8 space-y-1">
-            <div className="flex items-center gap-3 mb-2">
-              <span className="inline-block w-2 h-2 bg-primary animate-blink" />
-              <p className="text-xs text-primary tracking-[0.4em] uppercase phosphor-glow">
-                AMBER_OS // BOOT_SEQUENCE_v6.2.1
-              </p>
-            </div>
-            <p className="text-[10px] text-primary/40 tracking-widest uppercase">
-              COPYRIGHT (C) 1982-198X AMBER CORP. — ALL RIGHTS RESERVED
-            </p>
-            <p className="text-[10px] text-primary/30 tracking-widest uppercase">
-              HARDWARE: AMBER-CORE v4.2 · BIOS: REV 6F · RECOVERY_MODE: ENABLED
-            </p>
-            <div className="mt-4 h-px w-full bg-primary/15" />
-          </div>
-
-          {/* ── LOG STREAM ── */}
-          <div
-            className="flex-1 overflow-y-auto scrollbar-hide space-y-[4px]"
-            role="status"
-            aria-live="polite"
-            aria-label="Boot log"
-            aria-atomic="false"
-          >
-            {displayedLogs.map((log, i) => (
-              <div key={i} className="flex gap-4 items-baseline leading-relaxed">
-                <span className="shrink-0 text-[9px] text-primary/20 tabular-nums w-8">
-                  {i.toString().padStart(3, '0')}
-                </span>
-                <span className={`text-[13px] md:text-sm tracking-wide ${getLineColor(log)}`}>
-                  {log}
-                </span>
-              </div>
-            ))}
-
-            {/* Blinking cursor */}
-            {!bootComplete && (
-              <div className="flex gap-4 items-center mt-1">
-                <span className="shrink-0 text-[9px] text-primary/20 tabular-nums w-8">
-                  {displayedLogs.length.toString().padStart(3, '0')}
-                </span>
-                <span className="inline-block h-[14px] w-[8px] bg-primary animate-blink" />
-              </div>
-            )}
-
-            <div ref={logEndRef} />
-          </div>
-
-          {/* ── FOOTER ── */}
-          <div className="mt-6 pt-4 border-t border-primary/10 flex justify-between items-center text-[10px] text-primary/40 uppercase tracking-widest">
-            <span>
-              {isSkipping ? ':: FAST_BOOT_INTERRUPT' : ':: SYSTEM_HANDSHAKE_IN_PROGRESS'}
-            </span>
-            {!isSkipping && !bootComplete && (
-              <span className="animate-pulse">PRESS ANY KEY TO SKIP</span>
-            )}
-          </div>
+    <div
+      className={`boot-screen fixed inset-0 z-999 flex flex-col bg-background p-6 font-mono md:p-12 ${bootComplete ? 'animate-boot-exit' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="AMBER_OS start-up"
+    >
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div className="space-y-1">
+          <p className="phosphor-glow text-sm uppercase tracking-[0.3em] text-primary">AMBER_OS // BOOT</p>
+          <p className="text-xs uppercase tracking-widest text-primary/75">Personal portfolio of Puru Gupta</p>
         </div>
-
-        {/* ── CRT LAYERS — same stack as CRTWrapper ── */}
-        <div className="crt-phosphor-glow" />
-        <div className="crt-curvature" />
-        <div className="crt-scanlines" style={{ opacity: 'var(--scanline-opacity)' }} />
-        <div className="crt-flicker" />
-        <div className="crt-vignette" />
-        <div className="crt-reflection" />
+        <button
+          ref={skipRef}
+          type="button"
+          onClick={skipBoot}
+          className="min-h-11 border border-primary/50 px-4 text-xs uppercase tracking-widest text-primary hover:bg-primary/10"
+        >
+          Skip [Esc]
+        </button>
       </div>
+
+      <div className="flex-1 space-y-1" role="log" aria-live="polite" aria-label="Boot log">
+        {displayedLogs.map((log, i) => (
+          <p
+            key={i}
+            className={`text-sm tracking-wide md:text-base ${log === 'ACCESS_GRANTED' ? 'text-glow font-bold tracking-widest text-primary' : 'text-primary/90'}`}
+          >
+            {log}
+          </p>
+        ))}
+        {!bootComplete && <span aria-hidden="true" className="boot-cursor inline-block h-4 w-2 bg-primary" />}
+      </div>
+
+      <p className="mt-6 text-xs uppercase tracking-widest text-primary/75">
+        {isSkipping ? ':: Skipped' : 'Press any key or tap to skip'}
+      </p>
+
+      <CrtOverlay />
     </div>
   );
 };

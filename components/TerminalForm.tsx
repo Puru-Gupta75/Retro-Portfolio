@@ -30,14 +30,14 @@ export const TerminalForm: React.FC<TerminalFormProps> = ({ onSubmit, isSubmitti
 
   return (
     <div className="space-y-8">
-      <h3 className="text-[10px] font-mono tracking-[0.3em] opacity-40 uppercase">
+      <h3 className="text-xs font-mono tracking-[0.3em] opacity-40 uppercase">
         &gt; TRANSMISSION_PACKET_INIT
       </h3>
 
       <form onSubmit={handleSubmit} className="space-y-6 font-mono text-sm">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-1">
-            <label className="text-[9px] opacity-50 uppercase tracking-widest">SOURCE_ID &gt;</label>
+            <label className="text-xs opacity-50 uppercase tracking-widest">SOURCE_ID &gt;</label>
             <input 
               required
               type="text" 
@@ -48,7 +48,7 @@ export const TerminalForm: React.FC<TerminalFormProps> = ({ onSubmit, isSubmitti
             />
           </div>
           <div className="space-y-1">
-            <label className="text-[9px] opacity-50 uppercase tracking-widest">TARGET_NODE &gt;</label>
+            <label className="text-xs opacity-50 uppercase tracking-widest">TARGET_NODE &gt;</label>
             <input 
               required
               type="email" 
@@ -61,7 +61,7 @@ export const TerminalForm: React.FC<TerminalFormProps> = ({ onSubmit, isSubmitti
         </div>
 
         <div className="space-y-1">
-          <label className="text-[9px] opacity-50 uppercase tracking-widest">PACKET_TYPE &gt;</label>
+          <label className="text-xs opacity-50 uppercase tracking-widest">PACKET_TYPE &gt;</label>
           <div className="flex flex-wrap gap-4 pt-2">
             {['HIRING', 'COLLABORATION', 'GENERAL'].map((t) => (
               <label key={t} className="flex items-center gap-2 cursor-pointer group">
@@ -74,14 +74,14 @@ export const TerminalForm: React.FC<TerminalFormProps> = ({ onSubmit, isSubmitti
                   className="hidden"
                 />
                 <span className={`w-3 h-3 border ${formData.type === t ? 'bg-primary border-primary' : 'border-primary/40 group-hover:border-primary'} transition-all`} />
-                <span className={`text-[10px] ${formData.type === t ? 'text-primary' : 'opacity-40'} uppercase`}>{t}</span>
+                <span className={`text-xs ${formData.type === t ? 'text-primary' : 'opacity-40'} uppercase`}>{t}</span>
               </label>
             ))}
           </div>
         </div>
 
         <div className="space-y-1">
-          <label className="text-[9px] opacity-50 uppercase tracking-widest">PACKET_RAW_DATA &gt;</label>
+          <label className="text-xs opacity-50 uppercase tracking-widest">PACKET_RAW_DATA &gt;</label>
           <textarea 
             required
             value={formData.packet}

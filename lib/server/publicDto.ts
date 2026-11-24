@@ -7,6 +7,8 @@
  * framework imports so it can be unit-tested with `node --test`.
  */
 
+import { isSafeLinkUrl } from '../safeUrl.ts';
+
 type Doc = Record<string, unknown>;
 
 /** Project fields that the public pages may read. */
@@ -45,15 +47,21 @@ export const FORBIDDEN_PUBLIC_KEYS = [
   'isVisible',
   'createdAt',
   'lastSyncedAt',
+  'syncScope',
+  'syncScopeChangedAt',
 ] as const;
 
 function num(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-/** True when a stored project may be shown publicly. */
+/**
+ * True when a stored project may be shown publicly: not hidden by the admin,
+ * not marked invisible, and still in sync scope (its repository is one of the
+ * owner's public repos; see lib/sync/scope.ts).
+ */
 export function isPublicProject(doc: Doc): boolean {
-  return doc.isHidden !== true && doc.isVisible !== false;
+  return doc.isHidden !== true && doc.isVisible !== false && doc.syncScope !== 'out';
 }
 
 /** Allow-lists one project. Links are only included when the admin enabled them. */
@@ -62,11 +70,13 @@ export function toPublicProject(doc: Doc): Doc {
   for (const key of PUBLIC_PROJECT_FIELDS) {
     if (doc[key] !== undefined) out[key] = doc[key];
   }
+  // Links are re-validated on the way out, so values stored before the write
+  // checks existed can never reach an href as javascript:/data: URLs.
   if (doc.showRepoLink === true) {
-    if (typeof doc.repoUrl === 'string') out.repoUrl = doc.repoUrl;
-    if (typeof doc.url === 'string') out.url = doc.url;
+    if (isSafeLinkUrl(doc.repoUrl)) out.repoUrl = doc.repoUrl;
+    if (isSafeLinkUrl(doc.url)) out.url = doc.url;
   }
-  if (doc.showWebsiteLink === true && typeof doc.websiteUrl === 'string') {
+  if (doc.showWebsiteLink === true && isSafeLinkUrl(doc.websiteUrl)) {
     out.websiteUrl = doc.websiteUrl;
   }
   return out;

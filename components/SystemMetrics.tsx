@@ -73,7 +73,7 @@ export const SystemMetrics: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-[10px] font-mono tracking-[0.3em] opacity-40 uppercase">
+      <h3 className="text-xs font-mono tracking-[0.3em] opacity-40 uppercase">
         &gt; PERFORMANCE_METRICS
       </h3>
 
@@ -86,7 +86,7 @@ export const SystemMetrics: React.FC = () => {
           { label: 'MODE',     value: MODE_LABEL[performanceMode],           cls: 'text-primary' },
           { label: 'RESOLVED', value: actualPerformance.toUpperCase(),       cls: 'text-primary/50' },
         ].map(({ label, value, cls }) => (
-          <div key={label} className="flex justify-between items-center font-mono text-[11px]">
+          <div key={label} className="flex justify-between items-center font-mono text-xs">
             <span className="opacity-40 uppercase">{label}</span>
             <span className={`font-bold tabular-nums ${cls}`}>{value}</span>
           </div>
@@ -99,7 +99,7 @@ export const SystemMetrics: React.FC = () => {
           <button
             key={m}
             onClick={() => handleMode(m)}
-            className={`py-2 font-mono text-[10px] border uppercase transition-all
+            className={`py-2 font-mono text-xs border uppercase transition-all
               ${performanceMode === m
                 ? 'bg-primary text-black phosphor-glow border-primary'
                 : 'border-primary/20 text-primary/40 hover:text-primary hover:bg-primary/5'}`}

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { LEGACY_REDIRECTS } from "./lib/navigation.ts";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -40,6 +41,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    // Old route names keep working (shared links, the résumé, search results).
+    // Exact paths only: the old routes had no sub-pages, and a wildcard would also
+    // catch static files such as /profile/puru.jpeg.
+    return LEGACY_REDIRECTS.map(({ source, destination }) => ({ source, destination, permanent: true }));
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

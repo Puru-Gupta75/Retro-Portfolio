@@ -80,15 +80,15 @@ export const SystemAlert: React.FC<SystemAlertProps> = ({
             <div>
               <div className={`flex items-center gap-2 mb-1`}>
                 <div className={`w-2 h-2 ${accentColor} ${isEmergency ? 'animate-pulse' : ''}`} />
-                <h2 className={`font-mono text-[10px] uppercase tracking-[0.3em] ${primaryColor}`}>
+                <h2 className={`font-mono text-xs uppercase tracking-[0.3em] ${primaryColor}`}>
                   {title}
                 </h2>
               </div>
               <div className="h-[1px] w-24 bg-gradient-to-r from-current to-transparent opacity-30" style={{ color: isEmergency ? '#ef4444' : '#FFB000' }} />
             </div>
             <div className="text-right">
-              <span className="text-[9px] font-mono text-white/20 block uppercase tracking-tighter">SEC_LEVEL: {isEmergency ? 'CRITICAL' : 'STANDARD'}</span>
-              <span className="text-[9px] font-mono text-white/20 block uppercase tracking-tighter">TIMESTAMP: {new Date().toLocaleTimeString()}</span>
+              <span className="text-xs font-mono text-white/20 block uppercase tracking-tighter">SEC_LEVEL: {isEmergency ? 'CRITICAL' : 'STANDARD'}</span>
+              <span className="text-xs font-mono text-white/20 block uppercase tracking-tighter">TIMESTAMP: {new Date().toLocaleTimeString()}</span>
             </div>
           </div>
 
@@ -101,7 +101,7 @@ export const SystemAlert: React.FC<SystemAlertProps> = ({
             
             {/* Visual decoration */}
             <div className="absolute -right-2 top-1/2 -translate-y-1/2 opacity-5 select-none">
-              <pre className="text-[8px] leading-[6px] font-mono">
+              <pre className="text-xs leading-[6px] font-mono">
                 {isEmergency ? `
    _  _ 
   | || |
@@ -129,7 +129,7 @@ export const SystemAlert: React.FC<SystemAlertProps> = ({
             
             <button 
               onClick={onClose}
-              className={`group relative overflow-hidden font-mono text-[10px] uppercase tracking-[0.2em] px-8 py-3 transition-all duration-300`}
+              className={`group relative overflow-hidden font-mono text-xs uppercase tracking-[0.2em] px-8 py-3 transition-all duration-300`}
             >
               <div className={`absolute inset-0 border ${borderColor} group-hover:bg-white/5 transition-colors`} />
               <div className={`absolute bottom-0 left-0 h-[2px] ${accentColor} transition-all duration-300 w-0 group-hover:w-full`} />

@@ -47,8 +47,8 @@ export const IdentityPanel: React.FC = () => {
         <div className="absolute inset-0 z-30 border border-primary/0 group-hover:border-primary/60 transition-all duration-300 pointer-events-none" />
 
         {/* HUD Deco */}
-        <div className="absolute top-2 left-2 text-[8px] opacity-40 font-mono z-30 text-primary">SCAN_ACTIVE</div>
-        <div className="absolute bottom-2 right-2 text-[8px] opacity-40 font-mono z-30 text-primary">
+        <div className="absolute top-2 left-2 text-xs opacity-40 font-mono z-30 text-primary">SCAN_ACTIVE</div>
+        <div className="absolute bottom-2 right-2 text-xs opacity-40 font-mono z-30 text-primary">
           0x{identity?.profileSystemId ?? '...'}
         </div>
 
@@ -76,15 +76,15 @@ export const IdentityPanel: React.FC = () => {
 
         <div className="flex flex-wrap gap-4 pt-4">
           <div className="flex flex-col">
-            <span className="text-[8px] opacity-30 uppercase font-bold">Latency</span>
+            <span className="text-xs opacity-30 uppercase font-bold">Latency</span>
             <span className="text-primary font-mono text-xs">0.02ms</span>
           </div>
           <div className="flex flex-col">
-            <span className="text-[8px] opacity-30 uppercase font-bold">Uptime</span>
+            <span className="text-xs opacity-30 uppercase font-bold">Uptime</span>
             <span className="text-primary font-mono text-xs">99.99%</span>
           </div>
           <div className="flex flex-col">
-            <span className="text-[8px] opacity-30 uppercase font-bold">Location</span>
+            <span className="text-xs opacity-30 uppercase font-bold">Location</span>
             <span className="text-primary font-mono text-xs">DELHI_IN</span>
           </div>
         </div>

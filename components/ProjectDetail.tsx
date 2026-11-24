@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { FirestoreProject } from '@/app/archive/page';
+import type { FirestoreProject } from '@/lib/types/project';
 
 interface ProjectDetailProps {
   project: FirestoreProject;
@@ -21,11 +21,11 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onClose }
           <div className="space-y-4">
             <button 
               onClick={onClose}
-              className="text-[10px] uppercase tracking-widest text-primary/40 hover:text-primary transition-colors mb-4 block"
+              className="text-xs uppercase tracking-widest text-primary/40 hover:text-primary transition-colors mb-4 block"
             >
               [ RETURN_TO_ARCHIVE ]
             </button>
-            <h2 className="text-4xl md:text-6xl font-space font-bold tracking-tighter text-glow animate-flicker">
+            <h2 className="text-4xl md:text-6xl font-space font-bold tracking-tighter text-glow">
               {displayName}
             </h2>
             <div className="flex gap-4">
@@ -71,7 +71,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onClose }
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {project.features.map((feature) => (
                     <div key={feature} className="flex items-center gap-4 border-l border-primary/20 pl-4 py-2 bg-primary/5">
-                      <span className="text-[10px] font-mono text-primary animate-pulse">●</span>
+                      <span className="text-xs font-mono text-primary animate-pulse">●</span>
                       <span className="text-xs font-mono opacity-80 uppercase">{feature}</span>
                     </div>
                   ))}
@@ -85,7 +85,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onClose }
                   &gt; SYSTEM_FLOW_ARCHITECTURE
                 </h3>
                 <div className="bg-black/50 border border-primary/10 p-6 sm:p-8 select-none">
-                  <div className="flex flex-col items-start gap-0 font-mono text-[10px] sm:text-xs text-primary/80 tracking-widest">
+                  <div className="flex flex-col items-start gap-0 font-mono text-xs sm:text-xs text-primary/80 tracking-widest">
                     {project.systemFlow.split(' -> ').map((step, i, arr) => (
                       <React.Fragment key={step}>
                         <span className="px-3 py-1.5 border border-primary/30 bg-primary/5 w-full">
@@ -137,7 +137,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onClose }
                   if (!items || (items as string[]).length === 0) return null;
                   return (
                     <div key={layer} className="space-y-2">
-                      <h4 className="text-[10px] text-primary/60 uppercase font-bold">{layer}/</h4>
+                      <h4 className="text-xs text-primary/60 uppercase font-bold">{layer}/</h4>
                       <ul className="space-y-1 pl-4 border-l border-primary/10">
                         {(items as string[]).map((item) => (
                           <li key={item} className="text-xs font-mono opacity-70">
@@ -155,7 +155,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onClose }
         </div>
 
         {/* FOOTER METADATA */}
-        <div className="mt-24 pt-8 border-t border-primary/5 opacity-10 text-[9px] font-mono uppercase text-center tracking-[0.5em]">
+        <div className="mt-24 pt-8 border-t border-primary/5 opacity-10 text-xs font-mono uppercase text-center tracking-[0.5em]">
           DATA_PACKET_END // SYNC_COMPLETED // (C) AMBER_SYSTEMS
         </div>
       </div>

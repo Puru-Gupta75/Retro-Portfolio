@@ -15,7 +15,7 @@ export const SkillTree: React.FC = () => {
 
   if (loading || !config?.skills) {
     return (
-      <div className="text-primary/30 font-mono text-[10px] animate-pulse uppercase tracking-[0.5em]">
+      <div className="text-primary/30 font-mono text-xs animate-pulse uppercase tracking-[0.5em]">
         LOADING SKILL TREE...
       </div>
     );
@@ -39,8 +39,8 @@ export const SkillTree: React.FC = () => {
           &gt; SKILL_ARCHITECTURE_TREE
         </h3>
         <div className="flex gap-2">
-          <button className="text-[9px] border border-primary/20 px-2 opacity-40 hover:opacity-100 transition-all uppercase">Tree</button>
-          <button className="text-[9px] border border-primary/20 px-2 opacity-40 hover:opacity-100 transition-all uppercase">Matrix</button>
+          <button className="text-xs border border-primary/20 px-2 opacity-40 hover:opacity-100 transition-all uppercase">Tree</button>
+          <button className="text-xs border border-primary/20 px-2 opacity-40 hover:opacity-100 transition-all uppercase">Matrix</button>
         </div>
       </header>
 
@@ -68,7 +68,7 @@ export const SkillTree: React.FC = () => {
                 <div className="pl-6 grid grid-cols-2 md:grid-cols-3 gap-y-2 gap-x-8 animate-in slide-in-from-left anim-duration-300">
                   {(skillList as string[]).map((skill) => (
                     <div key={skill} className="flex items-center gap-2 group cursor-default">
-                      <span className="text-[10px] opacity-20 group-hover:text-primary transition-colors">├──</span>
+                      <span className="text-xs opacity-20 group-hover:text-primary transition-colors">├──</span>
                       <span className="text-xs opacity-70 group-hover:text-glow group-hover:opacity-100 transition-all">
                         {skill}
                       </span>

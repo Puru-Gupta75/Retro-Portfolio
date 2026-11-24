@@ -95,8 +95,8 @@ function toManualFields(p: Project): ManualFields {
     isVisible: p.isVisible ?? true,
     repoUrl: p.repoUrl ?? '',
     websiteUrl: p.websiteUrl ?? '',
-    showRepoLink: p.showRepoLink ?? true,
-    showWebsiteLink: p.showWebsiteLink ?? true,
+    showRepoLink: p.showRepoLink ?? false,  // matches the public site: links show only when explicitly enabled
+    showWebsiteLink: p.showWebsiteLink ?? false,
     techStack: p.techStack ?? { frontend: [], backend: [], database: [], other: [] },
     features: p.features ?? [],
     systemFlow: p.systemFlow ?? '',
@@ -119,7 +119,7 @@ function parseArray(value: string): string[] {
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
-    <label className="text-[9px] text-primary/40 uppercase tracking-widest font-mono">
+    <label className="text-xs text-primary/40 uppercase tracking-widest font-mono">
       {children}
     </label>
   );
@@ -181,7 +181,7 @@ function Checkbox({
         onChange={(e) => onChange(e.target.checked)}
         className="accent-primary w-4 h-4 cursor-pointer"
       />
-      <span className="text-[10px] text-primary/40 group-hover:text-primary/80 uppercase tracking-widest font-mono transition-colors">
+      <span className="text-xs text-primary/40 group-hover:text-primary/80 uppercase tracking-widest font-mono transition-colors">
         {label}
       </span>
     </label>
@@ -286,7 +286,7 @@ export function ProjectEditor() {
 
   if (loading) {
     return (
-      <div className="text-primary/40 font-mono text-[10px] animate-pulse uppercase tracking-[0.5em]">
+      <div className="text-primary/40 font-mono text-xs animate-pulse uppercase tracking-[0.5em]">
         FETCHING PROJECT REGISTRY...
       </div>
     );
@@ -294,7 +294,7 @@ export function ProjectEditor() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-[10px] font-mono tracking-[0.4em] opacity-30 uppercase">
+      <h2 className="text-xs font-mono tracking-[0.4em] opacity-30 uppercase">
         ── PROJECT_REGISTRY ({projects.length} NODES) ──────────────────────────────────
       </h2>
 
@@ -315,7 +315,7 @@ export function ProjectEditor() {
               {/* ── Header row ── */}
               <div className="flex justify-between items-start gap-4">
                 <div className="space-y-1 min-w-0">
-                  <p className="text-[9px] text-primary/30 uppercase font-mono tracking-widest truncate">
+                  <p className="text-xs text-primary/30 uppercase font-mono tracking-widest truncate">
                     {id} // {project.name}
                     {project.isFeatured && (
                       <span className="ml-2 text-primary">[FEATURED]</span>
@@ -327,7 +327,7 @@ export function ProjectEditor() {
                   <h3 className="text-lg font-bold text-primary font-mono">
                     {project.displayName || project.name}
                   </h3>
-                  <p className="text-[9px] text-primary/30 font-mono">
+                  <p className="text-xs text-primary/30 font-mono">
                     ★ {project.stars} · ⑂ {project.forks} · {project.language ?? 'N/A'}
                     {project.category ? ` · ${project.category}` : ''}
                   </p>
@@ -335,7 +335,7 @@ export function ProjectEditor() {
 
                 <button
                   onClick={() => (isEditing ? cancelEdit() : startEdit(project))}
-                  className="shrink-0 text-[9px] text-primary/40 hover:text-primary uppercase tracking-widest font-mono border border-primary/20 px-3 py-1 hover:border-primary/60 transition-all"
+                  className="shrink-0 text-xs text-primary/40 hover:text-primary uppercase tracking-widest font-mono border border-primary/20 px-3 py-1 hover:border-primary/60 transition-all"
                 >
                   {isEditing ? '[ CANCEL ]' : '[ EDIT ]'}
                 </button>
@@ -392,7 +392,7 @@ export function ProjectEditor() {
                             onChange={(e) => setField('showRepoLink', e.target.checked)}
                             className="accent-primary w-3 h-3"
                           />
-                          <span className="text-[8px] font-mono text-primary/40 uppercase tracking-widest">Show</span>
+                          <span className="text-xs font-mono text-primary/40 uppercase tracking-widest">Show</span>
                         </label>
                       </div>
                       <TextInput
@@ -411,7 +411,7 @@ export function ProjectEditor() {
                             onChange={(e) => setField('showWebsiteLink', e.target.checked)}
                             className="accent-primary w-3 h-3"
                           />
-                          <span className="text-[8px] font-mono text-primary/40 uppercase tracking-widest">Show</span>
+                          <span className="text-xs font-mono text-primary/40 uppercase tracking-widest">Show</span>
                         </label>
                       </div>
                       <TextInput
@@ -496,17 +496,17 @@ export function ProjectEditor() {
 
                   {/* GitHub read-only info */}
                   <div className="border border-primary/10 p-3 space-y-1 bg-primary/5">
-                    <p className="text-[8px] text-primary/30 uppercase tracking-widest font-mono mb-2">
+                    <p className="text-xs text-primary/30 uppercase tracking-widest font-mono mb-2">
                       ── GITHUB DATA (READ-ONLY) ──
                     </p>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-[9px] font-mono text-primary/30">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs font-mono text-primary/30">
                       <span>STARS: {project.stars}</span>
                       <span>FORKS: {project.forks}</span>
                       <span>LANG: {project.language ?? 'N/A'}</span>
                       <span>SCORE: {project.priorityScore}</span>
                     </div>
                     {(project.topics ?? []).length > 0 && (
-                      <p className="text-[9px] font-mono text-primary/30">
+                      <p className="text-xs font-mono text-primary/30">
                         TOPICS: {(project.topics ?? []).join(', ')}
                       </p>
                     )}
@@ -514,12 +514,12 @@ export function ProjectEditor() {
 
                   {/* Status messages */}
                   {saveError && (
-                    <p className="text-[9px] text-red-500 uppercase tracking-widest font-mono animate-pulse">
+                    <p className="text-xs text-red-500 uppercase tracking-widest font-mono animate-pulse">
                       !! ERROR: {saveError} !!
                     </p>
                   )}
                   {saveSuccess && (
-                    <p className="text-[9px] text-green-500 uppercase tracking-widest font-mono">
+                    <p className="text-xs text-green-500 uppercase tracking-widest font-mono">
                       ✓ CHANGES COMMITTED
                     </p>
                   )}

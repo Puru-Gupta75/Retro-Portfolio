@@ -9,7 +9,7 @@ export const Achievements: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="text-primary/30 font-mono text-[10px] animate-pulse uppercase tracking-[0.5em]">
+      <div className="text-primary/30 font-mono text-xs animate-pulse uppercase tracking-[0.5em]">
         LOADING ACHIEVEMENTS...
       </div>
     );

@@ -24,7 +24,7 @@ export const QuickCommands: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <h3 className="text-[10px] font-mono tracking-[0.3em] opacity-40 uppercase">
+      <h3 className="text-xs font-mono tracking-[0.3em] opacity-40 uppercase">
         &gt; QUICK_ACCESS_NODES
       </h3>
       
@@ -35,8 +35,8 @@ export const QuickCommands: React.FC = () => {
             onClick={() => executeCommand(item.cmd)}
             className="group flex justify-between items-center bg-surface/30 p-3 border border-primary/5 hover:border-primary/40 hover:bg-primary/5 transition-all text-left"
           >
-            <span className="font-mono text-primary text-[11px] font-bold tracking-widest">{item.cmd}</span>
-            <span className="font-mono text-[9px] opacity-20 group-hover:opacity-60 transition-opacity">
+            <span className="font-mono text-primary text-xs font-bold tracking-widest">{item.cmd}</span>
+            <span className="font-mono text-xs opacity-20 group-hover:opacity-60 transition-opacity">
               {copiedCmd === item.cmd ? '[ COPIED ]' : item.label}
             </span>
           </button>

@@ -34,22 +34,21 @@ export const limitsManager = {
   },
 
   /**
-   * Prunes global system logs.
+   * Prunes global system logs down to MAX_SYSTEM_LOGS.
+   * Uses a count() aggregation (about 1 read per 1,000 entries) and then reads
+   * only the excess oldest docs, instead of reading the whole collection on
+   * every log write.
    */
   async pruneLogs() {
-    const logsRef = getDb().collection('systemLogs').orderBy('timestamp', 'desc');
-    const snapshot = await logsRef.get();
-    
-    if (snapshot.size > MAX_SYSTEM_LOGS) {
-      const toDelete = snapshot.docs.slice(MAX_SYSTEM_LOGS);
-      const batch = getDb().batch();
-      
-      toDelete.forEach(doc => {
-        batch.delete(doc.ref);
-      });
-      
-      await batch.commit();
-      safetyLogger.log(`[LIMITS] Pruned ${toDelete.length} system logs.`, 'INFO');
-    }
+    const logs = getDb().collection('systemLogs');
+    const total = (await logs.count().get()).data().count;
+    const excess = total - MAX_SYSTEM_LOGS;
+    if (excess <= 0) return;
+
+    const oldest = await logs.orderBy('timestamp', 'asc').limit(Math.min(excess, 400)).get();
+    const batch = getDb().batch();
+    oldest.docs.forEach((doc) => batch.delete(doc.ref));
+    await batch.commit();
+    console.log(`[LIMITS] Pruned ${oldest.size} system logs.`);
   }
 };

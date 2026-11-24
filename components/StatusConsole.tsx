@@ -17,13 +17,13 @@ export const StatusConsole: React.FC<StatusConsoleProps> = ({ logs }) => {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-[10px] font-mono tracking-[0.3em] opacity-40 uppercase">
+      <h3 className="text-xs font-mono tracking-[0.3em] opacity-40 uppercase">
         &gt; SYSTEM_TRANSMISSION_CONSOLE
       </h3>
       
       <div 
         ref={scrollRef}
-        className="h-48 bg-surface/30 border border-primary/10 p-6 overflow-y-auto scrollbar-hide font-mono text-[11px] space-y-1"
+        className="h-48 bg-surface/30 border border-primary/10 p-6 overflow-y-auto scrollbar-hide font-mono text-xs space-y-1"
       >
         {logs.map((log, i) => (
           <div key={i} className={log.includes('[OK]') ? 'text-primary font-bold' : log.includes('ERR') ? 'text-red-500' : 'text-primary/60'}>

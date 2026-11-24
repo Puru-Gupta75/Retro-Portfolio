@@ -130,15 +130,15 @@ export const ActivityFeed: React.FC = () => {
   return (
     <div className="space-y-4">
       <header className="flex justify-between items-center border-b border-primary/10 pb-2">
-        <h2 className="text-[10px] font-mono tracking-[0.3em] opacity-40 uppercase">
+        <h2 className="text-xs font-mono tracking-[0.3em] opacity-40 uppercase">
           &gt; SYSTEM_ACTIVITY_FEED
         </h2>
-        <span className="text-[8px] font-mono text-primary animate-pulse">● LIVE</span>
+        <span className="text-xs font-mono text-primary animate-pulse">● LIVE</span>
       </header>
 
       <div
         ref={scrollRef}
-        className="h-48 overflow-y-auto scrollbar-hide font-mono text-[11px] space-y-1 opacity-80"
+        className="h-48 overflow-y-auto scrollbar-hide font-mono text-xs space-y-1 opacity-80"
       >
         {visibleLogs.map((entry, i) => (
           <div

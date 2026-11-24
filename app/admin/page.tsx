@@ -80,7 +80,7 @@ export default function AdminPage() {
             <h1 className="text-2xl font-bold text-primary tracking-[0.3em] uppercase font-mono">
               ADMIN_ACCESS
             </h1>
-            <p className="text-[10px] text-primary/40 uppercase tracking-widest">
+            <p className="text-xs text-primary/40 uppercase tracking-widest">
               EPHEMERAL PRIVILEGED MODULE :: AUTH REQUIRED
             </p>
           </div>
@@ -88,7 +88,7 @@ export default function AdminPage() {
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[9px] text-primary/40 uppercase tracking-widest ml-1">
+                <label className="text-xs text-primary/40 uppercase tracking-widest ml-1">
                   ID_NAME
                 </label>
                 <input
@@ -102,7 +102,7 @@ export default function AdminPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] text-primary/40 uppercase tracking-widest ml-1">
+                <label className="text-xs text-primary/40 uppercase tracking-widest ml-1">
                   ACCESS_KEY
                 </label>
                 <input
@@ -118,7 +118,7 @@ export default function AdminPage() {
             </div>
 
             {error && (
-              <p className="text-[9px] text-red-500 text-center uppercase tracking-widest animate-pulse font-bold">
+              <p className="text-xs text-red-500 text-center uppercase tracking-widest animate-pulse font-bold">
                 !! ERROR: {error} !!
               </p>
             )}
@@ -148,7 +148,7 @@ export default function AdminPage() {
             </h1>
             <button
               onClick={handleDisconnect}
-              className="text-[10px] text-primary/40 hover:text-primary uppercase tracking-widest transition-colors mb-2 border border-primary/10 px-3 py-1 hover:border-primary/40"
+              className="text-xs text-primary/40 hover:text-primary uppercase tracking-widest transition-colors mb-2 border border-primary/10 px-3 py-1 hover:border-primary/40"
             >
               [ TERMINATE_SESSION ]
             </button>
@@ -165,7 +165,7 @@ export default function AdminPage() {
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`text-[10px] font-mono uppercase tracking-[0.3em] px-4 py-2 border-b-2 transition-all ${
+              className={`text-xs font-mono uppercase tracking-[0.3em] px-4 py-2 border-b-2 transition-all ${
                 activeTab === tab
                   ? 'border-primary text-primary'
                   : 'border-transparent text-primary/30 hover:text-primary/60'

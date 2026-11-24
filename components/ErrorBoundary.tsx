@@ -86,13 +86,13 @@ export const SystemFallback: React.FC<FallbackProps> = ({ message, onRetry }) =>
       <div className="border border-red-500/40 bg-red-950/10 p-10 max-w-lg w-full space-y-6 text-center">
         {/* Header */}
         <div className="space-y-1">
-          <p className="text-[9px] tracking-[0.5em] text-red-400/60 uppercase">
+          <p className="text-xs tracking-[0.5em] text-red-400/60 uppercase">
             &gt; SYSTEM_ERROR _
           </p>
           <h1 className="text-2xl font-bold text-red-400 tracking-widest uppercase">
             RUNTIME FAILURE DETECTED
           </h1>
-          <p className="text-[10px] text-red-400/50 uppercase tracking-widest">
+          <p className="text-xs text-red-400/50 uppercase tracking-widest">
             [ACTION REQUIRED]
           </p>
         </div>
@@ -100,7 +100,7 @@ export const SystemFallback: React.FC<FallbackProps> = ({ message, onRetry }) =>
         {/* Error detail */}
         {message && (
           <div className="bg-red-950/20 border border-red-500/20 p-3 text-left">
-            <p className="text-[10px] text-red-400/70 wrap-break-word leading-relaxed">
+            <p className="text-xs text-red-400/70 wrap-break-word leading-relaxed">
               {message}
             </p>
           </div>
@@ -114,20 +114,20 @@ export const SystemFallback: React.FC<FallbackProps> = ({ message, onRetry }) =>
           {onRetry && (
             <button
               onClick={onRetry}
-              className="border border-primary/40 text-primary/80 text-[10px] tracking-[0.3em] uppercase px-4 py-2 hover:bg-primary/10 transition-colors focus:outline-none focus:ring-1 focus:ring-primary/40"
+              className="border border-primary/40 text-primary/80 text-xs tracking-[0.3em] uppercase px-4 py-2 hover:bg-primary/10 transition-colors focus:outline-none focus:ring-1 focus:ring-primary/40"
             >
               [RETRY]
             </button>
           )}
           <button
             onClick={handleReload}
-            className="border border-red-500/40 text-red-400/80 text-[10px] tracking-[0.3em] uppercase px-4 py-2 hover:bg-red-500/10 transition-colors focus:outline-none focus:ring-1 focus:ring-red-500/40"
+            className="border border-red-500/40 text-red-400/80 text-xs tracking-[0.3em] uppercase px-4 py-2 hover:bg-red-500/10 transition-colors focus:outline-none focus:ring-1 focus:ring-red-500/40"
           >
             [RELOAD SYSTEM]
           </button>
           <button
             onClick={handleHome}
-            className="border border-primary/20 text-primary/50 text-[10px] tracking-[0.3em] uppercase px-4 py-2 hover:bg-primary/5 transition-colors focus:outline-none focus:ring-1 focus:ring-primary/20"
+            className="border border-primary/20 text-primary/50 text-xs tracking-[0.3em] uppercase px-4 py-2 hover:bg-primary/5 transition-colors focus:outline-none focus:ring-1 focus:ring-primary/20"
           >
             [RETURN HOME]
           </button>

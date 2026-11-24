@@ -11,7 +11,7 @@ interface FilterBarProps {
 export const FilterBar: React.FC<FilterBarProps> = ({ activeFilter, onFilterChange, categories }) => {
   return (
     <div className="flex flex-col gap-4 border-b border-primary/10 pb-6 mb-8">
-      <h2 className="text-[10px] font-mono tracking-[0.3em] opacity-40 uppercase">
+      <h2 className="text-xs font-mono tracking-[0.3em] opacity-40 uppercase">
         &gt; REPOSITORY_FILTER
       </h2>
       

@@ -19,7 +19,7 @@ import type {
 
 function FL({ children }: { children: React.ReactNode }) {
   return (
-    <label className="text-[9px] text-primary/40 uppercase tracking-widest font-mono block mb-1">
+    <label className="text-xs text-primary/40 uppercase tracking-widest font-mono block mb-1">
       {children}
     </label>
   );
@@ -70,7 +70,7 @@ function TA({
 
 function SectionHeader({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="text-[9px] font-mono tracking-[0.4em] text-primary/40 uppercase border-b border-primary/10 pb-2 mb-4">
+    <h3 className="text-xs font-mono tracking-[0.4em] text-primary/40 uppercase border-b border-primary/10 pb-2 mb-4">
       ── {children} ──
     </h3>
   );
@@ -92,12 +92,12 @@ function SaveBar({
   return (
     <div className="pt-4 space-y-2">
       {error && (
-        <p className="text-[9px] text-red-500 uppercase tracking-widest font-mono animate-pulse">
+        <p className="text-xs text-red-500 uppercase tracking-widest font-mono animate-pulse">
           !! ERROR: {error} !!
         </p>
       )}
       {success && (
-        <p className="text-[9px] text-green-500 uppercase tracking-widest font-mono">
+        <p className="text-xs text-green-500 uppercase tracking-widest font-mono">
           ✓ COMMITTED
         </p>
       )}
@@ -169,7 +169,7 @@ function IdentityEditor() {
       .catch(() => setLoading(false));
   }, []);
 
-  if (loading || !data) return <p className="text-primary/30 font-mono text-[10px] animate-pulse">LOADING...</p>;
+  if (loading || !data) return <p className="text-primary/30 font-mono text-xs animate-pulse">LOADING...</p>;
 
   const set = (key: keyof IdentityData, val: string) =>
     setData((prev) => prev ? { ...prev, [key]: val } : prev);
@@ -201,7 +201,7 @@ function IdentityEditor() {
       <div className="space-y-4">
         {(Object.keys(data.pageContent) as Array<keyof IdentityData['pageContent']>).map((page) => (
           <div key={page} className="pl-3 border-l border-primary/10 space-y-2">
-            <p className="text-[9px] text-primary/50 uppercase font-mono tracking-widest">{page}/</p>
+            <p className="text-xs text-primary/50 uppercase font-mono tracking-widest">{page}/</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div><FL>Title</FL><TI value={data.pageContent[page].title} onChange={(v) => setPage(page, 'title', v)} /></div>
               <div><FL>Description</FL><TI value={data.pageContent[page].description} onChange={(v) => setPage(page, 'description', v)} /></div>
@@ -229,7 +229,7 @@ function SkillsEditor() {
       .catch(() => setLoading(false));
   }, []);
 
-  if (loading || !data) return <p className="text-primary/30 font-mono text-[10px] animate-pulse">LOADING...</p>;
+  if (loading || !data) return <p className="text-primary/30 font-mono text-xs animate-pulse">LOADING...</p>;
 
   const setCategory = (key: string, val: string) =>
     setData((prev) => prev ? { ...prev, [key]: val.split(',').map((s) => s.trim()).filter(Boolean) } : prev);
@@ -237,7 +237,7 @@ function SkillsEditor() {
   return (
     <div className="space-y-4">
       <SectionHeader>SKILL CATEGORIES</SectionHeader>
-      <p className="text-[9px] text-primary/30 font-mono">Comma-separated values per category.</p>
+      <p className="text-xs text-primary/30 font-mono">Comma-separated values per category.</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {Object.entries(data)
           .filter(([k]) => !['lastModifiedAt', 'modifiedBy'].includes(k))
@@ -271,7 +271,7 @@ function ExperienceEditor() {
       .catch(() => setLoading(false));
   }, []);
 
-  if (loading) return <p className="text-primary/30 font-mono text-[10px] animate-pulse">LOADING...</p>;
+  if (loading) return <p className="text-primary/30 font-mono text-xs animate-pulse">LOADING...</p>;
 
   const update = (i: number, key: keyof ExperienceEntry, val: string) =>
     setEntries((prev) => prev.map((e, idx) => idx === i ? { ...e, [key]: val } : e));
@@ -286,8 +286,8 @@ function ExperienceEditor() {
         {entries.map((entry, i) => (
           <div key={i} className="border border-primary/10 p-4 space-y-3">
             <div className="flex justify-between items-center">
-              <span className="text-[9px] text-primary/50 font-mono uppercase tracking-widest">Entry [{i + 1}]</span>
-              <button onClick={() => remove(i)} className="text-[9px] text-red-700 hover:text-red-500 font-mono uppercase tracking-widest border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-all">
+              <span className="text-xs text-primary/50 font-mono uppercase tracking-widest">Entry [{i + 1}]</span>
+              <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono uppercase tracking-widest border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-all">
                 [ REMOVE ]
               </button>
             </div>
@@ -321,7 +321,7 @@ function EducationEditor() {
       .catch(() => setLoading(false));
   }, []);
 
-  if (loading) return <p className="text-primary/30 font-mono text-[10px] animate-pulse">LOADING...</p>;
+  if (loading) return <p className="text-primary/30 font-mono text-xs animate-pulse">LOADING...</p>;
 
   const update = (i: number, key: keyof EducationEntry, val: string) =>
     setEntries((prev) => prev.map((e, idx) => idx === i ? { ...e, [key]: val } : e));
@@ -336,8 +336,8 @@ function EducationEditor() {
         {entries.map((entry, i) => (
           <div key={i} className="border border-primary/10 p-4 space-y-3">
             <div className="flex justify-between items-center">
-              <span className="text-[9px] text-primary/50 font-mono uppercase tracking-widest">Entry [{i + 1}]</span>
-              <button onClick={() => remove(i)} className="text-[9px] text-red-700 hover:text-red-500 font-mono uppercase tracking-widest border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-all">
+              <span className="text-xs text-primary/50 font-mono uppercase tracking-widest">Entry [{i + 1}]</span>
+              <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono uppercase tracking-widest border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-all">
                 [ REMOVE ]
               </button>
             </div>
@@ -371,7 +371,7 @@ function AchievementsEditor() {
       .catch(() => setLoading(false));
   }, []);
 
-  if (loading) return <p className="text-primary/30 font-mono text-[10px] animate-pulse">LOADING...</p>;
+  if (loading) return <p className="text-primary/30 font-mono text-xs animate-pulse">LOADING...</p>;
 
   const update = (i: number, val: string) =>
     setItems((prev) => prev.map((item, idx) => idx === i ? val : item));
@@ -384,9 +384,9 @@ function AchievementsEditor() {
       <div className="space-y-2">
         {items.map((item, i) => (
           <div key={i} className="flex gap-2 items-center">
-            <span className="text-[9px] text-primary/30 font-mono w-6 shrink-0">[{i + 1}]</span>
+            <span className="text-xs text-primary/30 font-mono w-6 shrink-0">[{i + 1}]</span>
             <TI value={item} onChange={(v) => update(i, v)} placeholder="ACHIEVEMENT_TITLE" className="flex-1" />
-            <button onClick={() => remove(i)} className="text-[9px] text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-all shrink-0">
+            <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-all shrink-0">
               ✕
             </button>
           </div>
@@ -417,7 +417,7 @@ function UplinkEditor() {
       .catch(() => setLoading(false));
   }, []);
 
-  if (loading) return <p className="text-primary/30 font-mono text-[10px] animate-pulse">LOADING...</p>;
+  if (loading) return <p className="text-primary/30 font-mono text-xs animate-pulse">LOADING...</p>;
 
   const updateCmd = (i: number, key: keyof UplinkCommand, val: string) =>
     setCommands((prev) => prev.map((c, idx) => idx === i ? { ...c, [key]: val } : c));
@@ -427,15 +427,15 @@ function UplinkEditor() {
   return (
     <div className="space-y-6">
       <SectionHeader>QUICK COMMANDS</SectionHeader>
-      <p className="text-[9px] text-primary/30 font-mono">
+      <p className="text-xs text-primary/30 font-mono">
         STATUS_MESSAGES and ERROR_MESSAGES are managed via manual data editing only.
       </p>
       <div className="space-y-3">
         {commands.map((cmd, i) => (
           <div key={i} className="border border-primary/10 p-3 space-y-2">
             <div className="flex justify-between items-center">
-              <span className="text-[9px] text-primary/50 font-mono uppercase">CMD [{i + 1}]</span>
-              <button onClick={() => removeCmd(i)} className="text-[9px] text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-all">[ REMOVE ]</button>
+              <span className="text-xs text-primary/50 font-mono uppercase">CMD [{i + 1}]</span>
+              <button onClick={() => removeCmd(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-all">[ REMOVE ]</button>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               <div><FL>CMD Key</FL><TI value={cmd.cmd} onChange={(v) => updateCmd(i, 'cmd', v)} placeholder="GITHUB" /></div>
@@ -469,7 +469,7 @@ function NavigationEditor() {
       .catch(() => setLoading(false));
   }, []);
 
-  if (loading) return <p className="text-primary/30 font-mono text-[10px] animate-pulse">LOADING...</p>;
+  if (loading) return <p className="text-primary/30 font-mono text-xs animate-pulse">LOADING...</p>;
 
   const update = (i: number, key: keyof NavItem, val: string) =>
     setItems((prev) => prev.map((item, idx) => idx === i ? { ...item, [key]: val } : item));
@@ -479,14 +479,14 @@ function NavigationEditor() {
   return (
     <div className="space-y-4">
       <SectionHeader>NAVIGATION ITEMS</SectionHeader>
-      <p className="text-[9px] text-primary/30 font-mono">Order determines keyboard shortcut number.</p>
+      <p className="text-xs text-primary/30 font-mono">Order determines keyboard shortcut number.</p>
       <div className="space-y-2">
         {items.map((item, i) => (
           <div key={i} className="flex gap-2 items-end">
             <div className="w-12 shrink-0"><FL>ID</FL><TI value={item.id} onChange={(v) => update(i, 'id', v)} /></div>
             <div className="flex-1"><FL>Label</FL><TI value={item.label} onChange={(v) => update(i, 'label', v)} placeholder="HOME" /></div>
             <div className="flex-1"><FL>Path</FL><TI value={item.path} onChange={(v) => update(i, 'path', v)} placeholder="/" /></div>
-            <button onClick={() => remove(i)} className="text-[9px] text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-all shrink-0 mb-0.5">✕</button>
+            <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-all shrink-0 mb-0.5">✕</button>
           </div>
         ))}
       </div>
@@ -512,7 +512,7 @@ function SystemStatsEditor() {
       .catch(() => setLoading(false));
   }, []);
 
-  if (loading) return <p className="text-primary/30 font-mono text-[10px] animate-pulse">LOADING...</p>;
+  if (loading) return <p className="text-primary/30 font-mono text-xs animate-pulse">LOADING...</p>;
 
   const update = (i: number, key: keyof SystemStat, val: string) =>
     setStats((prev) => prev.map((s, idx) => idx === i ? { ...s, [key]: val } : s));
@@ -527,7 +527,7 @@ function SystemStatsEditor() {
           <div key={i} className="flex gap-2 items-end">
             <div className="flex-1"><FL>Label</FL><TI value={stat.label} onChange={(v) => update(i, 'label', v)} placeholder="MODULES" /></div>
             <div className="flex-1"><FL>Value</FL><TI value={stat.value} onChange={(v) => update(i, 'value', v)} placeholder="06_ACTIVE" /></div>
-            <button onClick={() => remove(i)} className="text-[9px] text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-all shrink-0 mb-0.5">✕</button>
+            <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-all shrink-0 mb-0.5">✕</button>
           </div>
         ))}
       </div>
@@ -556,7 +556,7 @@ function LabModulesEditor() {
       .catch(() => setLoading(false));
   }, []);
 
-  if (loading) return <p className="text-primary/30 font-mono text-[10px] animate-pulse">LOADING...</p>;
+  if (loading) return <p className="text-primary/30 font-mono text-xs animate-pulse">LOADING...</p>;
 
   const update = (i: number, key: keyof LabModule, val: string) =>
     setModules((prev) => prev.map((m, idx) => idx === i ? { ...m, [key]: val } : m));
@@ -572,8 +572,8 @@ function LabModulesEditor() {
         {modules.map((mod, i) => (
           <div key={i} className="border border-primary/10 p-4 space-y-3">
             <div className="flex justify-between items-center">
-              <span className="text-[9px] text-primary/50 font-mono uppercase">{mod.id || `Module [${i + 1}]`}</span>
-              <button onClick={() => remove(i)} className="text-[9px] text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-all">[ REMOVE ]</button>
+              <span className="text-xs text-primary/50 font-mono uppercase">{mod.id || `Module [${i + 1}]`}</span>
+              <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-all">[ REMOVE ]</button>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div><FL>ID</FL><TI value={mod.id} onChange={(v) => update(i, 'id', v)} placeholder="LAB-01" /></div>
@@ -627,7 +627,7 @@ export function SiteConfigEditor() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-[10px] font-mono tracking-[0.4em] opacity-30 uppercase">
+      <h2 className="text-xs font-mono tracking-[0.4em] opacity-30 uppercase">
         ── SITE_CONFIG_REGISTRY ──────────────────────────────────
       </h2>
 
@@ -637,7 +637,7 @@ export function SiteConfigEditor() {
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`text-[9px] font-mono uppercase tracking-[0.2em] px-3 py-2 border-b-2 transition-all ${
+            className={`text-xs font-mono uppercase tracking-[0.2em] px-3 py-2 border-b-2 transition-all ${
               activeTab === tab
                 ? 'border-primary/60 text-primary'
                 : 'border-transparent text-primary/30 hover:text-primary/50'

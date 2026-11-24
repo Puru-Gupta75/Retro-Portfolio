@@ -216,12 +216,12 @@ export const CommandTerminal: React.FC = () => {
     return (
       <div className="border border-primary/10 bg-black w-full overflow-hidden" style={{ minHeight: 380 }}>
         <div className="border-b border-primary/10 px-3 py-2 flex justify-between items-center">
-          <span className="font-mono text-[9px] text-primary/30 uppercase tracking-[0.3em]">
+          <span className="font-mono text-xs text-primary/30 uppercase tracking-[0.3em]">
             {currentGame.toUpperCase()}_SESSION · HANDLE: {currentHandle}
           </span>
           <button
             onClick={sharedProps.onExit}
-            className="font-mono text-[9px] text-primary/20 hover:text-primary uppercase tracking-widest transition-colors"
+            className="font-mono text-xs text-primary/20 hover:text-primary uppercase tracking-widest transition-colors"
           >
             [ ESC / EXIT ]
           </button>
@@ -247,7 +247,7 @@ export const CommandTerminal: React.FC = () => {
   // ── Terminal view ────────────────────────────────────────────────────────
   return (
     <div className="space-y-3">
-      <h3 className="text-[10px] font-mono tracking-[0.3em] opacity-40 uppercase">
+      <h3 className="text-xs font-mono tracking-[0.3em] opacity-40 uppercase">
         &gt; COMMAND_TERMINAL
       </h3>
 
@@ -259,7 +259,7 @@ export const CommandTerminal: React.FC = () => {
         {lines.map((line) => (
           <div
             key={line.id}
-            className={`font-mono text-[10px] leading-relaxed whitespace-pre-wrap ${line.isCmd ? 'text-primary' : 'text-primary/50'
+            className={`font-mono text-xs leading-relaxed whitespace-pre-wrap ${line.isCmd ? 'text-primary' : 'text-primary/50'
               }`}
           >
             {line.text}
@@ -268,7 +268,7 @@ export const CommandTerminal: React.FC = () => {
       </div>
 
       <div className="flex items-center gap-2 border border-primary/20 bg-primary/5 px-3 py-2">
-        <span className="font-mono text-[10px] text-primary/40 select-none shrink-0">
+        <span className="font-mono text-xs text-primary/40 select-none shrink-0">
           {promptPrefix}
         </span>
         <input
@@ -281,23 +281,23 @@ export const CommandTerminal: React.FC = () => {
               : e.target.value
           )}
           onKeyDown={onKeyDown}
-          className="flex-1 bg-transparent font-mono text-[11px] text-primary outline-none placeholder:opacity-20 uppercase"
+          className="flex-1 bg-transparent font-mono text-xs text-primary outline-none placeholder:opacity-20 uppercase"
           placeholder={inputPlaceholder}
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
           autoFocus
         />
-        <span className="font-mono text-[11px] text-primary animate-blink shrink-0">█</span>
+        <span className="font-mono text-xs text-primary animate-blink shrink-0">█</span>
       </div>
 
       {mode.kind !== 'command' && (
-        <p className="text-[9px] font-mono text-primary/30 uppercase tracking-widest">
+        <p className="text-xs font-mono text-primary/30 uppercase tracking-widest">
           ↳ Awaiting handle — alphanumeric only, max 12 chars
         </p>
       )}
       {mode.kind === 'command' && (
-        <p className="text-[9px] font-mono opacity-20 uppercase tracking-widest">
+        <p className="text-xs font-mono opacity-20 uppercase tracking-widest">
           ↑↓ HISTORY · ENTER TO EXECUTE
         </p>
       )}

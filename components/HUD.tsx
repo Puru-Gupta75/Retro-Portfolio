@@ -1,113 +1,139 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { systemStore } from '@/store/useSystemStore';
+import { DisplaySettings } from './DisplaySettings';
 
+const CRITICAL_MESSAGES = ['SYSTEM FAILURE', 'CORE BREACH', 'MEMORY LEAK', 'STACK OVERFLOW', 'KERNEL PANIC'];
+
+function formatUptime(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  return [h, m, s].map((n) => n.toString().padStart(2, '0')).join(':');
+}
+
+/**
+ * Top status bar (banner landmark). It holds the site identity (a link home), a
+ * decorative clock and session timer (the visitor's own clock, not system
+ * telemetry), and the Display settings disclosure.
+ */
 export const HUD: React.FC = () => {
-  const [time, setTime] = useState('00:00:00');
+  const [time, setTime] = useState('--:--:--');
   const [uptime, setUptime] = useState(0);
   const [systemMode, setSystemMode] = useState(() => systemStore.getState().systemMode);
   const [anomalyRoute, setAnomalyRoute] = useState(() => systemStore.getState().anomalyRoute);
-
-  const CRITICAL_MESSAGES = [
-    'SYSTEM FAILURE', 'CORE BREACH', 'MEMORY LEAK', 'STACK OVERFLOW', 'KERNEL PANIC'
-  ];
-
-  // Stable anomaly values — generated once when anomaly mode is entered, not on every render
-  const [traceId] = useState(
-    () => `ERR_${Math.random().toString(36).substring(2, 8).toUpperCase()}`
-  );
-  const [criticalMessage] = useState(
-    () => CRITICAL_MESSAGES[Math.floor(Math.random() * CRITICAL_MESSAGES.length)]
-  );
+  const [traceId, setTraceId] = useState('ERR_000000');
+  const [criticalMessage, setCriticalMessage] = useState(CRITICAL_MESSAGES[0]);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const prevModeRef = useRef(systemStore.getState().systemMode);
-  const [activeTraceId, setActiveTraceId] = useState(traceId);
-  const [activeCriticalMessage, setActiveCriticalMessage] = useState(criticalMessage);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  // Clock — local, fine to keep here
   useEffect(() => {
-    const timer = setInterval(() => {
-      const now = new Date();
-      setTime(now.toLocaleTimeString('en-GB', { hour12: false }));
+    const tick = () => {
+      setTime(new Date().toLocaleTimeString('en-GB', { hour12: false }));
       setUptime(systemStore.getUptime());
-    }, 1000);
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, []);
 
-  // Subscribe to store updates
   useEffect(() => {
-    return systemStore.subscribe(() => {
+    const sync = () => {
       const state = systemStore.getState();
       setAnomalyRoute(state.anomalyRoute);
-
-      // Regenerate stable anomaly values only on transition into ANOMALY
       if (state.systemMode === 'ANOMALY' && prevModeRef.current !== 'ANOMALY') {
-        setActiveTraceId(`ERR_${Math.random().toString(36).substring(2, 8).toUpperCase()}`);
-        setActiveCriticalMessage(
-          CRITICAL_MESSAGES[Math.floor(Math.random() * CRITICAL_MESSAGES.length)]
-        );
+        setTraceId(`ERR_${Math.random().toString(36).substring(2, 8).toUpperCase()}`);
+        setCriticalMessage(CRITICAL_MESSAGES[Math.floor(Math.random() * CRITICAL_MESSAGES.length)]);
       }
       prevModeRef.current = state.systemMode;
       setSystemMode(state.systemMode);
-    });
+    };
+    const unsubscribe = systemStore.subscribe(sync);
+    sync(); // catch changes made by child effects before this subscription existed
+    return unsubscribe;
   }, []);
 
-  const formatUptime = (seconds: number) => {
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = seconds % 60;
-    return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-  };
+  // Close the settings panel on Escape (focus returns to the button) or outside click.
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSettingsOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    const onPointer = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (!panelRef.current?.contains(target) && !buttonRef.current?.contains(target)) {
+        setSettingsOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [settingsOpen]);
 
-  // ANOMALY MODE: Transform HUD content
-  if (systemMode === 'ANOMALY') {
-    return (
-      <div className="fixed inset-0 pointer-events-none z-80 font-mono text-[10px] uppercase tracking-widest opacity-60">
-        {/* TOP PANELS - ANOMALY STATE - ALL RED */}
-        <div className="absolute top-4 left-6 space-y-1 text-red-500 anomaly-text-glow">
-          <p>TRACE_ID: {activeTraceId}</p>
-          <p>ROUTE: {anomalyRoute || 'UNKNOWN'}</p>
-        </div>
-        
-        <div className="absolute top-4 right-6 text-right space-y-1 text-red-500 anomaly-text-glow">
-          <p>STATUS: FAILURE</p>
-          <p className="animate-pulse">ERR_CLK: {time}</p>
-        </div>
+  const anomaly = systemMode === 'ANOMALY';
 
-        {/* BOTTOM PANELS - ANOMALY STATE - RED THEME */}
-        <div className="absolute bottom-4 left-6 text-red-400">
-          <p>SYSTEM: CRITICAL // TERMINAL_ACTIVE</p>
-        </div>
-
-        <div className="absolute bottom-4 right-6 text-right text-red-400">
-          <p className="opacity-50 animate-pulse">... {activeCriticalMessage} ...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // NORMAL MODE: Standard HUD
   return (
-    <div className="fixed inset-0 pointer-events-none z-80 font-mono text-[10px] uppercase tracking-widest text-primary opacity-60">
-      {/* TOP PANELS */}
-      <div className="absolute top-4 left-6 space-y-1">
-        <p>SYS_VER: 1.2.0</p>
-        <p>LOC: DELHI_IN</p>
-      </div>
-      
-      <div className="absolute top-4 right-6 text-right space-y-1">
-        <p>TIME: {time}</p>
-        <p>UPTIME: {formatUptime(uptime)}</p>
+    <header
+      className={[
+        'hud-bar fixed inset-x-0 top-0 z-110 flex h-12 items-center justify-between gap-4 border-b px-4 font-mono text-xs uppercase tracking-widest',
+        'bg-background/90 backdrop-blur-sm md:px-6',
+        anomaly ? 'border-red-500/30 text-red-400' : 'border-primary/15 text-primary',
+      ].join(' ')}
+    >
+      <Link href="/" className="hud-brand flex min-h-11 items-center gap-2 font-bold">
+        <span>PURU_GUPTA</span>
+        <span aria-hidden="true" className="hidden sm:inline">
+          {'// AMBER_OS'}
+        </span>
+      </Link>
+
+      <div aria-hidden="true" className="hidden flex-1 justify-center gap-6 lg:flex">
+        {anomaly ? (
+          <>
+            <span>TRACE: {traceId}</span>
+            <span>ROUTE: {anomalyRoute || 'UNKNOWN'}</span>
+            <span>{criticalMessage}</span>
+          </>
+        ) : (
+          <>
+            <span>LOC: DELHI_IN</span>
+            <span>TIME: {time}</span>
+            <span>SESSION: {formatUptime(uptime)}</span>
+          </>
+        )}
       </div>
 
-      {/* BOTTOM PANELS */}
-      <div className="absolute bottom-4 left-6">
-        <p>STATUS: ACTIVE // PHOSPHOR_AMBER</p>
+      <div className="relative">
+        <button
+          ref={buttonRef}
+          type="button"
+          aria-expanded={settingsOpen}
+          aria-controls="display-settings-panel"
+          onClick={() => setSettingsOpen((open) => !open)}
+          className="hud-button min-h-11 border border-current/40 px-3 text-xs uppercase tracking-widest hover:bg-primary/10"
+        >
+          Display
+        </button>
+        {settingsOpen && (
+          <div
+            ref={panelRef}
+            id="display-settings-panel"
+            className="absolute right-0 top-full mt-2 w-72 border border-primary/30 bg-background p-4 normal-case tracking-normal text-primary shadow-lg"
+          >
+            <DisplaySettings />
+          </div>
+        )}
       </div>
-
-      <div className="absolute bottom-4 right-6 text-right">
-        <p>MODULES: CORE, UI, DATA, GLITCH</p>
-      </div>
-    </div>
+    </header>
   );
 };

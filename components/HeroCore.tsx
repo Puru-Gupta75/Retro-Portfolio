@@ -17,17 +17,17 @@ export const HeroCore: React.FC = () => {
       </div>
 
       <div className="relative z-10 text-center space-y-2">
-        <p className="text-[10px] tracking-[0.5em] opacity-40 animate-pulse">
+        <p className="text-xs tracking-[0.5em] opacity-40 animate-pulse">
           :: {identity?.systemStatus ?? 'SYSTEM_ONLINE'}
         </p>
         
-        <h1 className="text-5xl md:text-8xl font-space font-bold tracking-[-0.06em] text-glow animate-flicker">
+        <h1 className="text-5xl md:text-8xl font-space font-bold tracking-[-0.06em] text-glow">
           {identity?.systemName ?? '...'}
         </h1>
         
         <div className="flex items-center justify-center gap-4 pt-4">
           <span className="h-px w-8 bg-primary/20" />
-          <p className="text-[10px] font-mono tracking-widest opacity-60">
+          <p className="text-xs font-mono tracking-widest opacity-60">
             {identity?.systemTagline ?? ''}
           </p>
           <span className="h-px w-8 bg-primary/20" />

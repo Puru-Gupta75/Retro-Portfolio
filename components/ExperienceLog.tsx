@@ -9,7 +9,7 @@ export const ExperienceLog: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="text-primary/30 font-mono text-[10px] animate-pulse uppercase tracking-[0.5em]">
+      <div className="text-primary/30 font-mono text-xs animate-pulse uppercase tracking-[0.5em]">
         LOADING EXPERIENCE LOG...
       </div>
     );
@@ -29,7 +29,7 @@ export const ExperienceLog: React.FC = () => {
             
             <div className="space-y-2 group">
               <div className="flex flex-col sm:flex-row sm:items-baseline gap-2">
-                <span className="text-[10px] font-mono text-primary font-bold opacity-60">[{entry.year}]</span>
+                <span className="text-xs font-mono text-primary font-bold opacity-60">[{entry.year}]</span>
                 <h4 className="text-lg font-space font-bold tracking-tight uppercase group-hover:text-glow transition-all">
                   {entry.role}
                 </h4>
@@ -42,7 +42,7 @@ export const ExperienceLog: React.FC = () => {
         ))}
         
         {/* Continuous terminal feeling anchor */}
-        <div className="absolute bottom-0 left-[-5px] text-[8px] font-mono opacity-20 animate-pulse">
+        <div className="absolute bottom-0 left-[-5px] text-xs font-mono opacity-20 animate-pulse">
           LOAD_MORE...
         </div>
       </div>

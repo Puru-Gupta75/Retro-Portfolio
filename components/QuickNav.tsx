@@ -2,16 +2,15 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { useSiteConfig } from '@/lib/useSiteConfig';
+import { PRIMARY_NAV } from '@/lib/navigation';
 
 export const QuickNav: React.FC = () => {
-  const { config } = useSiteConfig();
-  // Exclude Home from quick nav
-  const subModules = (config?.navigation?.items ?? []).slice(1);
+  // Every section except Home.
+  const subModules = PRIMARY_NAV.slice(1);
 
   return (
     <div className="space-y-4">
-      <h2 className="text-[10px] font-mono tracking-[0.3em] opacity-40 uppercase">
+      <h2 className="text-xs font-mono tracking-[0.3em] opacity-40 uppercase">
         &gt; MODULE_DIRECT_ACCESS
       </h2>
       
@@ -25,7 +24,7 @@ export const QuickNav: React.FC = () => {
             <span className="font-mono text-primary group-hover:text-glow transition-colors text-xs font-bold tracking-widest">
               {item.label}
             </span>
-            <span className="font-mono text-[9px] opacity-20 group-hover:opacity-60 transition-opacity">
+            <span className="font-mono text-xs opacity-20 group-hover:opacity-60 transition-opacity">
               [ ACCESS_0x{item.id} ]
             </span>
           </Link>

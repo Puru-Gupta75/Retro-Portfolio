@@ -9,7 +9,7 @@ export function SystemPanel() {
 
   return (
     <div className="relative group w-full max-w-4xl mx-auto">
-      <div className="flex items-center justify-between gap-4 px-4 py-2.5 border border-amber-900/30 bg-black/40 backdrop-blur-sm font-mono text-[10px] tracking-[0.2em] uppercase transition-all duration-300 hover:border-amber-500/40 hover:bg-black/60 shadow-[0_0_30px_rgba(0,0,0,0.5)]">
+      <div className="flex items-center justify-between gap-4 px-4 py-2.5 border border-amber-900/30 bg-black/40 backdrop-blur-sm font-mono text-xs tracking-[0.2em] uppercase transition-all duration-300 hover:border-amber-500/40 hover:bg-black/60 shadow-[0_0_30px_rgba(0,0,0,0.5)]">
         
         {/* Left: Status & Identity */}
         <div className="flex items-center gap-4 shrink-0">
@@ -45,14 +45,14 @@ export function SystemPanel() {
         {/* Right: Metrics & Action */}
         <div className="flex items-center gap-6 shrink-0">
           <div className="hidden md:flex flex-col items-end leading-none gap-1">
-            <span className="text-[8px] opacity-30">LAST_HANDSHAKE</span>
+            <span className="text-xs opacity-30">LAST_HANDSHAKE</span>
             <span className="text-amber-800 tabular-nums">
               {lastHandshake?.timestamp
                 ? new Date(lastHandshake.timestamp).toLocaleTimeString()
                 : lastSyncTime || '-------'}
             </span>
             {lastHandshake?.duration != null && (
-              <span className="text-[8px] text-amber-900/50 tabular-nums">{lastHandshake.duration}ms · {lastHandshake.itemsProcessed ?? 0} nodes</span>
+              <span className="text-xs text-amber-900/50 tabular-nums">{lastHandshake.duration}ms · {lastHandshake.itemsProcessed ?? 0} nodes</span>
             )}
           </div>
 
@@ -79,7 +79,7 @@ export function SystemPanel() {
 
       {/* Error Overlay (Small and sleek) */}
       {error && (
-        <div className="mt-1 px-4 py-1 bg-red-950/40 border border-red-500/20 text-red-500 text-[8px] tracking-[0.3em] uppercase flex items-center gap-2 animate-in slide-in-from-top-1 duration-300">
+        <div className="mt-1 px-4 py-1 bg-red-950/40 border border-red-500/20 text-red-500 text-xs tracking-[0.3em] uppercase flex items-center gap-2 animate-in slide-in-from-top-1 duration-300">
           <span className="animate-pulse">⚠</span>
           <span>CRITICAL_FAULT: {error}</span>
         </div>

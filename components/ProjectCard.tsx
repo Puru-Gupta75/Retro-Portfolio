@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { FirestoreProject } from '@/app/archive/page';
+import type { FirestoreProject } from '@/lib/types/project';
 
 interface ProjectCardProps {
   project: FirestoreProject;
@@ -24,10 +24,10 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) =
       <div className="absolute top-2 right-2 w-1 h-1 bg-primary group-hover:bg-black" />
       
       <div className="flex justify-between items-start mb-4">
-        <span className="text-[9px] font-mono opacity-40 group-hover:text-black/60">ID: {id}</span>
+        <span className="text-xs font-mono opacity-40 group-hover:text-black/60">ID: {id}</span>
         {project.status && (
           <span className={`
-            text-[9px] font-mono px-1 border
+            text-xs font-mono px-1 border
             group-hover:border-black/20 group-hover:text-black
             ${project.status === 'ACTIVE' ? 'border-primary text-primary' : 'border-primary/40 text-primary/40'}
           `}>
@@ -45,7 +45,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) =
       </p>
 
       <div className="mt-6 flex justify-between items-center">
-        <span className="text-[10px] font-mono opacity-30 group-hover:text-black/40 uppercase">
+        <span className="text-xs font-mono opacity-30 group-hover:text-black/40 uppercase">
           CAT: {project.category || 'N/A'}
         </span>
         <div className="flex items-center gap-3">
@@ -55,12 +55,12 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) =
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="text-[9px] font-mono border border-primary/40 text-primary group-hover:border-black/40 group-hover:text-black px-2 py-0.5 hover:bg-primary/10 group-hover:hover:bg-black/10 transition-colors uppercase"
+              className="text-xs font-mono border border-primary/40 text-primary group-hover:border-black/40 group-hover:text-black px-2 py-0.5 hover:bg-primary/10 group-hover:hover:bg-black/10 transition-colors uppercase"
             >
               ↗ LIVE
             </a>
           )}
-          <span className="text-[9px] font-mono text-primary group-hover:text-black group-hover:font-bold">
+          <span className="text-xs font-mono text-primary group-hover:text-black group-hover:font-bold">
             [ ACCESS_SYSTEM ]
           </span>
         </div>

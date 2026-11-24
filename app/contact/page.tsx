@@ -62,7 +62,7 @@ export default function UplinkPage() {
   };
 
   return (
-    <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 anim-duration-1000">
+    <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 anim-duration-300">
       {/* 1. HEADER */}
       <header className="space-y-4">
         <h1 className="text-4xl md:text-6xl font-space font-bold tracking-[-0.04em] uppercase text-glow">
@@ -90,7 +90,7 @@ export default function UplinkPage() {
       </div>
 
       {/* FOOTER METADATA */}
-      <div className="pt-16 border-t border-primary/5 opacity-10 font-mono text-[9px] text-center uppercase tracking-[0.4em]">
+      <div className="pt-16 border-t border-primary/5 opacity-10 font-mono text-xs text-center uppercase tracking-[0.4em]">
         _ _ _ SECURE_LINE_NOMINAL // ENCRYPTION_ACTIVE // 2048_BIT_KEY _ _ _
       </div>
     </div>

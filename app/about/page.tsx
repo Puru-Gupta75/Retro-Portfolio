@@ -6,7 +6,7 @@ import { Achievements } from '@/components/Achievements';
 
 export default function ProfilePage() {
   return (
-    <div className="space-y-16 animate-in fade-in slide-in-from-bottom-4 anim-duration-1000">
+    <div className="space-y-16 animate-in fade-in slide-in-from-bottom-4 anim-duration-300">
       {/* 1. HEADER SECTION */}
       <header className="space-y-4">
         <h1 className="text-4xl md:text-6xl font-space font-bold tracking-[-0.04em] uppercase text-glow">
@@ -45,7 +45,7 @@ export default function ProfilePage() {
           </section>
 
           {/* PERSISTENT STATUS PANEL */}
-          <div className="bg-surface/30 p-8 border border-primary/10 font-mono space-y-4 text-[10px]">
+          <div className="bg-surface/30 p-8 border border-primary/10 font-mono space-y-4 text-xs">
              <h4 className="text-primary font-bold uppercase opacity-60">:: MODULE_AVAILABILITY</h4>
              <div className="space-y-1">
                 <div className="flex justify-between">
@@ -66,7 +66,7 @@ export default function ProfilePage() {
       </div>
 
       {/* SYSTEM META */}
-      <footer className="pt-24 opacity-10 font-mono text-[9px] text-center uppercase tracking-[0.4em]">
+      <footer className="pt-24 opacity-10 font-mono text-xs text-center uppercase tracking-[0.4em]">
         _ _ _ HUMAN_INTERFACE_SYSTEM_HANDSHAKE_COMPLETE // SYNC_SUCCESS _ _ _
       </footer>
     </div>

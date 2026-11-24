@@ -44,7 +44,7 @@ Then log in to `/admin` once, to confirm that sessions work with the new secret.
 
 ## 5. Firestore clean-up
 
-The hidden project and any non-owned repositories no longer appear in the public API. But their documents still exist, along with their `activities` (commit, PR and issue titles). In the Firebase console:
+After deploying, the hidden project disappears from the public API at once (the server filters `isHidden`). **Non-owned or no-longer-public repositories disappear only after the first sync on the new code.** That sync marks every project outside your own public repos `syncScope: out`, and the public API skips those. Trigger one sync from the admin panel right after deploying. The documents themselves still exist, along with their `activities` (commit, PR and issue titles). To remove them, use the Firebase console:
 1. **`projects`:** delete the documents for repositories that are private or not yours. They are the ones whose GitHub URL 404s when signed out, or that belong to another account. Keep the ones you'll publish.
 2. **`activities`:** delete the documents whose `projectId` matches the deleted projects.
 3. **`systemLogs`:** optionally clear it (it contains the admin login name and error stacks).

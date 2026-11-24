@@ -43,7 +43,7 @@ function QuickLinks() {
 
 export default function Home() {
   return (
-    <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 anim-duration-1000">
+    <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 anim-duration-300">
       {/* 1. HERO CORE - Identity & Presence */}
       <section className="grid grid-cols-1 xl:grid-cols-3 gap-8 items-start">
         <div className="xl:col-span-2">
@@ -85,8 +85,8 @@ export default function Home() {
             />
 
             {/* HUD labels */}
-            <div className="absolute top-2 left-2 text-[8px] font-mono text-primary/50 z-30">SCAN_ACTIVE</div>
-            <div className="absolute bottom-2 right-2 text-[8px] font-mono text-primary/50 z-30">ID::PURU_GUPTA</div>
+            <div className="absolute top-2 left-2 text-xs font-mono text-primary/50 z-30">SCAN_ACTIVE</div>
+            <div className="absolute bottom-2 right-2 text-xs font-mono text-primary/50 z-30">ID::PURU_GUPTA</div>
 
             {/* Corner brackets */}
             <div className="absolute top-1 left-1 w-3 h-3 border-t border-l border-primary/50 z-30" />
@@ -121,7 +121,7 @@ export default function Home() {
       </section>
 
       {/* FOOTER METADATA */}
-      <div className="pt-8 opacity-20 font-mono text-[9px] text-center uppercase tracking-[0.4em]">
+      <div className="pt-8 opacity-20 font-mono text-xs text-center uppercase tracking-[0.4em]">
         _ _ _ TERMINAL_SESSION_ACTIVE // ROOT_ENVIRONMENT_READY _ _ _
       </div>
     </div>

@@ -61,8 +61,8 @@ export async function POST(req: NextRequest) {
       if (!result.ok) {
         return NextResponse.json({ error: 'GitHub API budget exhausted' }, { status: 429 });
       }
-      const { syncId, itemsProcessed, activitiesCreated, duration } = result;
-      return NextResponse.json({ success: true, syncId, itemsProcessed, activitiesCreated, duration });
+      const { syncId, itemsProcessed, activitiesCreated, projectsOutOfScope, duration } = result;
+      return NextResponse.json({ success: true, syncId, itemsProcessed, activitiesCreated, projectsOutOfScope, duration });
     },
     'SYNC_ENGINE',
     NextResponse.json({ error: 'Sync failed' }, { status: 500 })

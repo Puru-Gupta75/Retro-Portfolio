@@ -4,25 +4,27 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { systemStore } from '@/store/useSystemStore';
 import { logEvent } from '@/lib/systemLogger';
-import { useDeviceType } from '@/hooks/useDeviceType';
 
+/**
+ * Unknown routes switch the shell into ANOMALY mode (AppShell renders the
+ * emergency terminal plus visible exit links). Leaving the route by any means
+ * (nav link, exit link, back button) restores NORMAL mode.
+ */
 export default function NotFound() {
   const pathname = usePathname();
-  const deviceType = useDeviceType();
 
   useEffect(() => {
-    // Only trigger anomaly if we are in normal system mode
-    // This prevents re-triggering during the transition from BOOT to NORMAL
-    const { systemMode } = systemStore.getState();
-    if (systemMode === 'NORMAL') {
-      // Log the 404 error
+    // Don't re-trigger during the BOOT → NORMAL recovery transition.
+    if (systemStore.getState().systemMode === 'NORMAL') {
       logEvent(`404 ERROR → INVALID ROUTE → ${pathname}`, 'ERROR');
-      
-      // Trigger ANOMALY mode
       systemStore.setSystemMode('ANOMALY', pathname);
     }
-  }, [pathname, deviceType]);
+    return () => {
+      if (systemStore.getState().systemMode === 'ANOMALY') {
+        systemStore.resetAnomalyState();
+      }
+    };
+  }, [pathname]);
 
-  // This component renders nothing - the AppShell handles the UI transformation
   return null;
 }

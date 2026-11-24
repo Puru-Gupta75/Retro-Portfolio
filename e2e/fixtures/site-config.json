@@ -1,0 +1,123 @@
+{
+  "identity": {
+    "systemName": "SAMPLE_PERSON",
+    "systemStatus": "SYSTEM_ONLINE",
+    "systemTagline": "SAMPLE_ROLE_TAGLINE",
+    "profileSystemId": "0000",
+    "profileRole": "SAMPLE_ROLE",
+    "profileTagline": "Sample tagline for tests.",
+    "profileStatus": "AVAILABLE",
+    "pageContent": {
+      "home": {
+        "title": "HOME",
+        "description": "Sample page description for home."
+      },
+      "profile": {
+        "title": "PROFILE",
+        "description": "Sample page description for profile."
+      },
+      "archive": {
+        "title": "ARCHIVE",
+        "description": "Sample page description for archive."
+      },
+      "uplink": {
+        "title": "UPLINK",
+        "description": "Sample page description for uplink."
+      },
+      "system": {
+        "title": "SYSTEM",
+        "description": "Sample page description for system."
+      },
+      "admin": {
+        "title": "ADMIN",
+        "description": "Sample page description for admin."
+      }
+    },
+    "modifiedBy": "fixture-admin",
+    "lastModifiedAt": "x"
+  },
+  "navigation": {
+    "items": [
+      {
+        "id": "01",
+        "label": "HOME",
+        "path": "/"
+      }
+    ]
+  },
+  "systemStats": {
+    "stats": [
+      {
+        "label": "PROJECTS",
+        "value": "3"
+      }
+    ]
+  },
+  "skills": {
+    "frontend": [
+      "React",
+      "TypeScript"
+    ],
+    "backend": [
+      "Node.js"
+    ],
+    "data": [
+      "Python"
+    ],
+    "tools": [
+      "Git"
+    ]
+  },
+  "experience": {
+    "entries": [
+      {
+        "year": "2025",
+        "role": "Sample role",
+        "description": "Sample organisation"
+      }
+    ]
+  },
+  "education": {
+    "entries": [
+      {
+        "degree": "Sample degree",
+        "institution": "Sample institution",
+        "year": "2023 - 2026"
+      }
+    ]
+  },
+  "achievements": {
+    "items": [
+      "Sample achievement"
+    ]
+  },
+  "uplink": {
+    "commands": [
+      {
+        "cmd": "GITHUB",
+        "label": "GitHub",
+        "url": "https://example.com/profile"
+      },
+      {
+        "cmd": "EMAIL",
+        "label": "Email",
+        "action": "COPY",
+        "value": "sample@example.com"
+      },
+      {
+        "cmd": "RESUME",
+        "label": "Resume",
+        "url": "/resume.pdf"
+      }
+    ],
+    "statusMsgs": [
+      "READY"
+    ],
+    "errors": [
+      "FAILED"
+    ]
+  },
+  "labModules": {
+    "modules": []
+  }
+}

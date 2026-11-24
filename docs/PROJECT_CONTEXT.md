@@ -110,16 +110,18 @@ Uptime is derived (`systemStore.getUptime()`); there is no global per-second sto
 
 | Route | Purpose | Main components | Data |
 |---|---|---|---|
-| `/` | Hero, photo, quick links, activity "feed", nav tiles, stats | HeroCore, QuickLinks (inline), ActivityFeed, QuickNav, SystemSummary | site-config (identity, uplink.commands, navigation, systemStats, skills), /api/projects |
-| `/profile` | About / skills / experience / education / achievements | IdentityPanel, SkillTree, ExperienceLog, EducationBlock, Achievements | site-config (identity, skills, experience, education, achievements) |
-| `/archive` | Projects with category filter, GRID/TIMELINE toggle, detail modal | FilterBar, ProjectCard, ProjectDetail | /api/projects (client filters `isHidden`, sorts by sortOrder then priorityScore) |
-| `/uplink` | Contact form with fake "transmission" log; quick links (GitHub/LinkedIn/email copy/resume) | TerminalForm, StatusConsole, QuickCommands | site-config.uplink, POST /api/uplink |
-| `/system` | Sync panel (admin), FPS/memory metrics, event logs, command terminal + games, audio/CRT/perf toggles, reset/wipe | SystemPanel, SystemMetrics, ModuleStatus, SystemLogs, CommandTerminal, AudioControl, DisplayControl, CRTControl, SystemActions | systemStore, SyncContext |
-| `/admin` | Only reachable after typing `admin` in a terminal (store flag). Login, then edit projects and site-config docs | ProjectEditor, SiteConfigEditor | /api/admin/* |
-| any unknown path | ANOMALY mode: red terminal with `help/status/fix/home/play/leaderboard/clear` | AnomalyTerminal, games/* | /api/leaderboard |
+| `/` | Hero, photo, quick links, activity "feed", nav tiles, stats (rebuilt in Phase 3) | HeroCore, QuickLinks (inline), ActivityFeed, QuickNav, SystemSummary | site-config, /api/projects |
+| `/work` (was `/archive`, 308) | Projects with category filter, GRID/TIMELINE toggle, detail overlay | FilterBar, ProjectCard, ProjectDetail | /api/projects (server-filtered and sorted) |
+| `/about` (was `/profile`, 308) | About / skills / experience / education / achievements | IdentityPanel, SkillTree, ExperienceLog, EducationBlock, Achievements | site-config |
+| `/contact` (was `/uplink`, 308) | Contact form; quick links | TerminalForm, StatusConsole, QuickCommands | site-config.uplink, POST /api/uplink |
+| `/lab` (was `/system`, 308) | Display settings, command terminal (md+), browser diagnostics, sync panel, reset | DisplaySettings, SystemLogs, CommandTerminal, SystemMetrics, SystemPanel, SystemActions | systemStore, SyncContext |
+| `/admin` | Only reachable after typing `admin` in a terminal (store flag). Login, then edit projects and site-config docs (Phase 5 replaces this) | ProjectEditor, SiteConfigEditor | /api/admin/* |
+| any unknown path | ANOMALY mode: visible exits (home, work, terminal) plus a red terminal with `help/status/fix/home/play/leaderboard/clear` | AnomalyTerminal, games/* | /api/leaderboard |
+
+**Shell (Phase 2):** a skip link, then `HUD` (banner: site link, decorative clock, Display settings), `Navigation` (one `<nav>`: left rail at md+, bottom tab bar below), `main#main`, a fixed non-interactive `CrtOverlay`, and the optional lens filter. The document scrolls; layout is chosen by CSS breakpoints only. Display settings live in `lib/settings.ts`, applied to `<html>` by a pre-paint script.
 
 ### Global interactions
-- **Keys 1–N** (desktop, not while typing): navigate to the Nth nav item.
+- Single-key shortcuts were removed in Phase 2 (WCAG 2.1.4).
 - **Ctrl/Cmd+K:** command palette (`go <page>`, `status`, `about`, `help`, `clear`, `exit`; `play` shows a "locked" alert). It has its own mini-parser and is separate from the command engine.
 - **Terminal commands** (`lib/command/registry.ts`): `help`, `status`, `fix`, `home`, `sync` (admin), `admin`, `logout`, `exit`, `clear|cls`, `play <snake|pong|runner|memory>`, `leaderboard|scores|lb <game>`.
 - **Games:** Snake, Pong and Runner (canvas, keyboard only) and Memory (DOM, click/touch). The player enters a handle, then the score is POSTed to `/api/leaderboard`.

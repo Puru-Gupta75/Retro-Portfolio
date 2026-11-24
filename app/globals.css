@@ -1,12 +1,13 @@
 @import "tailwindcss";
 
-/* ── Tailwind v4 CSS-first config ── */
+/* ─────────────────────────────────────────────────────────────────────────────
+   AMBER_OS design system: "Phosphor Ghost"
+   Tokens → base → accessibility → shell → CRT layers → motion → utilities.
+   See docs/DESIGN_SYSTEM.md and docs/MODERNISATION_PLAN.md §9.
+   ───────────────────────────────────────────────────────────────────────────── */
 
-/* Content sources (replaces `content` array in tailwind.config.js) */
 @source "../app/**/*.{js,ts,jsx,tsx,mdx}";
-@source "../pages/**/*.{js,ts,jsx,tsx,mdx}";
 @source "../components/**/*.{js,ts,jsx,tsx,mdx}";
-@source "../src/**/*.{js,ts,jsx,tsx,mdx}";
 
 /* Fonts. Tailwind v4 reads the `--font-*` namespace (`font-space`, `font-mono`).
    `inline` makes the utilities reference the next/font variables directly,
@@ -16,208 +17,107 @@
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Motion tokens (MODERNISATION_PLAN §9.3). These are plain custom properties,
-   not @theme, so they don't override Tailwind's own `ease-*` / `duration-*`
-   utilities. Components adopt them in Phases 2 and 4. */
-:root {
-  --motion-instant: 100ms;  /* button press */
-  --motion-fast: 150ms;     /* hover, focus, toggles */
-  --motion-menu: 180ms;     /* menus, palette */
-  --motion-dialog: 220ms;   /* dialog open/close */
-  --motion-page: 200ms;     /* route content fade */
-  --motion-glitch: 250ms;   /* one-shot glitch event (max 350ms) */
-  --motion-boot-max: 2500ms;
-  --motion-ease-out: cubic-bezier(0.2, 0, 0, 1);
-  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --motion-ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
-  --motion-ease-steps: steps(4, end);
-}
-
-/* Design tokens (replaces theme.extend in tailwind.config.js) */
 @theme {
-  /* Colors — PHOSPHOR GHOST amber palette */
   --color-background: #0D0D0D;
   --color-black: #000000;
   --color-primary: #FFB000;
   --color-glow: #FFD580;
   --color-surface: #131313;
 
-
-  /* Animations */
-  --animate-flicker: flicker 0.15s infinite;
   --animate-blink: blink 1s step-end infinite;
-  --animate-glitch-exit: glitch-exit 0.4s forwards linear;
-  --animate-glitch-in: glitch-in 0.3s forwards;
-
-  /* Keyframes */
-  @keyframes flicker {
-    0% {
-      opacity: 0.97;
-    }
-
-    50% {
-      opacity: 1;
-    }
-
-    100% {
-      opacity: 0.98;
-    }
-  }
-
-  @keyframes blink {
-
-    0%,
-    50%,
-    100% {
-      opacity: 1;
-    }
-
-    25%,
-    75% {
-      opacity: 0;
-    }
-  }
-
-  @keyframes glitch-exit {
-    0% {
-      transform: translateX(0) scaleY(1);
-      filter: invert(0);
-      opacity: 1;
-    }
-
-    10% {
-      transform: translateX(-10px) scaleY(1.05);
-      filter: invert(1);
-    }
-
-    20% {
-      transform: translateX(10px) scaleY(0.95);
-      filter: invert(0);
-    }
-
-    30% {
-      transform: scaleY(0.01);
-      opacity: 1;
-    }
-
-    100% {
-      transform: scaleY(0);
-      opacity: 0;
-    }
-  }
-
-  @keyframes glitch-in {
-    0% {
-      opacity: 0;
-      transform: translateY(5px) skewX(10deg);
-    }
-
-    70% {
-      opacity: 0.5;
-      transform: translateY(-2px) skewX(-5deg);
-    }
-
-    100% {
-      opacity: 1;
-      transform: translateY(0) skewX(0);
-    }
-  }
 }
 
+/* Motion tokens (§9.3). Plain custom properties, so Tailwind's own
+   `ease-*` / `duration-*` utilities are not overridden. */
+:root {
+  --motion-instant: 100ms;
+  --motion-fast: 150ms;
+  --motion-menu: 180ms;
+  --motion-dialog: 220ms;
+  --motion-page: 200ms;
+  --motion-glitch: 250ms;
+  --motion-boot-max: 2500ms;
+  --motion-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
+  --motion-ease-steps: steps(4, end);
+
+  /* Shell metrics: content is padded so fixed bars never cover it (WCAG 2.4.11). */
+  --hud-height: 3rem;
+  --tabbar-height: 3.5rem;
+  --rail-width: 12rem;
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
 @layer base {
   :root {
-    /* PHOSPHOR GHOST — AMBER ONLY. NO THEME SWITCHING. */
     --background: #0D0D0D;
     --black: #000000;
     --primary: #FFB000;
     --glow: #FFB000;
     --surface: #131313;
-    --anim-speed: 1s;
     --glow-strength: 3px;
     --scanline-opacity: 0.12;
-    --flicker-intensity: 0.6;
 
-    /* CRT Theme Variables */
-    --crt-glow-color: rgba(255, 176, 0, 0.15);
     --crt-scanline-color: rgba(0, 0, 0, 0.12);
-    --crt-curvature-color: rgba(255, 176, 0, 0.01);
 
-    /* ANOMALY MODE — RED THEME */
     --anomaly-primary: #ef4444;
     --anomaly-glow: #f87171;
-    --anomaly-dim: rgba(239, 68, 68, 0.3);
-    --anomaly-bright: #fca5a5;
-    --anomaly-dark: #dc2626;
-
-    /* Anomaly CRT Overrides */
-    --anomaly-crt-glow: rgba(239, 68, 68, 0.2);
     --anomaly-crt-scanline: rgba(239, 68, 68, 0.08);
-    --anomaly-crt-curvature: rgba(239, 68, 68, 0.02);
   }
 
   [data-theme='anomaly'] {
-    --crt-glow-color: var(--anomaly-crt-glow);
     --crt-scanline-color: var(--anomaly-crt-scanline);
-    --crt-curvature-color: var(--anomaly-crt-curvature);
   }
 
   [data-performance='low'] {
-    --anim-speed: 0s;
     --glow-strength: 0px;
-    --flicker-intensity: 0;
   }
 
-  /* Restore expected cursors per element type.
-     Setting cursor: default on * strips the text cursor from selectable content
-     and the pointer from interactive elements — both are accessibility regressions. */
-  * {
-    cursor: default;
+  html {
+    background-color: var(--background);
+    color-scheme: dark;
+    /* Fixed HUD (top) and, on mobile, the tab bar (bottom) must never cover a
+       focused or scrolled-to element. */
+    scroll-padding-top: calc(var(--hud-height) + 1rem);
+    scroll-padding-bottom: calc(var(--tabbar-height) + 1rem);
+    scrollbar-color: rgba(255, 176, 0, 0.45) transparent;
+    scrollbar-width: thin;
   }
 
-  /* Text-bearing elements should show the text cursor so users know content is selectable */
-  p,
-  span,
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6,
-  li,
-  td,
-  th,
-  label,
-  blockquote,
-  pre,
-  code {
-    cursor: text;
+  @media (min-width: 768px) {
+    html { scroll-padding-bottom: 1rem; }
   }
 
-  /* Inputs and textareas keep their native text cursor */
-  input,
-  textarea {
-    cursor: text;
+  body {
+    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+    background-color: var(--background);
+    color: var(--primary);
+    min-height: 100dvh;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Enforce sharp corners on UI elements — intentional CRT aesthetic.
-     Scoped to avoid fighting any component that legitimately needs rounding. */
   button,
   input,
   select,
   textarea,
-  [class*="rounded"],
-  .card,
-  .panel,
-  .modal,
-  .dialog,
-  .tooltip,
-  .badge,
-  .tag {
+  [class*="rounded"]:not(.rounded-full) {
     border-radius: 0;
   }
 
-  /* Scope transitions to interactive elements only — applying to * forces
-     the browser to track transition state on every DOM node, which is expensive. */
+  button,
+  [role="button"],
+  a[href],
+  summary,
+  label[for],
+  select,
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
+
   button,
   a,
   input,
@@ -227,474 +127,357 @@
   [role="tab"],
   [role="menuitem"] {
     transition:
-      background-color 0.25s ease,
-      border-color 0.25s ease,
-      color 0.25s ease,
-      text-shadow 0.25s ease,
-      opacity 0.2s ease,
-      transform 0.1s ease;
+      background-color var(--motion-fast) ease,
+      border-color var(--motion-fast) ease,
+      color var(--motion-fast) ease,
+      opacity var(--motion-fast) ease,
+      transform var(--motion-instant) ease;
   }
 
-  body {
-    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-    background-color: var(--background);
-    color: var(--primary);
-    overflow: hidden;
-    height: 100vh;
-    width: 100vw;
-    margin: 0;
-    padding: 0;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    transition: background-color 0.5s ease, color 0.5s ease;
-    /* Slightly raise base text opacity for readability */
-    opacity: 1;
+  /* Hover lift only on devices that really hover (no sticky hover after a tap). */
+  @media (hover: hover) {
+    button:not(:disabled):hover,
+    a[href]:hover {
+      transform: translateY(-1px);
+    }
   }
 
-  /* Nudge Tailwind opacity utilities upward site-wide.
-     /10 → /20, /20 → /30, /30 → /45, /40 → /55, /60 → /70, /80 → /88
-     Preserves the dim aesthetic while improving legibility. */
-  .opacity-10  { opacity: 0.18 !important; }
-  .opacity-20  { opacity: 0.28 !important; }
-  .opacity-30  { opacity: 0.42 !important; }
-  .opacity-40  { opacity: 0.52 !important; }
-  .opacity-60  { opacity: 0.68 !important; }
-  .opacity-80  { opacity: 0.86 !important; }
-
-  /* Nudge text-primary/XX alpha values upward for readability.
-     Tailwind v4 generates these as color-mix() — override with slightly higher alpha. */
-  .text-primary\/10  { color: color-mix(in srgb, var(--color-primary) 20%, transparent) !important; }
-  .text-primary\/20  { color: color-mix(in srgb, var(--color-primary) 30%, transparent) !important; }
-  .text-primary\/30  { color: color-mix(in srgb, var(--color-primary) 42%, transparent) !important; }
-  .text-primary\/40  { color: color-mix(in srgb, var(--color-primary) 54%, transparent) !important; }
-  .text-primary\/50  { color: color-mix(in srgb, var(--color-primary) 63%, transparent) !important; }
-  .text-primary\/60  { color: color-mix(in srgb, var(--color-primary) 72%, transparent) !important; }
-  .text-primary\/80  { color: color-mix(in srgb, var(--color-primary) 88%, transparent) !important; }
-
-  /* Interactive Elements Feedback */
-  button,
-  a {
-    cursor: pointer !important;
-  }
-
-  button:hover,
-  a:hover {
-    filter: brightness(1.2);
-    transform: translateY(-1px);
-  }
-
-  button:active,
-  a:active {
-    opacity: 0.5;
-    transform: scale(0.98);
+  button:not(:disabled):active,
+  a[href]:active {
+    opacity: 0.85;
+    transform: translateY(0) scale(0.98);
   }
 
   ::selection {
     background: var(--primary);
     color: var(--black);
   }
-  
+
   ::placeholder {
-    color: var(--primary);
-    opacity: 0.4;
-    transition: opacity 0.2s ease;
+    color: color-mix(in srgb, var(--primary) 62%, transparent);
+    opacity: 1;
   }
-  
-  input:focus::placeholder, 
-  textarea:focus::placeholder {
-    opacity: 0.2;
+
+  /* Legacy opacity/alpha nudges. Floors are raised so text using them stays at or
+     near 4.5:1 on the background; the very low steps are kept for decoration.
+     Phase 3 replaces these with semantic text tokens. */
+  .opacity-10 { opacity: 0.3 !important; }
+  .opacity-20 { opacity: 0.4 !important; }
+  .opacity-30 { opacity: 0.66 !important; }
+  .opacity-40 { opacity: 0.68 !important; }
+  .opacity-50 { opacity: 0.72 !important; }
+  .opacity-60 { opacity: 0.76 !important; }
+  .opacity-80 { opacity: 0.88 !important; }
+
+  .text-primary\/10 { color: color-mix(in srgb, var(--color-primary) 66%, transparent) !important; }
+  .text-primary\/20 { color: color-mix(in srgb, var(--color-primary) 66%, transparent) !important; }
+  .text-primary\/25 { color: color-mix(in srgb, var(--color-primary) 66%, transparent) !important; }
+  .text-primary\/30 { color: color-mix(in srgb, var(--color-primary) 68%, transparent) !important; }
+  .text-primary\/40 { color: color-mix(in srgb, var(--color-primary) 70%, transparent) !important; }
+  .text-primary\/50 { color: color-mix(in srgb, var(--color-primary) 72%, transparent) !important; }
+  .text-primary\/60 { color: color-mix(in srgb, var(--color-primary) 76%, transparent) !important; }
+  .text-primary\/70 { color: color-mix(in srgb, var(--color-primary) 80%, transparent) !important; }
+  .text-primary\/80 { color: color-mix(in srgb, var(--color-primary) 88%, transparent) !important; }
+}
+
+/* ── Accessibility ───────────────────────────────────────────────────────── */
+
+/* One visible focus ring everywhere (overrides component `outline-none`). */
+:focus-visible {
+  outline: 2px solid var(--color-glow) !important;
+  outline-offset: 2px !important;
+}
+
+[data-theme='anomaly'] :focus-visible {
+  outline-color: #fca5a5 !important;
+}
+
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -100px;
+  z-index: 1000;
+  padding: 0.75rem 1rem;
+  background: var(--primary);
+  color: var(--black);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+#main:focus {
+  outline: none;
+}
+
+.settings-checkbox {
+  accent-color: var(--primary);
+}
+
+/* Reduced motion: the OS preference always applies, and the site setting adds
+   to it. Animations and transitions collapse to their end state. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* ── Shell ───────────────────────────────────────────────────────────────── */
+.app-main {
+  display: block;
+  min-height: 100dvh;
+  padding: calc(var(--hud-height) + 2rem) 1rem calc(var(--tabbar-height) + 2.5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  .app-main {
+    padding: calc(var(--hud-height) + 3rem) 2.5rem 4rem calc(var(--rail-width) + 2.5rem);
+  }
+}
+
+.anomaly-exit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  color: #fca5a5;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.anomaly-exit:hover {
+  background: rgba(239, 68, 68, 0.12);
+}
+
+/* ── CRT presentation layers (fixed, non-interactive, never animated) ─── */
+.crt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+
+.crt-overlay > div {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.crt-phosphor-glow {
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.35);
+}
+
+.crt-curvature {
+  background: radial-gradient(ellipse 90% 85% at 50% 50%, transparent 60%, rgba(0, 0, 0, 0.18) 100%);
+}
+
+.crt-scanlines {
+  opacity: var(--scanline-opacity);
+  background:
+    repeating-linear-gradient(to bottom, var(--crt-scanline-color) 0px, var(--crt-scanline-color) 1px, transparent 1px, transparent 4px),
+    repeating-linear-gradient(to right, rgba(0, 0, 0, 0.04) 0px, rgba(0, 0, 0, 0.04) 1px, transparent 1px, transparent 3px);
+}
+
+.crt-vignette {
+  background: radial-gradient(ellipse 90% 85% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.22) 100%);
+}
+
+.crt-reflection {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.025) 100%);
+}
+
+[data-performance='low'] .crt-scanlines {
+  opacity: 0.06;
+}
+
+/* Effects off: no CRT layers, no glow, no anomaly flash. */
+[data-effects='off'] .crt-overlay,
+[data-effects='off'] .anomaly-flash,
+[data-effects='off'] .anomaly-vignette {
+  display: none;
+}
+
+[data-effects='off'] .phosphor-glow,
+[data-effects='off'] .text-glow,
+[data-effects='off'] .anomaly-glow {
+  text-shadow: none;
+}
+
+/* Optional lens distortion (Display settings → Lens). It applies only to the
+   main content wrapper, so the fixed HUD and navigation stay crisp. */
+@media (min-width: 768px) {
+  [data-effects='on'][data-lens='on'] .crt-lens-target {
+    filter: url(#crt-lens);
+  }
+}
+
+/* Small screens: no CRT layers or glow (performance and legibility). */
+@media (max-width: 639px) {
+  .crt-overlay {
+    display: none;
+  }
+
+  .phosphor-glow,
+  .text-glow {
+    text-shadow: none;
+  }
+}
+
+/* ── Anomaly mode ─────────────────────────────────────────────────────────── */
+.anomaly-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  background: radial-gradient(circle at center, transparent 45%, rgba(239, 68, 68, 0.08) 75%, rgba(239, 68, 68, 0.16) 100%);
+}
+
+/* Entering anomaly mode: one soft red vignette pulse (was a full-screen
+   saturated red flash; see animation-inventory AN-07). */
+.anomaly-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: radial-gradient(circle at center, transparent 35%, rgba(239, 68, 68, 0.3) 100%);
+  animation: anomaly-flash 300ms ease-out forwards;
+}
+
+@keyframes anomaly-flash {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ── Motion ──────────────────────────────────────────────────────────────── */
+@keyframes blink {
+  0%, 50%, 100% { opacity: 1; }
+  25%, 75% { opacity: 0; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Page content entrance: opacity only, so no transform is left on an ancestor
+   (a leftover transform trapped `position: fixed` overlays; TECHNICAL_AUDIT H-10). */
+.page-enter {
+  animation: fade-in var(--motion-page) var(--motion-ease-out) both;
+}
+
+/* Boot overlay exit: collapse to a line, like a CRT powering off. No
+   colour inversion (was a full-screen invert flash; AN-05). */
+.animate-boot-exit {
+  animation: boot-exit 400ms var(--motion-ease-in) forwards;
+  transform-origin: center;
+}
+
+@keyframes boot-exit {
+  0% { transform: scaleY(1); opacity: 1; }
+  35% { transform: scaleY(0.02); opacity: 1; }
+  100% { transform: scaleY(0); opacity: 0; }
+}
+
+.boot-cursor {
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes red-glitch {
+  0%, 50%, 100% { transform: none; }
+  10% { transform: translateX(-2px) skew(-1deg); }
+  20% { transform: translateX(2px) skew(1deg); }
+  30% { transform: translateX(-1px) skew(-0.5deg); }
+  40% { transform: translateX(1px) skew(0.5deg); }
+}
+
+.animate-red-glitch {
+  animation: red-glitch var(--motion-glitch) ease-in-out;
+}
+
+@keyframes scan {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
+/* animate-in helpers (used by existing components). Keyframes always end on
+   `transform: none`. */
+.animate-in {
+  animation-fill-mode: both;
+  animation-duration: 300ms;
+  animation-timing-function: var(--motion-ease-out);
+}
+
+.fade-in { animation-name: fade-in; }
+.slide-in-from-bottom-4 { animation-name: slide-in-from-bottom-4; }
+.slide-in-from-left-2 { animation-name: slide-in-from-left-2; }
+.slide-in-from-right { animation-name: slide-in-from-right; }
+.zoom-in-95 { animation-name: zoom-in-95; }
+
+.anim-duration-300 { animation-duration: 300ms; }
+.anim-duration-500 { animation-duration: 400ms; }
+
+@keyframes slide-in-from-bottom-4 {
+  from { transform: translateY(0.5rem); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes slide-in-from-left-2 {
+  from { transform: translateX(-0.5rem); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes slide-in-from-right {
+  from { transform: translateX(2rem); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes zoom-in-95 {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* ── Utilities ───────────────────────────────────────────────────────────── */
 @layer utilities {
-  .page-transition-enter {
-    animation: glitch-in 0.3s forwards;
-  }
-
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-
-    to {
-      opacity: 1;
-    }
-  }
-
-  @keyframes slide-in-from-bottom {
-    from {
-      transform: translateY(1rem);
-    }
-
-    to {
-      transform: translateY(0);
-    }
-  }
-
-  /* Phosphor glow — text/element only, never background */
   .phosphor-glow {
     text-shadow:
       0 0 var(--glow-strength) var(--glow),
       0 0 calc(var(--glow-strength) * 1.5) rgba(255, 176, 0, 0.2);
   }
 
-  /* text-glow utility — amber phosphor on text */
   .text-glow {
     text-shadow:
       0 0 var(--glow-strength) var(--glow),
       0 0 calc(var(--glow-strength) * 1.5) rgba(255, 176, 0, 0.15);
   }
 
-  /* RED ANOMALY GLOW */
   .anomaly-glow {
     text-shadow:
       0 0 var(--glow-strength) var(--anomaly-glow),
       0 0 calc(var(--glow-strength) * 1.5) rgba(239, 68, 68, 0.2);
-  }
-
-  .anomaly-text-glow {
-    text-shadow:
-      0 0 var(--glow-strength) var(--anomaly-glow),
-      0 0 calc(var(--glow-strength) * 1.5) rgba(239, 68, 68, 0.15);
-  }
-
-  /* scrollbar-hide utility */
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Custom scrollbar for terminal */
-  .scrollbar-thin {
-    scrollbar-width: thin;
-  }
-
-  .scrollbar-thin::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .scrollbar-thumb-green-500\/30::-webkit-scrollbar-thumb {
-    background-color: rgba(34, 197, 94, 0.3);
-    border-radius: 0;
-  }
-
-  .scrollbar-thumb-green-500\/30::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(34, 197, 94, 0.5);
-  }
-
-  .scrollbar-track-transparent::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  /* RED SCROLLBAR FOR ANOMALY MODE */
-  .scrollbar-red::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .scrollbar-red::-webkit-scrollbar-track {
-    background: rgba(0, 0, 0, 0.3);
-  }
-
-  .scrollbar-red::-webkit-scrollbar-thumb {
-    background: rgba(239, 68, 68, 0.4);
-    border-radius: 0;
-  }
-
-  .scrollbar-red::-webkit-scrollbar-thumb:hover {
-    background: rgba(239, 68, 68, 0.6);
-  }
-
-  /* RED SCANLINE EFFECT FOR ANOMALY MODE */
-  .anomaly-scanlines {
-    position: absolute;
-    inset: 0;
-    background: repeating-linear-gradient(to bottom,
-        rgba(239, 68, 68, 0.05) 0px,
-        rgba(239, 68, 68, 0.05) 1px,
-        transparent 2px,
-        transparent 3px);
-    pointer-events: none;
-    z-index: 25;
-    animation: scanline-drift 8s linear infinite;
-  }
-
-  @keyframes scanline-drift {
-    0% {
-      transform: translateY(0);
-    }
-
-    100% {
-      transform: translateY(4px);
-    }
-  }
-
-  /* RED VIGNETTE EFFECT FOR ANOMALY MODE */
-  .anomaly-vignette {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at center,
-        transparent 40%,
-        rgba(239, 68, 68, 0.1) 70%,
-        rgba(239, 68, 68, 0.2) 100%);
-    pointer-events: none;
-    z-index: 30;
-  }
-
-  /* RED FLASH ANIMATION */
-  @keyframes flash {
-    0% {
-      opacity: 0.8;
-    }
-
-    50% {
-      opacity: 0.4;
-    }
-
-    100% {
-      opacity: 0;
-    }
-  }
-
-  .animate-flash {
-    animation: flash 0.3s ease-out;
-  }
-
-  /* RED PULSE ANIMATION FOR CRITICAL ELEMENTS */
-  @keyframes red-pulse {
-
-    0%,
-    100% {
-      text-shadow: 0 0 5px rgba(239, 68, 68, 0.5);
-      opacity: 1;
-    }
-
-    50% {
-      text-shadow: 0 0 20px rgba(239, 68, 68, 0.8), 0 0 30px rgba(239, 68, 68, 0.6);
-      opacity: 0.8;
-    }
-  }
-
-  .animate-red-pulse {
-    animation: red-pulse 2s ease-in-out infinite;
-  }
-
-  /* RED GLITCH EFFECT */
-  @keyframes red-glitch {
-    0% {
-      transform: translateX(0);
-    }
-
-    10% {
-      transform: translateX(-2px) skew(-1deg);
-    }
-
-    20% {
-      transform: translateX(2px) skew(1deg);
-    }
-
-    30% {
-      transform: translateX(-1px) skew(-0.5deg);
-    }
-
-    40% {
-      transform: translateX(1px) skew(0.5deg);
-    }
-
-    50% {
-      transform: translateX(0);
-    }
-
-    100% {
-      transform: translateX(0);
-    }
-  }
-
-  .animate-red-glitch {
-    animation: red-glitch 0.3s ease-in-out;
-  }
-
-  /* animate-in utilities (Tailwind v4 compat) */
-  .animate-in {
-    animation-fill-mode: both;
-    animation-duration: 0.5s;
-  }
-
-  .fade-in {
-    animation-name: fade-in;
-  }
-
-  .slide-in-from-bottom-4 {
-    animation-name: slide-in-from-bottom-4;
-  }
-
-  .slide-in-from-left-2 {
-    animation-name: slide-in-from-left-2;
-  }
-
-  .slide-in-from-right {
-    animation-name: slide-in-from-right;
-  }
-
-  .zoom-in-95 {
-    animation-name: zoom-in-95;
-  }
-
-  /* anim-duration-* — sets animation-duration for .animate-in children.
-     Named distinctly from Tailwind's duration-* (which sets transition-duration)
-     to prevent unexpected collisions on elements that have both a transition and an animation. */
-  .anim-duration-300 {
-    animation-duration: 0.3s;
-  }
-
-  .anim-duration-500 {
-    animation-duration: 0.5s;
-  }
-
-  .anim-duration-700 {
-    animation-duration: 0.7s;
-  }
-
-  .anim-duration-1000 {
-    animation-duration: 1s;
-  }
-
-  @keyframes slide-in-from-bottom-4 {
-    from {
-      transform: translateY(1rem);
-      opacity: 0;
-    }
-
-    to {
-      transform: translateY(0);
-      opacity: 1;
-    }
-  }
-
-  @keyframes slide-in-from-left-2 {
-    from {
-      transform: translateX(-0.5rem);
-      opacity: 0;
-    }
-
-    to {
-      transform: translateX(0);
-      opacity: 1;
-    }
-  }
-
-  @keyframes slide-in-from-right {
-    from {
-      transform: translateX(2rem);
-      opacity: 0;
-    }
-
-    to {
-      transform: translateX(0);
-      opacity: 1;
-    }
-  }
-
-  @keyframes zoom-in-95 {
-    from {
-      transform: scale(0.95);
-      opacity: 0;
-    }
-
-    to {
-      transform: scale(1);
-      opacity: 1;
-    }
-  }
-
-  .animate-glitch-exit {
-    animation: glitch-exit 0.4s forwards linear;
-  }
-
-  @media (max-width: 768px) {
-    .phosphor-glow {
-      text-shadow: 0 0 3px rgba(255, 176, 0, 0.4);
-    }
-
-    .text-glow {
-      text-shadow: 0 0 3px rgba(255, 176, 0, 0.4);
-    }
-
-    .crt-scanlines {
-      opacity: 0.04;
-    }
-
-    .crt-content {
-      padding: 4rem 1rem 2rem 1rem;
-    }
-  }
-
-  /* ── MOBILE: kill all CRT layers as a CSS safety net ── */
-  @media (max-width: 639px) {
-
-    .crt-overlay,
-    .crt-phosphor-glow,
-    .crt-curvature,
-    .crt-scanlines,
-    .crt-flicker,
-    .crt-vignette,
-    .crt-reflection {
-      display: none !important;
-    }
-
-    body {
-      text-shadow: none;
-    }
-
-    .phosphor-glow,
-    .text-glow {
-      text-shadow: none;
-    }
-
-    .crt-content {
-      padding: 1rem 1rem 5rem 1rem;
-      /* bottom padding for mobile nav bar */
-    }
-
-    .container {
-      padding: 12px;
-    }
-  }
-
-  /* ── TABLET: reduce CRT intensity ── */
-  @media (min-width: 640px) and (max-width: 1023px) {
-    .crt-phosphor-glow {
-      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.4);
-    }
-
-    .crt-scanlines {
-      opacity: 0.15;
-    }
-
-    .crt-flicker {
-      animation-duration: 0.3s;
-    }
-
-    .crt-vignette {
-      background: radial-gradient(circle at center,
-          transparent 50%,
-          rgba(0, 0, 0, 0.3) 100%);
-    }
-
-    .phosphor-glow {
-      text-shadow:
-        0 0 4px var(--glow),
-        0 0 8px rgba(255, 176, 0, 0.2);
-    }
-
-    .text-glow {
-      text-shadow:
-        0 0 4px var(--glow),
-        0 0 8px rgba(255, 176, 0, 0.15);
-    }
   }
 
   .chromatic {
@@ -704,158 +487,24 @@
       0 0 4px rgba(255, 176, 0, 0.4);
   }
 
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scrollbar-red {
+    scrollbar-color: rgba(239, 68, 68, 0.5) rgba(0, 0, 0, 0.3);
+    scrollbar-width: thin;
+  }
+
   .cursor-block::after {
     content: "█";
     display: inline-block;
     margin-left: 0.5ch;
     animation: blink 1s step-end infinite;
   }
-}
-
-/* CRT LAYERS */
-
-.crt-frame {
-  position: fixed;
-  inset: 0;
-  background: var(--black);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  /* No padding — true fullscreen */
-  padding: 0;
-}
-
-.crt-screen {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background: var(--background);
-  /* No scale — fills the full viewport */
-  perspective: 1000px;
-  overflow: visible;
-  /* Curved screen shape via border-radius + clip */
-  border-radius: 2% / 3%;
-  clip-path: ellipse(99.5% 99% at 50% 50%);
-}
-
-/* 2. Phosphor Glow Layer — lighter inner shadow so text stays readable */
-.crt-phosphor-glow {
-  position: absolute;
-  inset: 0;
-  background: transparent;
-  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
-  z-index: 10;
-}
-
-/* 3. Curvature Layer — very light edge darkening only */
-.crt-curvature {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 90% 85% at 50% 50%,
-      transparent 60%,
-      rgba(0, 0, 0, 0.18) 100%);
-  pointer-events: none;
-  z-index: 15;
-}
-
-/* 4. Scanlines */
-.crt-scanlines {
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(to bottom,
-      var(--crt-scanline-color) 0px,
-      var(--crt-scanline-color) 1px,
-      transparent 1px,
-      transparent 4px),
-    /* Vertical tube lines (Aperture Grille / Shadow Mask simulation) */
-    repeating-linear-gradient(to right,
-      rgba(0, 0, 0, 0.04) 0px,
-      rgba(0, 0, 0, 0.04) 1px,
-      transparent 1px,
-      transparent 3px);
-  pointer-events: none;
-  z-index: 20;
-  opacity: var(--scanline-opacity);
-}
-
-/* 5. Flicker — very subtle opacity variation only */
-.crt-flicker {
-  position: absolute;
-  inset: 0;
-  background: transparent;
-  pointer-events: none;
-  z-index: 25;
-  animation: flicker 0.15s infinite;
-  opacity: var(--flicker-intensity);
-}
-
-/* @keyframes flicker is defined once in @theme above — no duplicate needed */
-
-[data-performance="low"] .crt-flicker {
-  animation: none;
-  opacity: 0.1;
-}
-
-[data-performance="low"] .crt-scanlines {
-  opacity: 0.06;
-}
-
-[data-performance="high"] .crt-scanlines {
-  background: repeating-linear-gradient(to bottom,
-      var(--crt-scanline-color) 0px,
-      var(--crt-scanline-color) 1px,
-      transparent 1px,
-      transparent 4px),
-    repeating-linear-gradient(to right,
-      rgba(0, 0, 0, 0.08) 0px,
-      rgba(0, 0, 0, 0.08) 1px,
-      transparent 1px,
-      transparent 3px);
-}
-
-/* 6. Vignette — softer, only at the very edges */
-.crt-vignette {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 90% 85% at 50% 50%,
-      transparent 55%,
-      rgba(0, 0, 0, 0.22) 100%);
-  pointer-events: none;
-  z-index: 30;
-}
-
-/* 7. Glass Reflection */
-.crt-reflection {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg,
-      rgba(255, 255, 255, 0.025) 0%,
-      rgba(255, 255, 255, 0) 50%,
-      rgba(255, 255, 255, 0.025) 100%);
-  pointer-events: none;
-  z-index: 35;
-}
-
-.crt-content {
-  position: relative;
-  z-index: 5;
-  width: 100%;
-  height: 100%;
-  padding: 3rem 2rem;
-  overflow-y: auto;
-  overflow-anchor: none;
-  /* prevent browser scroll-anchor from fighting route resets */
-  scrollbar-width: none;
-}
-
-/* Global Scrollbar Hide — Functional but invisible */
-::-webkit-scrollbar {
-  display: none;
-}
-
-* {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
 }

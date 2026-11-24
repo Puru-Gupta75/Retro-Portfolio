@@ -116,7 +116,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     try {
       addLog('SYNC', 'REQUESTING GITHUB ARCHIVE DATA...');
 
-      // Uses the admin-authenticated proxy — ADMIN_SYNC_SECRET stays server-side
+      // Uses the admin-authenticated proxy — the sync runs server-side behind the admin session
       const response = await fetch('/api/admin/sync', {
         method: 'POST',
       });

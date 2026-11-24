@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { runSync } from '@/lib/sync/run';
 import { authorizeSyncRequest } from '@/lib/server/syncAuth';
-import { safetyLogger } from '@/lib/safety/logger';
 import { errorHandler } from '@/lib/safety/errorHandler';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +21,9 @@ async function handle(req: Request) {
       console.error('[api/sync] CRON_SECRET is not configured; refusing all requests');
       return NextResponse.json({ error: 'Sync not configured' }, { status: 503 });
     }
-    await safetyLogger.warn('Unauthorized sync attempt rejected');
+    // Console only: a Firestore log write per anonymous request would let anyone
+    // script database cost.
+    console.warn('[api/sync] unauthorized sync attempt rejected');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -32,8 +33,8 @@ async function handle(req: Request) {
       if (!result.ok) {
         return NextResponse.json({ error: 'GitHub API budget exhausted' }, { status: 429 });
       }
-      const { syncId, itemsProcessed, activitiesCreated, duration } = result;
-      return NextResponse.json({ success: true, syncId, itemsProcessed, activitiesCreated, duration });
+      const { syncId, itemsProcessed, activitiesCreated, projectsOutOfScope, duration } = result;
+      return NextResponse.json({ success: true, syncId, itemsProcessed, activitiesCreated, projectsOutOfScope, duration });
     },
     'SYNC_ENGINE',
     NextResponse.json({ error: 'Sync failed' }, { status: 500 })
