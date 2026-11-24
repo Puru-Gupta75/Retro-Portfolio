@@ -131,7 +131,7 @@ export default function RunnerGame({ onGameOver, onExit, contained = false, them
 
 
     return true;
-  }, [score, endGame, contained, theme]);
+  }, [endGame, contained, theme]);
 
   // Fixed 60 Hz loop that starts once per mount (hooks/useFixedStepLoop.ts).
   useFixedStepLoop(gameLoop);

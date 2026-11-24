@@ -46,9 +46,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [showAnomalyFlash, setShowAnomalyFlash] = useState(false);
   const pathname = usePathname();
 
-  // Readiness marker: parent effects run after their children's, so once this
-  // runs every handler in the page (palette shortcut, forms) is attached. The
-  // e2e helper `gotoReady` waits for it instead of guessing with timeouts.
+  // Readiness marker: parent effects run after their children's within one
+  // commit, so once this runs the shell and its direct children (the palette
+  // shortcut) are hydrated. Route content behind a Suspense boundary may
+  // hydrate later; ContactForm has its own gate (submit disabled until
+  // hydrated). The e2e helper `gotoReady` waits for this marker.
   useEffect(() => {
     document.documentElement.dataset.hydrated = 'true';
   }, []);

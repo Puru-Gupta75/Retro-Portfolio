@@ -71,6 +71,8 @@ test.describe('automated accessibility: Lab game states', () => {
     await check('running game');
     const exit = page.getByRole('button', { name: '[ ESC / EXIT ]' });
     const box = await exit.boundingBox();
-    expect(box && box.height >= 24 && box.width >= 24).toBe(true);
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(24);
+    expect(box!.width).toBeGreaterThanOrEqual(24);
   });
 });

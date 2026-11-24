@@ -126,7 +126,7 @@ export default function PongGame({ onGameOver, onExit, contained = false, theme 
     ctx.fillText(score.toString(), 20, 30);
 
     return true;
-  }, [score, endGame, contained, theme]);
+  }, [endGame, contained, theme]);
 
   // Fixed 60 Hz loop that starts once per mount (hooks/useFixedStepLoop.ts).
   useFixedStepLoop(gameLoop);

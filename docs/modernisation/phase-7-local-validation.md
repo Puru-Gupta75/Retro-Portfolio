@@ -10,7 +10,7 @@ Branch: `modernise/phase-0-security`, with commits for Phases 0–6 plus the rev
 
 | Area | Check | Result |
 |---|---|---|
-| Types / lint / build | `npx tsc --noEmit`; `node scripts/lint-ratchet.mjs`; `npm run build` | Clean. Lint is 42 errors / 17 warnings, at the ceiling and down from 48 / 20 in Phase 5. The build is OK |
+| Types / lint / build | `npx tsc --noEmit`; `node scripts/lint-ratchet.mjs`; `npm run build` | Clean. Lint is 42 errors / 16 warnings, at the ceiling and down from 48 / 20 in Phase 5. The build is OK |
 | Unit | `npm test` | **63 / 63 pass** |
 | Functional + a11y e2e | `PW_CHANNEL=msedge npx playwright test` (desktop and mobile) | **108 pass, 2 skipped** (desktop-only Lab tests on mobile). Covers every route, legacy 308s, case-study deep links, contact success/failure, terminal, palette, wipe confirmation, boot, reduced motion, and axe WCAG 2.2 A/AA (0 violations) on each route's default state plus the Lab handle prompt and running-game view |
 | Admin e2e | `npx playwright test -c playwright.admin.config.ts` (emulator) | **17 / 17 pass**. Covers sessions, CSRF, lockout, TOTP, revocation, admin nonce CSP, and leaderboard limits |
