@@ -1,48 +1,51 @@
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getFirestore, FieldValue, WriteBatch } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue, type Firestore } from 'firebase-admin/firestore';
 
-// Initialize Firebase Admin
-if (!getApps().length) {
-  const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT!);
-  initializeApp({
-    credential: cert(serviceAccount),
-  });
-}
-
-export const db = getFirestore();
+let firestore: Firestore | null = null;
 
 /**
- * Executes a function with a dynamic batch.
- * Ensures we stay within Firestore's 500-operation limit.
+ * Returns the Firestore Admin client, initialising it on first use.
+ *
+ * Initialisation is lazy so that `next build` (and CI) can import server
+ * modules without production credentials. A missing or malformed
+ * FIREBASE_SERVICE_ACCOUNT throws here, at request time, with a clear message.
  */
-export async function runDynamicBatch(
-  operations: (batch: WriteBatch) => void
-): Promise<void> {
-  const batch = db.batch();
-  operations(batch);
-  await batch.commit();
+export function getDb(): Firestore {
+  if (firestore) return firestore;
+
+  if (!getApps().length) {
+    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT is not configured');
+    let serviceAccount: Record<string, string>;
+    try {
+      serviceAccount = JSON.parse(raw);
+    } catch {
+      throw new Error('FIREBASE_SERVICE_ACCOUNT is not valid JSON');
+    }
+    initializeApp({ credential: cert(serviceAccount) });
+  }
+
+  firestore = getFirestore();
+  return firestore;
 }
 
 /**
  * Safe activity creation using doc.create() to prevent overwrites.
- * Fails gracefully if activity already exists.
+ * Returns false if the activity already exists.
  */
 export async function createActivityIdempotent(
   activityId: string,
-  data: any
+  data: Record<string, unknown>
 ): Promise<boolean> {
   try {
-    const docRef = db.collection('activities').doc(activityId);
-    await docRef.create({
-      ...data,
-      createdAt: FieldValue.serverTimestamp(),
-    });
+    await getDb()
+      .collection('activities')
+      .doc(activityId)
+      .create({ ...data, createdAt: FieldValue.serverTimestamp() });
     return true;
-  } catch (error: any) {
+  } catch (error) {
     // 6 = ALREADY_EXISTS in gRPC
-    if (error.code === 6) {
-      return false;
-    }
+    if ((error as { code?: number }).code === 6) return false;
     throw error;
   }
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/utils/firestore';
+import { getDb } from '@/utils/firestore';
+import { findUnsafeUrls } from '@/lib/safeUrl';
 import { verifySession } from '@/lib/admin/auth';
 import { FieldValue } from 'firebase-admin/firestore';
 import { writeGuard } from '@/lib/safety/writeGuard';
@@ -34,8 +35,14 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
+    // Links must be https/http/mailto or a same-site path.
+    const unsafe = findUnsafeUrls(filteredUpdates);
+    if (unsafe.length > 0) {
+      return NextResponse.json({ error: 'Unsafe URL', fields: unsafe }, { status: 400 });
+    }
+
     // 3. Update Firestore — use update() not set() to preserve all other fields
-    const docRef = db.collection('projects').doc(id);
+    const docRef = getDb().collection('projects').doc(id);
     const docSnap = await docRef.get();
 
     if (!docSnap.exists) {
@@ -54,10 +61,11 @@ export async function PATCH(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
+    console.error('[api/admin/project/update]', error);
     await safetyLogger.error(`Admin project update failure`, error);
     return NextResponse.json(
-      { error: 'Update failed', message: error.message },
+      { error: 'Update failed' },
       { status: 500 }
     );
   }

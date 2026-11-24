@@ -1,4 +1,4 @@
-import { db } from '@/utils/firestore';
+import { getDb } from '@/utils/firestore';
 import { LogSchema, SystemLog } from './validation';
 import { limitsManager } from './limits';
 
@@ -26,7 +26,7 @@ export const safetyLogger = {
       for (const [k, v] of Object.entries(validatedLog)) {
         if (v !== undefined) firestoreDoc[k] = v;
       }
-      await db.collection('systemLogs').doc(validatedLog.id).set(firestoreDoc);
+      await getDb().collection('systemLogs').doc(validatedLog.id).set(firestoreDoc);
       
       // 3. Trigger auto-pruning (Fire and forget)
       limitsManager.pruneLogs().catch(console.error);

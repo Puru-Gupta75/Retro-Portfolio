@@ -5,7 +5,7 @@ import { systemStore } from '@/store/useSystemStore';
 
 export const HUD: React.FC = () => {
   const [time, setTime] = useState('00:00:00');
-  const [uptime, setUptime] = useState(() => systemStore.getState().uptime);
+  const [uptime, setUptime] = useState(0);
   const [systemMode, setSystemMode] = useState(() => systemStore.getState().systemMode);
   const [anomalyRoute, setAnomalyRoute] = useState(() => systemStore.getState().anomalyRoute);
 
@@ -29,6 +29,7 @@ export const HUD: React.FC = () => {
     const timer = setInterval(() => {
       const now = new Date();
       setTime(now.toLocaleTimeString('en-GB', { hour12: false }));
+      setUptime(systemStore.getUptime());
     }, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -37,7 +38,6 @@ export const HUD: React.FC = () => {
   useEffect(() => {
     return systemStore.subscribe(() => {
       const state = systemStore.getState();
-      setUptime(state.uptime);
       setAnomalyRoute(state.anomalyRoute);
 
       // Regenerate stable anomaly values only on transition into ANOMALY

@@ -2,10 +2,12 @@
 
 import React from 'react';
 import { useSiteConfig } from '@/lib/useSiteConfig';
+import { FALLBACK_IDENTITY } from '@/lib/fallbackContent';
 
 export const HeroCore: React.FC = () => {
-  const { config } = useSiteConfig();
-  const identity = config?.identity;
+  const { config, error } = useSiteConfig();
+  // On a config failure, show neutral built-in values instead of an endless '...'.
+  const identity = config?.identity ?? (error ? FALLBACK_IDENTITY : undefined);
 
   return (
     <div className="relative py-16 flex flex-col items-center justify-center overflow-hidden border-y border-primary/5">

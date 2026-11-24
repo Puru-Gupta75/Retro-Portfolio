@@ -7,6 +7,7 @@ import { SystemSummary } from '@/components/SystemSummary';
 import { useSiteConfig } from '@/lib/useSiteConfig';
 import Image from 'next/image';
 import { useState } from 'react';
+import { openExternal } from '@/lib/safeUrl';
 
 function QuickLinks() {
   const { config } = useSiteConfig();
@@ -19,7 +20,7 @@ function QuickLinks() {
       setCopiedCmd(cmd.cmd);
       setTimeout(() => setCopiedCmd(null), 2000);
     } else if (cmd.url) {
-      window.open(cmd.url, '_blank');
+      openExternal(cmd.url);
     }
   };
 

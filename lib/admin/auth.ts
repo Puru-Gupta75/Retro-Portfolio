@@ -1,11 +1,7 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { NextRequest } from 'next/server';
-
-const SECRET = new TextEncoder().encode(
-  process.env.ADMIN_SYNC_SECRET || 'fallback-secret-change-me'
-);
-const COOKIE_NAME = 'amber_admin_token';
+import { COOKIE_NAME, getSessionKey } from './sessionKey';
 
 export interface AdminSession {
   username: string;
@@ -13,14 +9,15 @@ export interface AdminSession {
 
 /**
  * Creates a signed HttpOnly JWT session cookie.
- * Called after successful credential verification.
+ * Called after successful credential verification. Throws (and the login route
+ * returns 500) if SESSION_SECRET is not configured.
  */
 export async function createSession(username: string): Promise<void> {
   const token = await new SignJWT({ username })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('2h')
-    .sign(SECRET);
+    .sign(getSessionKey());
 
   const cookieStore = await cookies();
   cookieStore.set(COOKIE_NAME, token, {
@@ -34,26 +31,27 @@ export async function createSession(username: string): Promise<void> {
 
 /**
  * Verifies the session cookie and returns the admin session payload.
- * Returns null if the token is missing, invalid, or expired.
+ * Returns null if the token is missing, invalid or expired, or if the session
+ * key is not configured (fail closed).
  */
 export async function verifySession(req: NextRequest): Promise<AdminSession | null> {
   const token = req.cookies.get(COOKIE_NAME)?.value;
   if (!token) return null;
 
+  let key: Uint8Array;
   try {
-    const { payload } = await jwtVerify(token, SECRET);
-    const username = payload.username as string | undefined;
-    if (!username) return null;
+    key = getSessionKey();
+  } catch (error) {
+    console.error('[auth] admin session key unavailable', error);
+    return null;
+  }
+
+  try {
+    const { payload } = await jwtVerify(token, key, { algorithms: ['HS256'] });
+    const username = payload.username;
+    if (typeof username !== 'string' || !username) return null;
     return { username };
   } catch {
     return null;
   }
-}
-
-/**
- * Deletes the session cookie (logout).
- */
-export async function deleteSession(): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.delete(COOKIE_NAME);
 }

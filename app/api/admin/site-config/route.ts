@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/utils/firestore';
+import { getDb } from '@/utils/firestore';
+import { findUnsafeUrls } from '@/lib/safeUrl';
 import { verifySession } from '@/lib/admin/auth';
 import { FieldValue } from 'firebase-admin/firestore';
 import { safetyLogger } from '@/lib/safety/logger';
@@ -29,10 +30,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid or missing doc param' }, { status: 400 });
     }
 
-    const snap = await db.collection('siteConfig').doc(doc).get();
+    const snap = await getDb().collection('siteConfig').doc(doc).get();
     return NextResponse.json(snap.exists ? snap.data() : {});
-  } catch (error: any) {
-    return NextResponse.json({ error: 'Fetch failed', message: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('[api/admin/site-config]', error);
+    return NextResponse.json({ error: 'Fetch failed' }, { status: 500 });
   }
 }
 
@@ -62,7 +64,13 @@ export async function PATCH(req: NextRequest) {
       delete updates.errors;
     }
 
-    await db.collection('siteConfig').doc(doc).set(
+    // Reject javascript:/data: and other unsafe links anywhere in the payload.
+    const unsafe = findUnsafeUrls(updates);
+    if (unsafe.length > 0) {
+      return NextResponse.json({ error: 'Unsafe URL', fields: unsafe }, { status: 400 });
+    }
+
+    await getDb().collection('siteConfig').doc(doc).set(
       { ...updates, lastModifiedAt: FieldValue.serverTimestamp(), modifiedBy: session.username },
       { merge: true }
     );
@@ -73,8 +81,9 @@ export async function PATCH(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
+    console.error('[api/admin/site-config]', error);
     await safetyLogger.error('Admin siteConfig update failure', error);
-    return NextResponse.json({ error: 'Update failed', message: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Update failed' }, { status: 500 });
   }
 }

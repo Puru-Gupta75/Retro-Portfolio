@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/utils/firestore';
+import { getDb } from '@/utils/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
 
 const MAX_SCORES = 10;
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const snap = await db
+    const snap = await getDb()
       .collection('leaderboards')
       .doc(game)
       .collection('scores')
@@ -35,8 +35,9 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json({ game, scores });
-  } catch (error: any) {
-    return NextResponse.json({ error: 'Failed to fetch scores', message: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('[api/leaderboard]', error);
+    return NextResponse.json({ error: 'Failed to fetch scores' }, { status: 500 });
   }
 }
 
@@ -72,7 +73,7 @@ export async function POST(req: NextRequest) {
     const gameKey = game.toLowerCase();
 
     // Add the score
-    await db
+    await getDb()
       .collection('leaderboards')
       .doc(gameKey)
       .collection('scores')
@@ -83,7 +84,7 @@ export async function POST(req: NextRequest) {
       });
 
     // Check if it's a high score (top 10)
-    const snap = await db
+    const snap = await getDb()
       .collection('leaderboards')
       .doc(gameKey)
       .collection('scores')
@@ -95,7 +96,8 @@ export async function POST(req: NextRequest) {
     const isHighScore = topScores.includes(safeScore);
 
     return NextResponse.json({ success: true, isHighScore });
-  } catch (error: any) {
-    return NextResponse.json({ error: 'Failed to save score', message: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('[api/leaderboard]', error);
+    return NextResponse.json({ error: 'Failed to save score' }, { status: 500 });
   }
 }

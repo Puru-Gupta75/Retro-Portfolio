@@ -1,4 +1,4 @@
-import { db } from '@/utils/firestore';
+import { getDb } from '@/utils/firestore';
 import { safetyLogger } from './logger';
 
 const MAX_ACTIVITIES_PER_PROJECT = 50;
@@ -16,7 +16,7 @@ export const limitsManager = {
   async pruneActivities(projectId: string) {
     // Single-field orderBy avoids requiring a composite index.
     // Filter by projectId in memory after fetching.
-    const snapshot = await db.collection('activities')
+    const snapshot = await getDb().collection('activities')
       .orderBy('timestamp', 'desc')
       .get();
 
@@ -26,7 +26,7 @@ export const limitsManager = {
 
     if (projectDocs.length > MAX_ACTIVITIES_PER_PROJECT) {
       const toDelete = projectDocs.slice(MAX_ACTIVITIES_PER_PROJECT);
-      const batch = db.batch();
+      const batch = getDb().batch();
       toDelete.forEach(doc => batch.delete(doc.ref));
       await batch.commit();
       safetyLogger.log(`[LIMITS] Pruned ${toDelete.length} activities for project: ${projectId}`, 'INFO');
@@ -37,12 +37,12 @@ export const limitsManager = {
    * Prunes global system logs.
    */
   async pruneLogs() {
-    const logsRef = db.collection('systemLogs').orderBy('timestamp', 'desc');
+    const logsRef = getDb().collection('systemLogs').orderBy('timestamp', 'desc');
     const snapshot = await logsRef.get();
     
     if (snapshot.size > MAX_SYSTEM_LOGS) {
       const toDelete = snapshot.docs.slice(MAX_SYSTEM_LOGS);
-      const batch = db.batch();
+      const batch = getDb().batch();
       
       toDelete.forEach(doc => {
         batch.delete(doc.ref);

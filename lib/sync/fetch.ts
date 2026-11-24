@@ -1,4 +1,4 @@
-import { octokit } from '@/utils/github';
+import { getOctokit } from '@/utils/github';
 
 export interface GitHubRepo {
   id: number;
@@ -19,10 +19,17 @@ export interface GitHubRepo {
 }
 
 /**
- * Fetches all repositories for the authenticated user.
+ * Fetches the authenticated user's own PUBLIC repositories.
+ *
+ * `visibility: 'public'` and `affiliation: 'owner'` are set explicitly. The
+ * GitHub defaults (all visibilities; owner + collaborator + organisation
+ * member) would publish private and third-party repositories. Use a
+ * fine-grained, public-repositories-only token as a second guard.
  */
 export async function fetchUserRepos(): Promise<GitHubRepo[]> {
-  const { data } = await octokit.repos.listForAuthenticatedUser({
+  const { data } = await getOctokit().repos.listForAuthenticatedUser({
+    visibility: 'public',
+    affiliation: 'owner',
     sort: 'pushed',
     direction: 'desc',
     per_page: 100,
@@ -35,7 +42,7 @@ export async function fetchUserRepos(): Promise<GitHubRepo[]> {
  */
 export async function fetchLatestCommit(owner: string, repo: string) {
   try {
-    const { data } = await octokit.repos.listCommits({
+    const { data } = await getOctokit().repos.listCommits({
       owner,
       repo,
       per_page: 1,
@@ -52,7 +59,7 @@ export async function fetchLatestCommit(owner: string, repo: string) {
  */
 export async function fetchRepoEvents(owner: string, repo: string) {
   try {
-    const { data } = await octokit.activity.listRepoEvents({
+    const { data } = await getOctokit().activity.listRepoEvents({
       owner,
       repo,
       per_page: 10,

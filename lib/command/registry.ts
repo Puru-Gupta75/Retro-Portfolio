@@ -37,7 +37,7 @@ export const COMMAND_REGISTRY: Record<string, Command> = {
       return {
         outputs: [
           { text: `[SYSTEM] STATUS:   ${isAnomaly ? 'CRITICAL_FAILURE' : 'NOMINAL'}`, type: isAnomaly ? 'ERROR' : 'SUCCESS' },
-          { text: `[SYSTEM] UPTIME:   ${state.uptime}S`, type: 'INFO' },
+          { text: `[SYSTEM] UPTIME:   ${systemStore.getUptime()}S`, type: 'INFO' },
           { text: `[SYSTEM] NODE:     ${context.pathname}`, type: 'INFO' },
           { text: `[SYSTEM] IDENTITY: ${state.playerName || 'GUEST'}`, type: 'INFO' },
           { text: `[SYSTEM] MEMORY:   ${isAnomaly ? 'CORRUPTED' : 'NOMINAL'}`, type: isAnomaly ? 'WARNING' : 'SYSTEM' }

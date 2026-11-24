@@ -6,27 +6,21 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "lint:ratchet": "node scripts/lint-ratchet.mjs"
   },
   "dependencies": {
     "@octokit/rest": "^22.0.1",
     "@vercel/analytics": "^2.0.1",
-    "@react-three/drei": "^10.7.7",
-    "@react-three/fiber": "^9.6.0",
-    "@types/bcryptjs": "^2.4.6",
-    "@types/nodemailer": "^8.0.0",
-    "@types/three": "^0.184.0",
-    "@vercel/analytics": "^2.0.1",
     "bcryptjs": "^3.0.3",
     "firebase-admin": "^13.8.0",
-    "framer-motion": "^12.38.0",
     "jose": "^6.2.2",
-    "next": "16.2.4",
-    "nodemailer": "^8.0.5",
+    "next": "16.4.6",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "resend": "^6.12.2",
-    "three": "^0.184.0"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -34,7 +28,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.2.4",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

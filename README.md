@@ -67,7 +67,7 @@ Admin runtime capabilities:
 
 - Firestore-backed credential verification (`bcryptjs` hash)
 - JWT session cookie
-- Admin-only APIs protected by middleware and session checks
+- Admin-only APIs protected by the proxy gate and per-route session checks
 - Project, site, and profile editors with controlled manual writes
 
 ## Target Audience and Use Cases
@@ -226,7 +226,7 @@ flowchart LR
 │  ├─ firestore.ts              # Firebase Admin init plus helper writes
 │  └─ github.ts                 # Octokit plus rate budget check
 ├─ firestore.rules              # Firestore security rules
-└─ middleware.ts                # /api/admin/* JWT gate
+└─ proxy.ts                     # /api/admin/* JWT gate (Next 16 proxy)
 ```
 
 ## API Documentation
@@ -307,16 +307,13 @@ Body:
 
 ### Sync API
 
-#### `POST /api/sync`
+#### `GET` or `POST /api/sync`
 
-Triggers GitHub sync pipeline. Requires either:
-
-- `Authorization: Bearer <ADMIN_SYNC_SECRET>`
-- `x-github-event: schedule`
+Triggers the GitHub sync pipeline for scheduled runs. Requires `Authorization: Bearer <CRON_SECRET>` (the header Vercel Cron sends when `CRON_SECRET` is set). No other header is trusted. If `CRON_SECRET` is unset, every request is refused with 503. The admin dashboard runs the pipeline directly through `POST /api/admin/sync`.
 
 ### Admin APIs
 
-All admin routes are under `/api/admin/*` and gated by middleware plus session checks.
+All admin routes are under `/api/admin/*` and gated by `proxy.ts` plus per-route session checks.
 
 - `POST /api/admin/login`
 - `POST /api/admin/logout`
@@ -340,8 +337,11 @@ FIREBASE_SERVICE_ACCOUNT='{"type":"service_account",...}'
 # Required for GitHub sync
 GITHUB_TOKEN=ghp_xxx
 
-# Required for sync authorization plus JWT signing secret
-ADMIN_SYNC_SECRET=replace-with-strong-random-secret
+# Required: signs admin sessions (at least 32 random characters)
+SESSION_SECRET=replace-with-at-least-32-random-characters
+
+# Required: authorises scheduled sync calls (at least 32 characters, different from SESSION_SECRET)
+CRON_SECRET=replace-with-a-different-32-plus-character-secret
 
 # Required for uplink email relay
 RESEND_API_KEY=re_xxx
@@ -447,9 +447,6 @@ App default: `http://localhost:3000`
 ### Utility scripts
 
 ```bash
-# Environment diagnosis helper
-node check-env.js
-
 # Optional wrapper for dev server launch
 node dev.js
 ```
@@ -492,7 +489,7 @@ firebase deploy --only firestore:rules
 
 ### Production notes
 
-- Ensure `ADMIN_SYNC_SECRET` is strong and unique.
+- Set `SESSION_SECRET` and `CRON_SECRET` (each at least 32 random characters, different from each other) in every Vercel environment, with different values for Production and Preview. The app refuses admin sessions and syncs without them.
 - Verify `FIREBASE_SERVICE_ACCOUNT` has minimum required privileges.
 - If running multiple instances, replace in-memory API rate limit maps with persistent/shared storage (for example Redis).
 

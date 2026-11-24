@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useSiteConfig } from '@/lib/useSiteConfig';
+import { openExternal } from '@/lib/safeUrl';
 
 export const QuickCommands: React.FC = () => {
   const { config } = useSiteConfig();
@@ -16,7 +17,7 @@ export const QuickCommands: React.FC = () => {
         setCopiedCmd(found.cmd);
         setTimeout(() => setCopiedCmd(null), 2000);
       } else if (found.url) {
-        window.open(found.url, '_blank');
+        openExternal(found.url);
       }
     }
   };

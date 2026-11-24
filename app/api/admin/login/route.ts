@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { db } from '@/utils/firestore';
+import { getDb } from '@/utils/firestore';
 import { comparePasswords } from '@/lib/admin/hash';
 import { createSession } from '@/lib/admin/auth';
 
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     const password = rawPass.trim();
 
     // 1. Fetch admin config from Firestore
-    const adminRef = db.collection('internal').doc('config');
+    const adminRef = getDb().collection('internal').doc('config');
     const doc = await adminRef.get();
 
     if (!doc.exists) {
@@ -72,7 +72,8 @@ export async function POST(req: Request) {
     await createSession(username);
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: 'Login failed', message: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('[api/admin/login]', error);
+    return NextResponse.json({ error: 'Login failed' }, { status: 500 });
   }
 }

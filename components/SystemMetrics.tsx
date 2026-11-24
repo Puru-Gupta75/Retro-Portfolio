@@ -48,10 +48,13 @@ export const SystemMetrics: React.FC = () => {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  // Read uptime from store
-  const [uptime, setUptime] = useState(() => systemStore.getState().uptime);
+  // Uptime is derived from the session start; refresh it once per second locally.
+  const [uptime, setUptime] = useState(0);
   useEffect(() => {
-    return systemStore.subscribe(() => setUptime(systemStore.getState().uptime));
+    const update = () => setUptime(systemStore.getUptime());
+    update();
+    const id = setInterval(update, 1000);
+    return () => clearInterval(id);
   }, []);
 
   const formatUptime = (s: number) => {

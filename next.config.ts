@@ -1,9 +1,47 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV !== "production";
+
+/**
+ * Content-Security-Policy for the (static) public site.
+ *
+ * Next.js inlines its bootstrap scripts, and a nonce-based policy would force
+ * every page to render dynamically, so `script-src` allows 'unsafe-inline'
+ * from this origin only. Everything the site loads is same-origin: fonts are
+ * self-hosted by next/font, and Vercel Analytics is served from /_vercel/insights.
+ * The other directives (framing, plugins, base URI, form targets) are strict.
+ * A nonce-based policy for the admin area is planned in Phase 5.
+ */
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+  "media-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  },
+];
+
 const nextConfig: NextConfig = {
-  // Ensure correct working directory for PostCSS
-  experimental: {
-    // Force Next.js to use the correct base path for CSS imports
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
   },
 };
 

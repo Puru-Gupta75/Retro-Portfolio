@@ -1,0 +1,156 @@
+# Project Changelog
+
+Newest first. Record every significant change, decision, and the docs it affects. Format: date · change · reason · docs touched.
+
+---
+
+## 2026-11-24 · Phase 1: foundation (same branch, uncommitted, not deployed)
+
+**Why:** [MODERNISATION_PLAN.md §14](MODERNISATION_PLAN.md#14-prioritised-implementation-roadmap), Phase 1 (M-01, M-02, H-06/SEC-17, H-07, M-03, SEC-09, SEC-13, SEC-15, PERF-09, CI).
+
+### Changes
+
+| Item | Change | Files |
+|---|---|---|
+| 1.1 Dependencies | Removed `three`, `@react-three/fiber`, `@react-three/drei`, `@types/three` and `framer-motion` (only dead code used them). Removed `@types/bcryptjs`, because bcryptjs 3 ships its own types | `package.json`, lockfile |
+| 1.2 Dead code | Deleted 16 never-imported files: ASCIIEngine(+Safe), AsciiShaderMaterial, SceneObjects, EasterEggEngine, LabGrid, LabCard, LabModules, LabViewer, GameOverScreen, NicknamePrompt, LeaderboardDisplay, system/SyncStatusBar, system/index.ts, admin/ProfileEditor, hooks/useGameSession. They can be recovered from git history (`647df8f`) if the LAB wants them | `components/`, `hooks/` |
+| 1.3 Build without secrets | `getDb()`, `getOctokit()` and a lazy Resend client: no import-time throws. `runDynamicBatch` (unused) removed | `utils/firestore.ts`, `utils/github.ts`, `app/api/uplink/route.ts`, all importers |
+| 1.5 Fonts + motion tokens | `@theme inline` with `--font-space` / `--font-mono` (Tailwind v4 namespace); body defaults to JetBrains Mono. Motion tokens added as `--motion-*` custom properties (not yet consumed). The `!important` opacity overrides (DS-2) are **kept until Phase 2**, because removing them without the new text tokens would lower contrast | `app/globals.css` |
+| 1.6 Store | Uptime is derived from the start time (`systemStore.getUptime()`). The global 1 Hz `tickUptime` notification is removed; the HUD and metrics refresh locally | `store/useSystemStore.ts`, `AppShell.tsx`, `HUD.tsx`, `SystemMetrics.tsx`, `lib/command/registry.ts` |
+| 1.7 Headers, errors, URLs | CSP (`frame-ancestors 'none'`, `object-src 'none'`, same-origin only), nosniff, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, `poweredByHeader:false`. 9 handlers no longer return `error.message` (logged server-side instead). Admin writes reject unsafe link schemes. Links open with `noopener,noreferrer` | `next.config.ts`, `app/api/**`, `lib/safeUrl.ts`, `app/page.tsx`, `components/QuickCommands.tsx` |
+| Resilience (PERF-09) | Built-in fallback navigation and hero identity when `/api/site-config` fails | `lib/fallbackContent.ts`, `Navigation.tsx`, `HeroCore.tsx` |
+| 1.8 CI | GitHub Actions: `npm ci` → `tsc` → lint ratchet → `npm test` → build (no secrets). The lint ratchet fails if problems rise above 62 errors / 28 warnings | `.github/workflows/ci.yml`, `scripts/lint-ratchet.mjs` |
+| Tests | +9 tests (25 total) | `tests/foundation.test.ts` |
+
+**Deferred from Phase 1 (moved to Phase 3):** 1.4, i.e. server-rendered content (`use cache`), content/case-study zod models and the server DAL. They are built together with the new pages, so the client fetching isn't rewritten twice.
+
+### Verification (run locally)
+
+- `npm test`: **25/25 pass**.
+- `npx tsc --noEmit`: **0 errors**.
+- Lint: **90 problems (62 errors, 28 warnings)**, down from 107 (dead code removed). The ratchet passes.
+- **`npm run build` with no environment variables at all: passes** (19 static pages, proxy detected).
+- **Browser checks** (headless Edge against `next start` with no secrets, all 5 routes at 1440 and 390):
+  - Headers present (CSP, nosniff, DENY, Referrer-Policy, Permissions-Policy); no `X-Powered-By`.
+  - **0 CSP violations**.
+  - Computed fonts: body and `.font-mono` are JetBrains Mono, `h1` and `.font-space` are Space Grotesk; both faces load.
+  - HUD uptime advances (00:00:00 → 00:00:03 in 2.6 s) without the store tick.
+  - With Firestore unavailable, navigation shows 5 items and the hero shows the name instead of "…".
+- The Vercel Analytics script 404s locally (it only exists on Vercel), so `nosniff` blocks the 404 page. This is expected and doesn't happen on Vercel.
+
+**Not verified:** production, and real Firestore content rendering with the new fonts (no credentials locally). The visual change is the font swap; layout is otherwise unchanged in the local screenshots.
+
+**Rollback:** revert the Phase 1 changes. No data or env changes are involved.
+
+---
+
+## 2026-11-14 · Phase 0: security baseline (branch `modernise/phase-0-security`, not merged or deployed)
+
+**Why:** findings SEC-01–05, 07, 08, 14, 17 (partly) and 18 in [MODERNISATION_PLAN.md §6](MODERNISATION_PLAN.md#6-security-audit-auth-flow-and-public-data-exposure).
+
+### Changes
+
+| Area | Change | Files |
+|---|---|---|
+| Dependencies (SEC-01) | `next` and `eslint-config-next` 16.2.4 → **16.4.6** (exact). Removed `nodemailer` and `@types/nodemailer` (unused, vulnerable). Declared `zod` **4.6.6** (was undeclared; 4.6.6 fixes a high advisory in 4.3.x). Ran non-breaking `npm audit fix`. Also: a duplicate `@vercel/analytics` key was removed by npm. | `package.json`, `package-lock.json` |
+| Proxy (M-16) | `middleware.ts` → `proxy.ts` (Next 16 convention), pinned to `algorithms: ['HS256']` | `proxy.ts` |
+| Secrets (SEC-04, SEC-07) | No fallback key. `SESSION_SECRET` signs sessions and `CRON_SECRET` authorises syncs; each must be at least 32 characters. Comparison is constant-time. A missing secret rejects every request | `lib/server/secrets.ts`, `lib/admin/sessionKey.ts`, `lib/admin/auth.ts` (removed the unused `deleteSession`) |
+| Sync (SEC-02, SEC-18) | `x-github-event` header path removed. `/api/sync` accepts only `Bearer CRON_SECRET` (GET for Vercel Cron, or POST); with no secret it returns 503. The pipeline moved to `runSync()`. The admin route calls it in-process instead of forwarding a secret over HTTP | `lib/server/syncAuth.ts`, `lib/sync/run.ts`, `app/api/sync/route.ts`, `app/api/admin/sync/route.ts` |
+| Exposure (SEC-03, SEC-05) | Public API responses use an allow-list. Hidden and not-visible projects are filtered on the server. `modifiedBy`, `lastModifiedAt`, `syncStatus`, `priorityScore` and visibility flags are stripped. Links are sent only when their show-flag is on. Sorting moved to the server. Generic errors only | `lib/server/publicDto.ts`, `app/api/projects/route.ts`, `app/api/site-config/route.ts` |
+| Sync scope (SEC-03) | Lists only the owner's public repos (`visibility:'public', affiliation:'owner'`). **New repos start hidden** | `lib/sync/fetch.ts`, `lib/sync/store.ts` |
+| Firestore (SEC-08) | Deny-all client rules (must be deployed by the owner) | `firestore.rules` |
+| Housekeeping (SEC-14, SEC-18) | Deleted `app/test-404/` and `check-env.js`. `.gitignore` now covers `.env*` (except `.env.example`) and `/docs.zip`. Added `.env.example` | — |
+| Tests | `npm test` runs `node --test` (no new dependency). `allowImportingTsExtensions` enabled so the tests can import the pure modules | `tests/security.test.ts`, `tsconfig.json` |
+| Docs | README, AGENTS.md and PROJECT_CONTEXT.md updated for the new env vars, proxy, sync and APIs. Added the release checklist | `docs/modernisation/phase-0-release-checklist.md` |
+
+### Behaviour changes (intentional)
+
+- Admin login and the scheduled sync need the new env vars.
+- A scheduler that sends only the `x-github-event` header now gets 401.
+- Newly synced repositories are hidden until published in admin.
+- Repo and site links are omitted from the API when their show-flag is off. The UI already hid them.
+
+### Verification (all run locally on this branch)
+
+- `npm test`: **16/16 pass**.
+- `npx tsc --noEmit`: **0 errors**.
+- `npx eslint .`: **107 problems (76 errors, 31 warnings)**, against the baseline of 107 (79 errors, 28 warnings). The changed files add no new problems; `lib/sync/store.ts:83` has a pre-existing `any`.
+- `npm run build` with throwaway dummy env: **passes** on Next 16.4.6, with the proxy detected and 19 static pages.
+- `npm audit --omit=dev`: **7 moderate, 0 high, 0 critical** (was 2 critical, 11 high). All 7 remaining are one `uuid` chain under `firebase-admin`/`resend`, fixable only by major upgrades. They're deferred and tracked.
+- **Local HTTP checks** with `next start` and dummy env:
+  - with secrets set: `/test-404` → 404; `POST /api/sync` with `x-github-event`, `Bearer undefined` or the session secret → 401; admin API without a cookie → 401; a JWT forged with the old fallback key → 401; a valid token passes the gate; `/` → 200;
+  - with secrets unset: the forged JWT → 401, and `/api/sync` → 503.
+
+**Not verified:**
+- production behaviour (not deployed);
+- a real sync against GitHub (no real token used);
+- a real Firestore read through the new DTOs (covered by unit tests with representative documents);
+- the Firestore rules emulator (rules are checked statically only).
+
+**Outstanding owner steps:** [phase-0-release-checklist.md](modernisation/phase-0-release-checklist.md), covering env vars, token, scheduler, deploy, Firestore purge and rules deploy.
+
+**Rollback:** revert the merge and restore `ADMIN_SYNC_SECRET` (details are in the checklist).
+
+---
+
+## 2026-11-14 · Modernisation reconnaissance and plan (no application changes)
+
+**Change:** added `docs/MODERNISATION_PLAN.md` and `docs/modernisation/` (security baseline, animation inventory, research notes). Earlier this day, `docs/DESIGN_AUDIT_REPORT.md` and `docs/design-audit/` were added.
+
+**Why:** pre-implementation deliverables for the AMBER_OS modernisation. The previous security findings were revalidated against the current code and the live site.
+
+**Verification:**
+- read-only code review;
+- `npm audit --omit=dev`: 28 vulnerable packages (2 critical, 11 high);
+- `npm view next`: latest 16.4.6;
+- GET/HEAD-only live checks;
+- public GitHub metadata;
+- no POST to production.
+
+**Results:**
+- 11 of 12 security findings are still present; M-10 is partial.
+- New: `modifiedBy` exposes the admin login name; secret reuse between session signing and sync; no session revocation.
+- TECHNICAL_AUDIT H-04 is superseded (the live content is real).
+
+**Docs updated:** pointers added to TECHNICAL_AUDIT.md, UPGRADE_ROADMAP.md and PROJECT_CONTEXT.md.
+
+**Status:** awaiting owner approval and the decisions in MODERNISATION_PLAN §13.
+
+---
+
+## 2026-11-14 · Baseline audit and knowledge base (no application changes)
+
+**Repository state:** `main` at `647df8f` ("Profile content change", 2026-05-31), 20 commits since 2026-04-24, clean tree.
+
+**Added documentation only:** `AGENTS.md`, `docs/PROJECT_CONTEXT.md`, `docs/TECHNICAL_AUDIT.md`, `docs/DESIGN_SYSTEM.md`, `docs/UPGRADE_ROADMAP.md`, and this file. The agent instructions file is `AGENTS.md` rather than a vendor-named file, to match the repository owner's naming policy.
+
+**Baseline measurements:**
+- `tsc`: 0 errors.
+- ESLint: 107 problems (79 errors, 28 warnings).
+- `npm audit`: 40 vulnerabilities (2 critical, incl. next@16.2.4).
+- Build: fails without env vars and passes with them.
+- Client JS: ≈ 250 KB gzip across all chunks.
+- Tests: none.
+
+**Existing functionality at baseline:**
+- **Public pages:** Home, Profile, Archive (grid/timeline, category filter, detail modal), Uplink (contact form → Resend), and System (sync panel, FPS/memory metrics, event log, command terminal, audio/CRT/perf toggles).
+- **Shell:** first-visit boot sequence; CRT effects on tablet/desktop; mobile bottom tab bar; keys 1–N navigate; Ctrl/Cmd+K command palette.
+- **404:** "ANOMALY" mode with a red emergency terminal, the `fix` command (30 % recovery), and four games (Snake, Pong, Runner, Memory) with a Firestore leaderboard.
+- **Admin:** reached via the `admin` terminal command. JWT cookie login; edits project manual fields and six site-config docs.
+- **GitHub sync:** an admin-triggered or header-triggered pipeline that writes projects, activities, syncHistory and systemLogs.
+
+**Known at baseline:** see TECHNICAL_AUDIT.md (C-01…C-04 critical, H-01…H-10 high).
+
+**Decisions:**
+- Keep the stack (Next 16 / React 19 / Tailwind 4 / Firestore Admin) and the amber-terminal identity. Upgrades stay within major versions unless a finding requires otherwise.
+- Stage 0 security fixes ship before any visual work.
+
+---
+
+<!-- Template for new entries
+## YYYY-MM-DD · Title
+**Change:** …
+**Why:** … (finding / roadmap id)
+**Verification:** commands run + results
+**Docs updated:** …
+-->

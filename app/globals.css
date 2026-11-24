@@ -8,6 +8,31 @@
 @source "../components/**/*.{js,ts,jsx,tsx,mdx}";
 @source "../src/**/*.{js,ts,jsx,tsx,mdx}";
 
+/* Fonts. Tailwind v4 reads the `--font-*` namespace (`font-space`, `font-mono`).
+   `inline` makes the utilities reference the next/font variables directly,
+   because those are defined by a class on <html>, not on :root. */
+@theme inline {
+  --font-space: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Motion tokens (MODERNISATION_PLAN §9.3). These are plain custom properties,
+   not @theme, so they don't override Tailwind's own `ease-*` / `duration-*`
+   utilities. Components adopt them in Phases 2 and 4. */
+:root {
+  --motion-instant: 100ms;  /* button press */
+  --motion-fast: 150ms;     /* hover, focus, toggles */
+  --motion-menu: 180ms;     /* menus, palette */
+  --motion-dialog: 220ms;   /* dialog open/close */
+  --motion-page: 200ms;     /* route content fade */
+  --motion-glitch: 250ms;   /* one-shot glitch event (max 350ms) */
+  --motion-boot-max: 2500ms;
+  --motion-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
+  --motion-ease-steps: steps(4, end);
+}
+
 /* Design tokens (replaces theme.extend in tailwind.config.js) */
 @theme {
   /* Colors — PHOSPHOR GHOST amber palette */
@@ -17,9 +42,6 @@
   --color-glow: #FFD580;
   --color-surface: #131313;
 
-  /* Fonts */
-  --font-family-space: var(--font-space-grotesk), sans-serif;
-  --font-family-mono: var(--font-jetbrains-mono), monospace;
 
   /* Animations */
   --animate-flicker: flicker 0.15s infinite;
@@ -214,6 +236,7 @@
   }
 
   body {
+    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
     background-color: var(--background);
     color: var(--primary);
     overflow: hidden;

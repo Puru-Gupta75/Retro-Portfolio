@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySession } from '@/lib/admin/auth';
-import { db } from '@/utils/firestore';
+import { getDb } from '@/utils/firestore';
+import { runSync } from '@/lib/sync/run';
+import { errorHandler } from '@/lib/safety/errorHandler';
 
 /**
  * GET /api/admin/sync
@@ -13,7 +15,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const snap = await db
+    const snap = await getDb()
       .collection('syncHistory')
       .orderBy('timestamp', 'desc')
       .limit(1)
@@ -36,44 +38,33 @@ export async function GET(req: NextRequest) {
         status: doc.status ?? null,
       },
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: 'Fetch failed', message: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('[api/admin/sync] history fetch failed', error);
+    return NextResponse.json({ error: 'Fetch failed' }, { status: 500 });
   }
 }
 
 /**
  * POST /api/admin/sync
- * Admin-authenticated proxy that triggers the sync engine.
- * This keeps ADMIN_SYNC_SECRET server-side only — never exposed to the client.
+ * Admin-authenticated trigger. Runs the sync pipeline in-process, so no
+ * secret is forwarded over HTTP.
  */
 export async function POST(req: NextRequest) {
-  // 1. Verify admin session
   const session = await verifySession(req);
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const syncSecret = process.env.ADMIN_SYNC_SECRET;
-  if (!syncSecret) {
-    return NextResponse.json({ error: 'Sync not configured' }, { status: 500 });
-  }
-
-  // 2. Forward to the sync engine with the server-side secret
-  const syncUrl = new URL('/api/sync', req.url);
-
-  const syncRes = await fetch(syncUrl.toString(), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${syncSecret}`,
-      'Content-Type': 'application/json',
+  return errorHandler.wrap(
+    async () => {
+      const result = await runSync('ADMIN');
+      if (!result.ok) {
+        return NextResponse.json({ error: 'GitHub API budget exhausted' }, { status: 429 });
+      }
+      const { syncId, itemsProcessed, activitiesCreated, duration } = result;
+      return NextResponse.json({ success: true, syncId, itemsProcessed, activitiesCreated, duration });
     },
-  });
-
-  const data = await syncRes.json();
-
-  if (!syncRes.ok) {
-    return NextResponse.json(data, { status: syncRes.status });
-  }
-
-  return NextResponse.json(data);
+    'SYNC_ENGINE',
+    NextResponse.json({ error: 'Sync failed' }, { status: 500 })
+  );
 }

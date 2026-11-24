@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/utils/firestore';
+import { getDb } from '@/utils/firestore';
 import { verifySession } from '@/lib/admin/auth';
 import { FieldValue } from 'firebase-admin/firestore';
 import { writeGuard } from '@/lib/safety/writeGuard';
 import { safetyLogger } from '@/lib/safety/logger';
 
-const PROFILE_DOC = db.collection('profile').doc('main');
+const profileDoc = () => getDb().collection('profile').doc('main');
 
 export async function PATCH(req: NextRequest) {
   try {
@@ -33,7 +33,7 @@ export async function PATCH(req: NextRequest) {
 
     // 3. Upsert profile document — merge:true ensures we never overwrite
     //    fields not included in this update
-    await PROFILE_DOC.set(
+    await profileDoc().set(
       {
         ...filteredUpdates,
         lastModifiedAt: FieldValue.serverTimestamp(),
@@ -48,10 +48,11 @@ export async function PATCH(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
+    console.error('[api/admin/profile/update]', error);
     await safetyLogger.error('Admin profile update failure', error);
     return NextResponse.json(
-      { error: 'Update failed', message: error.message },
+      { error: 'Update failed' },
       { status: 500 }
     );
   }
@@ -69,13 +70,14 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const doc = await PROFILE_DOC.get();
+    const doc = await profileDoc().get();
     const data = doc.exists ? doc.data() : {};
 
     return NextResponse.json(data ?? {});
-  } catch (error: any) {
+  } catch (error) {
+    console.error('[api/admin/profile/update]', error);
     return NextResponse.json(
-      { error: 'Failed to fetch profile', message: error.message },
+      { error: 'Failed to fetch profile' },
       { status: 500 }
     );
   }

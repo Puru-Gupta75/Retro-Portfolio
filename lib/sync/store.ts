@@ -1,4 +1,4 @@
-import { db, createActivityIdempotent } from '@/utils/firestore';
+import { getDb, createActivityIdempotent } from '@/utils/firestore';
 import { ProjectData } from './transform';
 import { FieldValue } from 'firebase-admin/firestore';
 import { writeGuard } from '../safety/writeGuard';
@@ -15,7 +15,7 @@ import { limitsManager } from '../safety/limits';
  *               hard-filtered by writeGuard before the write.
  */
 export async function storeProject(project: ProjectData): Promise<void> {
-  const docRef = db.collection('projects').doc(project.id);
+  const docRef = getDb().collection('projects').doc(project.id);
   const docSnap = await docRef.get();
 
   if (!docSnap.exists) {
@@ -30,7 +30,8 @@ export async function storeProject(project: ProjectData): Promise<void> {
       tags: [],
       category: '',
       isFeatured: false,
-      isHidden: false,
+      // New repositories start hidden: the admin publishes them deliberately.
+      isHidden: true,
       showRepoLink: true,
       showWebsiteLink: false,
       techStack: { frontend: [], backend: [], database: [], other: [] },

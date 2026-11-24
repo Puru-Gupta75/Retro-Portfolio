@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/utils/firestore';
+import { getDb } from '@/utils/firestore';
 import { verifySession } from '@/lib/admin/auth';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const snapshot = await db.collection('projects').get();
+    const snapshot = await getDb().collection('projects').get();
 
     const projects = snapshot.docs.map((doc) => ({
       ...doc.data(),
@@ -24,9 +24,10 @@ export async function GET(req: NextRequest) {
     }));
 
     return NextResponse.json(projects);
-  } catch (error: any) {
+  } catch (error) {
+    console.error('[api/admin/projects]', error);
     return NextResponse.json(
-      { error: 'Failed to fetch projects', message: error.message },
+      { error: 'Failed to fetch projects' },
       { status: 500 }
     );
   }

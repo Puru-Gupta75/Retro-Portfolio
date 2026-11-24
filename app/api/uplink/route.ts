@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Created on first use so builds do not need RESEND_API_KEY.
+let resendClient: Resend | null = null;
+function getResend(): Resend {
+  if (!resendClient) resendClient = new Resend(process.env.RESEND_API_KEY);
+  return resendClient;
+}
 
 // --- Rate limiting ---
 const RATE_LIMIT = 20;
@@ -63,7 +68,7 @@ export async function POST(req: Request) {
   const packetId = Math.random().toString(36).substring(2, 9).toUpperCase();
   const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
 
-  await resend.emails.send({
+  await getResend().emails.send({
     from: 'UPLINK <onboarding@resend.dev>',
     to: process.env.CONTACT_EMAIL ?? 'purugupta557@gmail.com',
     replyTo: node,

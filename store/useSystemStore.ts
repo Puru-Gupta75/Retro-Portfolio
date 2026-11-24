@@ -20,7 +20,6 @@ type State = {
   logs: Log[];   // newest-first, capped at 50
   fps: number;
   safeMode: boolean;
-  uptime: number; // seconds since app mount
   systemMode: SystemMode;
   anomalyRoute: string | null; // stores the 404 route that triggered anomaly
   currentGame: GameType;
@@ -39,7 +38,6 @@ let state: State = {
   logs: [], 
   fps: 0, 
   safeMode: false, 
-  uptime: 0,
   systemMode: 'NORMAL',
   anomalyRoute: null,
   currentGame: null,
@@ -51,6 +49,10 @@ let state: State = {
   adminLoading: false
 };
 const listeners = new Set<Listener>();
+
+// Session start, used to derive uptime on demand. Uptime is deliberately not
+// stored state: ticking it every second used to notify every subscriber.
+const startedAt = Date.now();
 
 function notify() {
   listeners.forEach((fn) => fn());
@@ -92,9 +94,9 @@ export const systemStore = {
     notify();
   },
 
-  tickUptime() {
-    state = { ...state, uptime: state.uptime + 1 };
-    notify();
+  /** Whole seconds since the app started (derived; does not notify). */
+  getUptime(): number {
+    return Math.floor((Date.now() - startedAt) / 1000);
   },
 
   setSystemMode(mode: SystemMode, route?: string) {

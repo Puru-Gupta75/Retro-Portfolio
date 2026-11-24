@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { db } from '@/utils/firestore';
+import { getDb } from '@/utils/firestore';
+import { toPublicSiteConfig } from '@/lib/server/publicDto';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET() {
   try {
-    const siteConfig = db.collection('siteConfig');
+    const siteConfig = getDb().collection('siteConfig');
 
     const [
       identitySnap,
@@ -34,21 +35,22 @@ export async function GET() {
       siteConfig.doc('labModules').get(),
     ]);
 
-    return NextResponse.json({
-      identity: identitySnap.data() ?? null,
-      navigation: navigationSnap.data() ?? null,
-      systemStats: systemStatsSnap.data() ?? null,
-      skills: skillsSnap.data() ?? null,
-      experience: experienceSnap.data() ?? null,
-      education: educationSnap.data() ?? null,
-      achievements: achievementsSnap.data() ?? null,
-      uplink: uplinkSnap.data() ?? null,
-      labModules: labModulesSnap.data() ?? null,
-    });
-  } catch (error: any) {
+    // Admin metadata (modifiedBy, lastModifiedAt) is stripped before responding.
     return NextResponse.json(
-      { error: 'Failed to fetch site config', message: error.message },
-      { status: 500 }
+      toPublicSiteConfig({
+        identity: identitySnap.data(),
+        navigation: navigationSnap.data(),
+        systemStats: systemStatsSnap.data(),
+        skills: skillsSnap.data(),
+        experience: experienceSnap.data(),
+        education: educationSnap.data(),
+        achievements: achievementsSnap.data(),
+        uplink: uplinkSnap.data(),
+        labModules: labModulesSnap.data(),
+      })
     );
+  } catch (error) {
+    console.error('[api/site-config] fetch failed', error);
+    return NextResponse.json({ error: 'Failed to fetch site config' }, { status: 500 });
   }
 }

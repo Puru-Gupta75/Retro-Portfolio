@@ -8,6 +8,7 @@ import { logEvent } from '@/lib/systemLogger';
 import { useSystem } from '@/context/SystemContext';
 import { systemStore } from '@/store/useSystemStore';
 import { useSiteConfig } from '@/lib/useSiteConfig';
+import { FALLBACK_NAV } from '@/lib/fallbackContent';
 
 export const Navigation: React.FC = () => {
   const pathname = usePathname();
@@ -29,7 +30,10 @@ export const Navigation: React.FC = () => {
   }, []);
 
   // Compute dynamic navigation nodes
-  const baseItems = config?.navigation?.items ?? [];
+  // Fall back to the built-in routes when site config is missing or empty,
+  // so the site stays navigable if Firestore is unavailable.
+  const configItems = config?.navigation?.items;
+  const baseItems = configItems && configItems.length > 0 ? configItems : FALLBACK_NAV;
   const visibleItems = [...baseItems];
   if (isAdminActive) {
     visibleItems.push({ id: '06', label: 'ADMIN', path: '/admin' });
