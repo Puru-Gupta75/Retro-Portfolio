@@ -69,7 +69,7 @@ export const DisplaySettings: React.FC<{ compact?: boolean }> = ({ compact = fal
             <input
               id={id}
               type="checkbox"
-              className="settings-checkbox mt-0.5 h-5 w-5 shrink-0"
+              className="settings-checkbox h-6 w-6 shrink-0"
               checked={row.checked}
               disabled={row.disabled}
               aria-describedby={`${id}-hint`}

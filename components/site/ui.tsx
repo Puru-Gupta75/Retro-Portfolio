@@ -89,7 +89,8 @@ export function ButtonLink({
 }
 
 export function TextLink({ href, children, external = false }: { href: string; children: React.ReactNode; external?: boolean }) {
-  const className = 'font-mono text-sm uppercase tracking-widest text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary';
+  // inline-flex + min-h-6: standalone links meet the 24 px target size (WCAG 2.5.8).
+  const className = 'inline-flex min-h-6 items-center py-1 font-mono text-sm uppercase tracking-widest text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary';
   if (external) {
     return (
       <a href={href} className={className} target="_blank" rel="noopener noreferrer">

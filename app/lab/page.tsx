@@ -7,6 +7,7 @@ import { SystemLogs } from '@/components/SystemLogs';
 import { CommandTerminal } from '@/components/CommandTerminal';
 import { DisplaySettings } from '@/components/DisplaySettings';
 import { SystemActions } from '@/components/SystemActions';
+import { BuiltWithLink } from '@/components/BuiltWithLink';
 
 export default function LabPage() {
   useEffect(() => {
@@ -21,6 +22,7 @@ export default function LabPage() {
           The experimental side of AMBER_OS: a command terminal, mini-games, live readings from your browser, and display
           settings.
         </p>
+        <BuiltWithLink />
       </header>
 
       <section aria-labelledby="lab-display" className="space-y-4">

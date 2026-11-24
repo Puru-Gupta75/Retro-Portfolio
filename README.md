@@ -209,7 +209,6 @@ flowchart LR
 │  └─ AnomalyTerminal.tsx       # 404 emergency terminal runtime
 ├─ context/
 │  ├─ SystemContext.tsx         # Device/performance/audio/CRT state
-│  └─ SyncContext.tsx           # Sync status, logs, trigger flow
 ├─ lib/
 │  ├─ admin/                    # Session plus password helpers
 │  ├─ command/                  # Command types, registry, engine
@@ -429,9 +428,7 @@ App default: `http://localhost:3000`
 - `help`
 - `status`
 - `home`
-- `admin`
-- `logout`
-- `sync` (admin only)
+- `go <page>` (home, work, about, contact, lab)
 - `play snake|pong|runner|memory`
 - `leaderboard snake|pong|runner|memory`
 - `clear`
@@ -439,10 +436,10 @@ App default: `http://localhost:3000`
 
 ### Admin workflow
 
-1. Enter command `admin` from terminal.
-2. Authenticate on `/admin`.
-3. Edit project manual fields and site config docs.
-4. Trigger sync from system panel or terminal command `sync`.
+1. Open `/admin` directly (the terminal has no admin or sync commands).
+2. Sign in (password, plus a TOTP code if two-factor is on).
+3. Edit project manual fields, case studies and site content.
+4. Trigger a sync with "Sync now" on the admin Overview tab.
 
 ### Utility scripts
 

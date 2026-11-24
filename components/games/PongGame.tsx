@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { GameAudio } from '@/lib/gameAudio';
-import { createFixedStepClock } from '@/lib/games/fixedStep';
+import { useFixedStepLoop } from '@/hooks/useFixedStepLoop';
+import { shouldIgnoreGameKey } from '@/lib/games/input';
 
 interface PongGameProps {
   onGameOver: (score: number) => void;
@@ -24,14 +25,10 @@ export default function PongGame({ onGameOver, onExit, contained = false, theme 
   
   const paddleYRef = useRef(HEIGHT / 2 - PADDLE_HEIGHT / 2);
   const ballRef = useRef({ x: WIDTH / 2, y: HEIGHT / 2, dx: 3, dy: 3 });
-  const gameLoopRef = useRef<number | undefined>(undefined);
   const keysRef = useRef({ up: false, down: false });
 
   const endGame = useCallback(() => {
     setGameState('over');
-    if (gameLoopRef.current) {
-      cancelAnimationFrame(gameLoopRef.current);
-    }
     onGameOver(score);
   }, [score, onGameOver]);
 
@@ -127,28 +124,12 @@ export default function PongGame({ onGameOver, onExit, contained = false, theme 
     return true;
   }, [score, endGame, contained, theme]);
 
-  // Fixed 60 Hz updates regardless of display refresh rate (lib/games/fixedStep.ts);
-  // nothing advances while the tab is hidden.
-  const clockRef = useRef(createFixedStepClock());
-  const startLoop = useCallback(() => {
-    clockRef.current.reset();
-    const frame = (now: number) => {
-      if (document.hidden) {
-        clockRef.current.reset();
-        gameLoopRef.current = requestAnimationFrame(frame);
-        return;
-      }
-      const steps = clockRef.current.steps(now);
-      for (let i = 0; i < steps; i++) {
-        if (gameLoop() !== true) return; // game over or unmounted
-      }
-      gameLoopRef.current = requestAnimationFrame(frame);
-    };
-    gameLoopRef.current = requestAnimationFrame(frame);
-  }, [gameLoop]);
+  // Fixed 60 Hz loop that starts once per mount (hooks/useFixedStepLoop.ts).
+  useFixedStepLoop(gameLoop);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (shouldIgnoreGameKey(e)) return; // typing in the palette or another field
       const key = e.key.toLowerCase();
       if (contained && ['arrowup', 'arrowdown', 'w', 's'].includes(key)) {
         e.preventDefault();
@@ -160,7 +141,8 @@ export default function PongGame({ onGameOver, onExit, contained = false, theme 
 
     const handleKeyUp = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
-      if (contained && ['arrowup', 'arrowdown', 'w', 's'].includes(key)) {
+      // Releases always count (so a key held while the palette opened can't stick).
+      if (contained && !shouldIgnoreGameKey(e) && ['arrowup', 'arrowdown', 'w', 's'].includes(key)) {
         e.preventDefault();
       }
       if (key === 'arrowup' || key === 'w') keysRef.current.up = false;
@@ -169,16 +151,12 @@ export default function PongGame({ onGameOver, onExit, contained = false, theme 
 
     window.addEventListener('keydown', handleKeyDown, { passive: false });
     window.addEventListener('keyup', handleKeyUp, { passive: false });
-    startLoop();
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
-      if (gameLoopRef.current) {
-        cancelAnimationFrame(gameLoopRef.current);
-      }
     };
-  }, [startLoop, onExit, contained]);
+  }, [onExit, contained]);
 
   if (contained) {
     const isRed = theme === 'red';

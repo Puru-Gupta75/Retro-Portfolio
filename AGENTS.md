@@ -25,7 +25,7 @@ Env (`.env.local`, never committed): `FIREBASE_SERVICE_ACCOUNT`, `GITHUB_TOKEN`,
 
 | File | Role |
 |---|---|
-| `app/layout.tsx` | Root providers: ErrorBoundary → SystemProvider → SyncProvider → AppShell |
+| `app/layout.tsx` | Root providers: ErrorBoundary → SystemProvider → AppShell (no client sync context since Phase 6) |
 | `components/AppShell.tsx` | Boot screen, NORMAL vs ANOMALY rendering, mobile vs CRT wrapper, uptime ticker |
 | `store/useSystemStore.ts` | Global pub/sub store (systemMode, admin flags, logs) |
 | `lib/useSiteConfig.ts` | Client fetch + cache of all site content (`/api/site-config`) |

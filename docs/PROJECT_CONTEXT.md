@@ -32,19 +32,18 @@ Content is not stored in the codebase. Almost every visible string comes from Fi
 
 ```
 app/
-  layout.tsx            Root: fonts, ErrorBoundary → SystemProvider → SyncProvider → AppShell, <Analytics/>
+  layout.tsx            Root: fonts, ErrorBoundary → SystemProvider → AppShell, <Analytics/>
   page.tsx              Home: HeroCore, photo, QuickLinks, ActivityFeed, QuickNav, SystemSummary
   profile/page.tsx      IdentityPanel, SkillTree, ExperienceLog, EducationBlock, Achievements (server component shell)
   archive/page.tsx      Project grid/timeline + FilterBar + ProjectDetail modal (defines FirestoreProject type)
   uplink/page.tsx       Contact: TerminalForm + StatusConsole + QuickCommands
-  system/page.tsx       Diagnostics: SystemPanel (sync), SystemMetrics, ModuleStatus, SystemLogs, CommandTerminal, controls
+  lab/page.tsx          Lab: DisplaySettings, SystemLogs + CommandTerminal (md+), SystemMetrics, SystemActions
   admin/page.tsx        Login + PROJECTS / SITE editors (client-gated by store flag)
   not-found.tsx         Sets systemMode = ANOMALY; renders null
   error.tsx             Route error boundary → SystemFallback
   api/                  Route handlers (see §6)
 components/             ~60 components (flat), plus admin/, games/, system/
 context/SystemContext   device, performance mode, audio, CRT toggle, isBooting (localStorage 'amber_os_v1_settings')
-context/SyncContext     sync status/logs, triggerSync() → POST /api/admin/sync (60 s client cooldown)
 store/useSystemStore    Hand-rolled pub/sub singleton: logs, fps, safeMode, uptime, systemMode, admin flags
 lib/command/            Terminal command registry + engine + types
 lib/sync/               GitHub fetch → transform → score → store
@@ -70,7 +69,7 @@ dev.js                  Local helper script (duplicates `npm run dev`)
 flowchart TB
   subgraph Browser
     L[layout.tsx] --> EB[ErrorBoundary ROOT]
-    EB --> SP[SystemProvider] --> SyP[SyncProvider] --> AS[AppShell]
+    EB --> SP[SystemProvider] --> AS[AppShell]
     AS -->|first visit| BOOT[BootScreen]
     AS -->|NORMAL| SHELL[HUD + Navigation + CommandPalette + page]
     AS -->|ANOMALY| ANOM[HUD red + AnomalyTerminal + games]
@@ -98,7 +97,6 @@ flowchart TB
 |---|---|---|
 | `systemStore` (module singleton) | logs (50), fps, safeMode, uptime, systemMode, anomalyRoute, currentGame, playerName, admin flags | Memory only. **Admin flags are lost on reload** even though the JWT cookie lives 2 h |
 | `SystemContext` | performanceMode (auto/high/low → `data-performance` attr), audioEnabled, crtEnabled, isBooting, device | localStorage `amber_os_v1_settings` |
-| `SyncContext` | sync status, logs, lastHandshake, isAdmin mirror | Memory |
 | `useSiteConfig` cache | merged `siteConfig/*` docs | Module memory, `invalidateSiteConfig()` after admin saves |
 
 Uptime is derived (`systemStore.getUptime()`); there is no global per-second store notification (removed in Phase 1).
@@ -115,7 +113,7 @@ Uptime is derived (`systemStore.getUptime()`); there is no global per-second sto
 | `/work/[slug]` | Shareable case study: summary panel, links, features, architecture, technology, optional published case study, prev/next | app/work/[slug]/page.tsx, opengraph-image | lib/server/content.ts |
 | `/about` (was `/profile`, 308) | Role, résumé, experience, skills, education, activities | components/site/ui.tsx | lib/server/content.ts |
 | `/contact` (was `/uplink`, 308) | Visible email + copy, links, accessible form | ContactForm, CopyButton | POST /api/contact |
-| `/lab` (was `/system`, 308) | Display settings, command terminal (md+), browser diagnostics, sync panel, reset | DisplaySettings, SystemLogs, CommandTerminal, SystemMetrics, SystemPanel, SystemActions | systemStore, SyncContext |
+| `/lab` (was `/system`, 308) | Display settings, command terminal (md+), browser diagnostics, reset (with confirmation) | DisplaySettings, SystemLogs, CommandTerminal, SystemMetrics, SystemActions | systemStore |
 | `/admin` | Server-checked admin (no terminal gate): sign-in (optional TOTP), dashboard tabs Overview / Projects & case studies / Site content / Security; strict nonce CSP; noindex | AdminLogin, AdminDashboard, ProjectEditor, SiteConfigEditor | /api/admin/* (login, logout, sessions, mfa, overview, projects, project/update, site-config, sync) |
 | any unknown path | ANOMALY mode: visible exits (home, work, terminal) plus a red terminal with `help/status/fix/home/play/leaderboard/clear` | AnomalyTerminal, games/* | /api/leaderboard |
 
@@ -124,7 +122,7 @@ Uptime is derived (`systemStore.getUptime()`); there is no global per-second sto
 ### Global interactions
 - Single-key shortcuts were removed in Phase 2 (WCAG 2.1.4).
 - **Ctrl/Cmd+K:** command palette (`go <page>`, `status`, `about`, `help`, `clear`, `exit`; `play` shows a "locked" alert). It has its own mini-parser and is separate from the command engine.
-- **Terminal commands** (`lib/command/registry.ts`): `help`, `status`, `fix`, `home`, `sync` (admin), `admin`, `logout`, `exit`, `clear|cls`, `play <snake|pong|runner|memory>`, `leaderboard|scores|lb <game>`.
+- **Terminal commands** (`lib/command/registry.ts`): `help`, `status`, `fix`, `home`, `go <page>`, `clear|cls`, `play <snake|pong|runner|memory>`, `leaderboard|scores|lb <game>`.
 - **Games:** Snake, Pong and Runner (canvas, keyboard only) and Memory (DOM, click/touch). The player enters a handle, then the score is POSTed to `/api/leaderboard`.
 - **Audio:** WebAudio synth clicks, hovers and startup sweep (off by default). Games use a separate `GameAudio` class that creates a new `AudioContext` per sound and ignores the global audio toggle.
 
@@ -170,7 +168,7 @@ Uptime is derived (`systemStore.getUptime()`); there is no global per-second sto
 3. **Contact:** /contact → visible email (mailto, copy) or the form → POST /api/contact → explicit sent/failed status (failures are never shown as success; Phase 3).
 4. **404 game:** /anything → not-found sets ANOMALY → red terminal → `play snake` → handle prompt → game → score POST → `leaderboard snake`.
 5. **Admin:** type `admin` in the /system terminal (or 404 terminal) → store flag → /admin → login → JWT cookie → edit → `invalidateSiteConfig()`. Reloading the page drops the client flag and redirects home.
-6. **Sync:** admin → SystemPanel or `sync` command → `POST /api/admin/sync` (session-checked) → `runSync('ADMIN')` in `lib/sync/run.ts`, in-process with no secret forwarded → lists up to 100 of the token owner's **own public** repos (`visibility:'public', affiliation:'owner'`), fetches the latest commit and 10 events for the first 15, upserts projects (**new ones start hidden**), writes history and logs. Scheduled runs use `GET/POST /api/sync` with `Bearer CRON_SECRET`.
+6. **Sync:** admin → "Sync now" on the admin Overview tab → `POST /api/admin/sync` (session-checked) → `runSync('ADMIN')` in `lib/sync/run.ts`, in-process with no secret forwarded → lists up to 100 of the token owner's **own public** repos (`visibility:'public', affiliation:'owner'`), fetches the latest commit and 10 events for the first 15, upserts projects (**new ones start hidden**), writes history and logs. Scheduled runs use `GET/POST /api/sync` with `Bearer CRON_SECRET`.
 
 ## 9. Build, run, deploy
 

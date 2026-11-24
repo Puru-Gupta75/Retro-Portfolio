@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { GameAudio } from '@/lib/gameAudio';
-import { createFixedStepClock } from '@/lib/games/fixedStep';
+import { useFixedStepLoop } from '@/hooks/useFixedStepLoop';
+import { shouldIgnoreGameKey } from '@/lib/games/input';
 
 interface RunnerGameProps {
   onGameOver: (score: number) => void;
@@ -26,15 +27,11 @@ export default function RunnerGame({ onGameOver, onExit, contained = false, them
   
   const playerRef = useRef({ y: HEIGHT - PLAYER_SIZE - 10, velocityY: 0, isJumping: false });
   const obstaclesRef = useRef<{ x: number; passed: boolean }[]>([]);
-  const gameLoopRef = useRef<number | undefined>(undefined);
   const frameCountRef = useRef(0);
   const speedRef = useRef(3);
 
   const endGame = useCallback(() => {
     setGameState('over');
-    if (gameLoopRef.current) {
-      cancelAnimationFrame(gameLoopRef.current);
-    }
     onGameOver(score);
   }, [score, onGameOver]);
 
@@ -132,28 +129,12 @@ export default function RunnerGame({ onGameOver, onExit, contained = false, them
     return true;
   }, [score, endGame, contained, theme]);
 
-  // Fixed 60 Hz updates regardless of display refresh rate (lib/games/fixedStep.ts);
-  // nothing advances while the tab is hidden.
-  const clockRef = useRef(createFixedStepClock());
-  const startLoop = useCallback(() => {
-    clockRef.current.reset();
-    const frame = (now: number) => {
-      if (document.hidden) {
-        clockRef.current.reset();
-        gameLoopRef.current = requestAnimationFrame(frame);
-        return;
-      }
-      const steps = clockRef.current.steps(now);
-      for (let i = 0; i < steps; i++) {
-        if (gameLoop() !== true) return; // game over or unmounted
-      }
-      gameLoopRef.current = requestAnimationFrame(frame);
-    };
-    gameLoopRef.current = requestAnimationFrame(frame);
-  }, [gameLoop]);
+  // Fixed 60 Hz loop that starts once per mount (hooks/useFixedStepLoop.ts).
+  useFixedStepLoop(gameLoop);
 
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
+      if (shouldIgnoreGameKey(e)) return; // typing in the palette or another field
       const key = e.key.toLowerCase();
       const player = playerRef.current;
 
@@ -171,15 +152,11 @@ export default function RunnerGame({ onGameOver, onExit, contained = false, them
     };
 
     window.addEventListener('keydown', handleKeyPress, { passive: false });
-    startLoop();
 
     return () => {
       window.removeEventListener('keydown', handleKeyPress);
-      if (gameLoopRef.current) {
-        cancelAnimationFrame(gameLoopRef.current);
-      }
     };
-  }, [startLoop, onExit, contained]);
+  }, [onExit, contained]);
 
   if (contained) {
     const isRed = theme === 'red';

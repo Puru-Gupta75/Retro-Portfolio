@@ -40,3 +40,21 @@ test('page aliases resolve known pages only', () => {
   assert.equal(resolvePageAlias('constructor'), undefined);
   assert.equal(resolvePageAlias('__proto__'), undefined);
 });
+
+import { needsKeyboardOnThisDevice, isTouchOnly } from '../lib/games/input.ts';
+
+function fakeWindow(queries: Record<string, boolean>): Window {
+  return { matchMedia: (q: string) => ({ matches: queries[q] ?? false }) } as unknown as Window;
+}
+
+test('keyboard games are refused only on touch-only devices', () => {
+  const phone = fakeWindow({ '(pointer: coarse)': true, '(any-pointer: fine)': false });
+  const tabletWithMouse = fakeWindow({ '(pointer: coarse)': true, '(any-pointer: fine)': true });
+  const laptop = fakeWindow({ '(pointer: coarse)': false, '(any-pointer: fine)': true });
+  assert.equal(isTouchOnly(phone), true);
+  assert.equal(isTouchOnly(tabletWithMouse), false);
+  assert.equal(needsKeyboardOnThisDevice('snake', phone), true);
+  assert.equal(needsKeyboardOnThisDevice('memory', phone), false);
+  assert.equal(needsKeyboardOnThisDevice('pong', laptop), false);
+  assert.equal(isTouchOnly({} as Window), false);
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useSystem } from '@/context/SystemContext';
 
 export const SystemActions: React.FC = () => {
@@ -12,6 +12,19 @@ export const SystemActions: React.FC = () => {
 
   // Wiping is two-step: the first press asks, the second (Confirm) wipes.
   const [confirmingWipe, setConfirmingWipe] = useState(false);
+  const wipeButtonRef = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
+  const cancelWipe = () => {
+    returnFocus.current = true;
+    setConfirmingWipe(false);
+  };
+  // After Cancel, focus goes back to the wipe button (the Cancel button is gone).
+  React.useEffect(() => {
+    if (!confirmingWipe && returnFocus.current) {
+      returnFocus.current = false;
+      wipeButtonRef.current?.focus();
+    }
+  }, [confirmingWipe]);
 
   const handleClearState = () => {
     try {
@@ -44,6 +57,7 @@ export const SystemActions: React.FC = () => {
         </button>
         {!confirmingWipe && (
           <button
+            ref={wipeButtonRef}
             type="button"
             onClick={() => setConfirmingWipe(true)}
             className="py-3 px-4 font-mono text-xs border border-red-400/60 text-red-300 hover:border-red-500 hover:bg-red-500/5 transition-colors uppercase"
@@ -53,7 +67,13 @@ export const SystemActions: React.FC = () => {
         )}
       </div>
       {confirmingWipe && (
-        <div role="alertdialog" aria-labelledby="wipe-confirm-text" className="border border-red-400/60 p-3 font-mono text-xs space-y-3">
+        <div
+          role="alertdialog"
+          aria-labelledby="wipe-confirm-text"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') cancelWipe();
+          }}
+          className="border border-red-400/60 p-3 font-mono text-xs space-y-3">
           <p id="wipe-confirm-text" className="text-red-300">
             Clear this site&apos;s saved settings, handle and progress from this browser? This can&apos;t be undone.
           </p>
@@ -61,7 +81,7 @@ export const SystemActions: React.FC = () => {
             <button
               type="button"
               autoFocus
-              onClick={() => setConfirmingWipe(false)}
+              onClick={cancelWipe}
               className="py-2 px-4 border border-primary/40 hover:border-primary uppercase"
             >
               Cancel

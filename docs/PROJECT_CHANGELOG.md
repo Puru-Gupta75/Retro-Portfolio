@@ -18,13 +18,34 @@ Newest first. Record every significant change, decision, and the docs it affects
 | Lab | "Wipe all data" now asks first (an inline alert dialog with focus on Cancel). Storage errors are caught |
 | Lint ratchet | Ceiling lowered to 43 errors / 17 warnings |
 
+### Phase 6 review fixes
+
+A code review (no Critical findings) asked for fixes before merge:
+
+- **Games no longer swallow palette keys.** `lib/games/input.ts` `shouldIgnoreGameKey`: games ignore keys aimed at inputs, dialogs or modifier shortcuts. You can now type "go work" over a running Snake, and Escape closes the palette without also quitting the game.
+- **One shared game loop.** `hooks/useFixedStepLoop.ts` is used by Pong, Runner and Snake (Snake moves every 9 fixed steps = 150 ms). The step function lives in a ref, so the loop starts once per mount: scoring a point no longer restarts it or resets its clock, and eating food no longer hurries Snake's next move. It pauses while the tab is hidden or a modal is open, and the clock resets on `visibilitychange`, so returning to the tab doesn't jump ahead.
+- **The 404 terminal** gets the same touch-only guard (`needsKeyboardOnThisDevice`) and the same save feedback as the lab terminal.
+- **Save feedback.** `saveScore` returns `saved` / `not-top` / `failed`, so a score the server skipped no longer prints "ENTRY COMMITTED".
+- **Palette.**
+  - Project slugs use the site's own `mapProject` with the server's de-duplication, so links always match `/work/<slug>`.
+  - The active option scrolls into view.
+- **Leaderboard.**
+  - Older scores above the new ceilings are hidden from GET and deleted on the next write.
+  - The e2e clears its board, seeds a legacy junk entry, uses per-run client IPs, and passes on repeated runs.
+- **Wipe confirmation:** Cancel and Escape both return focus to the wipe button.
+- **"How AMBER_OS was built"** (plan §14 Phase 6): the Lab links to this site's own case study (`components/BuiltWithLink.tsx`), but only when a project with slug `retro-portfolio` or `amber-os` is published. Writing that case study is owner content, so the link stays hidden until then.
+- **Decision recorded, a deviation from plan §14 Phase 6:** the palette does **not** run text through the terminal's command engine. It is a navigator (pages, case studies, display toggles), and the engine is a free-text command interpreter with game and terminal-only actions. Both share `resolvePageAlias`, so `go <page>` behaves the same in each. Routing palette input through the engine would bring terminal-only actions into a dialog that can't show their output.
+- **Docs:** AGENTS.md, README.md, PROJECT_CONTEXT.md and DESIGN_SYSTEM.md no longer describe SyncProvider, SystemPanel, SystemAlert, or the `admin`/`sync` commands.
+- **Target size (found during Phase 7 validation):** `TextLink`, the display-setting checkboxes and both terminal inputs are at least 24 px (WCAG 2.5.8).
+- **Lint ratchet:** 42 errors / 17 warnings.
+
 ### Verification (run locally)
 
-- `npm test`: **59/59 pass**. New: fixed-step clock (60/120 Hz parity, pause cap, clock skew, reset) and page aliases.
+- `npm test`: **60/60 pass** (after review fixes). New: fixed-step clock (60/120 Hz parity, pause cap, clock skew, reset), page aliases, and the touch-only guard.
 - `npx tsc --noEmit`: clean. Lint ratchet: 43 errors / 17 warnings, at the new ceiling.
 - `npm run build` with `CONTENT_FIXTURE_DIR=e2e/fixtures`: ok.
-- Public e2e (Edge, desktop and mobile): **106/106 pass**. New: palette open/filter/Enter, Escape focus restore, the `go work` command, and the wipe confirmation.
-- Admin e2e against the Firestore emulator: **16/16 pass**. New `leaderboard.spec.ts`: validation, top-10 trimming, the low-score skip, and 429 with `Retry-After`.
+- Public e2e (Edge, desktop and mobile): **107/107 pass** after the review fixes, including "a running game does not swallow keys typed into the palette". New: palette open/filter/Enter, Escape focus restore, the `go work` command, and the wipe confirmation.
+- Admin e2e against the Firestore emulator: **17/17 pass**, and the leaderboard spec passes when run again straight after. New `leaderboard.spec.ts`: validation, top-10 trimming, the low-score skip, and 429 with `Retry-After`.
 
 ## 2026-11-24 · Phase 5: secure admin (local commit, not deployed)
 

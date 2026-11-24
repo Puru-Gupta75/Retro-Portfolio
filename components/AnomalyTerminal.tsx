@@ -10,7 +10,8 @@ import SnakeGame from './games/SnakeGame';
 import PongGame from './games/PongGame';
 import RunnerGame from './games/RunnerGame';
 import MemoryGame from './games/MemoryGame';
-import { saveScore, getLeaderboard, formatLeaderboard } from '@/lib/leaderboard';
+import { saveScore, saveResultLine, getLeaderboard, formatLeaderboard } from '@/lib/leaderboard';
+import { needsKeyboardOnThisDevice, KEYBOARD_GAME_REFUSAL } from '@/lib/games/input';
 import { commandEngine } from '@/lib/command/engine';
 
 type GameType = 'snake' | 'pong' | 'runner' | 'memory' | null;
@@ -94,10 +95,10 @@ export default function AnomalyTerminal() {
   const handleGameOver = useCallback((score: number, game: GameType) => {
     setCurrentGame(null);
     const playerName = systemStore.getState().playerName || 'ANON';
-    if (score > 0 && game) {
-      saveScore(game, playerName, score);
-    }
     setOutput(prev => [...prev, `> GAME OVER → SCORE: ${score}`, '> Returning to terminal...']);
+    if (score > 0 && game) {
+      void saveScore(game, playerName, score).then((result) => setOutput(prev => [...prev, saveResultLine(result, playerName)]));
+    }
     logEvent(`GAME_OVER → SCORE: ${score}`, 'INFO');
   }, []);
 
@@ -153,6 +154,10 @@ export default function AnomalyTerminal() {
     } else if (result.action === 'clear') {
       setOutput([]);
     } else if (result.action === 'game' && result.data) {
+      if (needsKeyboardOnThisDevice(result.data)) {
+        setOutput(prev => [...prev, KEYBOARD_GAME_REFUSAL]);
+        return;
+      }
       setOutput(prev => [...prev, `> TARGET GAME: ${result.data.toUpperCase()}`, '> ENTER HANDLE FOR LEADERBOARD (max 20 chars):']);
       setAwaitingNicknameForGame(result.data as GameType);
     } else if (result.action === 'leaderboard' && result.data) {
@@ -298,7 +303,7 @@ export default function AnomalyTerminal() {
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={isRecovering}
-          className="flex-1 bg-transparent text-red-500 outline-none disabled:opacity-50 placeholder:text-red-300/70"
+          className="min-h-6 flex-1 bg-transparent text-red-500 outline-none disabled:opacity-50 placeholder:text-red-300/70"
           placeholder={awaitingNicknameForGame ? "enter handle..." : "enter command..."}
         />
         <span className="text-red-500 animate-pulse drop-shadow-[0_0_8px_rgba(239,68,68,0.8)]">█</span>

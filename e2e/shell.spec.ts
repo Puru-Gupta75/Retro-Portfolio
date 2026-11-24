@@ -163,6 +163,27 @@ test.describe('shell, navigation and routes', () => {
     await expect(page).toHaveURL(/\/work$/);
   });
 
+  test('a running game does not swallow keys typed into the palette', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the lab terminal is desktop-only');
+    await page.goto('/lab');
+    const cmd = page.getByLabel('Terminal command');
+    await cmd.fill('play snake');
+    await cmd.press('Enter');
+    const handle = page.getByLabel('Player handle');
+    await handle.fill('TESTER');
+    await handle.press('Enter');
+    await expect(page.getByRole('heading', { name: 'SNAKE' })).toBeVisible();
+
+    await page.keyboard.press('Control+k');
+    const box = page.getByRole('dialog', { name: 'Command palette' }).getByRole('combobox');
+    await expect(box).toBeFocused();
+    await page.keyboard.type('go work');
+    await expect(box).toHaveValue('go work');
+    // Escape closes the palette only; the game is still running.
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('heading', { name: 'SNAKE' })).toBeVisible();
+  });
+
   test('wipe all data asks for confirmation first', async ({ page }) => {
     await page.goto('/lab');
     await page.getByRole('button', { name: '[ WIPE_ALL_DATA ]' }).click();
@@ -171,7 +192,7 @@ test.describe('shell, navigation and routes', () => {
     await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await confirm.getByRole('button', { name: 'Cancel' }).click();
     await expect(confirm).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '[ WIPE_ALL_DATA ]' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '[ WIPE_ALL_DATA ]' })).toBeFocused();
   });
 });
 

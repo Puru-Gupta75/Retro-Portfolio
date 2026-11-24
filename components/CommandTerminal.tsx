@@ -9,7 +9,8 @@ import SnakeGame from './games/SnakeGame';
 import PongGame from './games/PongGame';
 import RunnerGame from './games/RunnerGame';
 import MemoryGame from './games/MemoryGame';
-import { saveScore, getLeaderboard, formatLeaderboard } from '@/lib/leaderboard';
+import { saveScore, saveResultLine, getLeaderboard, formatLeaderboard } from '@/lib/leaderboard';
+import { needsKeyboardOnThisDevice, KEYBOARD_GAME_REFUSAL } from '@/lib/games/input';
 
 import { commandEngine } from '@/lib/command/engine';
 
@@ -76,7 +77,7 @@ export const CommandTerminal: React.FC = () => {
       const updatedBoard = await getLeaderboard(game);
       push(
         `> SESSION_END — ${game.toUpperCase()} — SCORE: ${score}`,
-        saved ? `> ENTRY COMMITTED FOR HANDLE: ${currentHandle}` : `> SCORE NOT SAVED (LEADERBOARD UNAVAILABLE OR LIMIT REACHED)`,
+        saveResultLine(saved, currentHandle),
         ``,
         ...formatLeaderboard(game, updatedBoard).split('\n'),
         ``,
@@ -110,13 +111,13 @@ export const CommandTerminal: React.FC = () => {
 
     if (mode.kind === 'await_score_handle') {
       const handle = trimmed.toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 20) || 'ANON';
-      await saveScore(mode.game, handle, mode.score);
+      const result = await saveScore(mode.game, handle, mode.score);
       setCurrentHandle(handle);
       setMode({ kind: 'command' });
       const board = await getLeaderboard(mode.game);
       push(
         `> ${trimmed}`,
-        `> HANDLE COMMITTED: ${handle}`,
+        saveResultLine(result, handle),
         ``,
         ...formatLeaderboard(mode.game, board).split('\n'),
         ``,
@@ -150,9 +151,8 @@ export const CommandTerminal: React.FC = () => {
       setLines([{ id: uid(), text: 'TERMINAL CLEARED.' }]);
     } else if (result.action === 'game' && result.data) {
       // Snake, Pong and Runner are keyboard games; on touch-only devices offer Memory.
-      const keyboardGame = ['snake', 'pong', 'runner'].includes(result.data);
-      if (keyboardGame && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches) {
-        push('> THIS GAME NEEDS A KEYBOARD. TRY "PLAY MEMORY" ON TOUCH SCREENS.');
+      if (needsKeyboardOnThisDevice(result.data)) {
+        push(KEYBOARD_GAME_REFUSAL);
         return;
       }
       push(
@@ -280,7 +280,7 @@ export const CommandTerminal: React.FC = () => {
               : e.target.value
           )}
           onKeyDown={onKeyDown}
-          className="flex-1 bg-transparent font-mono text-xs text-primary outline-none placeholder:text-primary/70 uppercase"
+          className="min-h-6 flex-1 bg-transparent font-mono text-xs text-primary outline-none placeholder:text-primary/70 uppercase"
           placeholder={inputPlaceholder}
           autoComplete="off"
           autoCorrect="off"

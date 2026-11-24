@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { useRouter } from 'next/navigation';
 import { PRIMARY_NAV, resolvePageAlias } from '@/lib/navigation';
 import { useSystem } from '@/context/SystemContext';
+import { mapProject } from '@/lib/content/model';
 
 interface PaletteItem {
   id: string;
@@ -11,11 +12,6 @@ interface PaletteItem {
   hint: string;
   group: 'Pages' | 'Projects' | 'Display';
   run: () => void;
-}
-
-interface ProjectSummary {
-  name?: string;
-  displayName?: string;
 }
 
 /**
@@ -68,13 +64,17 @@ export const CommandPalette: React.FC = () => {
       if (projects.length === 0) {
         fetch('/api/projects')
           .then((r) => (r.ok ? r.json() : []))
-          .then((data: ProjectSummary[]) =>
+          .then((data: unknown) => {
+            // Same mapping and de-duplication as the server (lib/server/content.ts),
+            // so palette links always match the real /work/<slug> pages.
+            const seen = new Set<string>();
             setProjects(
               (Array.isArray(data) ? data : [])
-                .map((p) => ({ name: p.displayName || p.name || '', slug: (p.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') }))
-                .filter((p) => p.name && p.slug),
-            ),
-          )
+                .map((doc) => mapProject(doc as Record<string, unknown>))
+                .filter((p) => p.slug && p.name && !seen.has(p.slug) && seen.add(p.slug))
+                .map((p) => ({ name: p.name, slug: p.slug })),
+            );
+          })
           .catch(() => undefined);
       }
     }
@@ -145,6 +145,11 @@ export const CommandPalette: React.FC = () => {
   };
 
   const activeId = items[active] ? `${baseId}-opt-${items[active].id}` : undefined;
+
+  // Focus stays in the input, so keep the active option visible ourselves.
+  useEffect(() => {
+    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
+  }, [activeId]);
 
   return (
     <dialog

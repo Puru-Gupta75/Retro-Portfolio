@@ -78,7 +78,7 @@ Tailwind defaults (`sm 640`, `md 768`, `lg 1024`, `xl 1280`) are used in classes
 
 ## 6. Layers (z-index)
 
-`.crt-content 5` < CRT overlays `10–35` (glow, curvature, scanlines, flicker, vignette, reflection) < HUD `80` < Nav `100` < Nickname `110` < ProjectDetail `150` < BootScreen `999` < CommandPalette `1000` < SystemAlert `2000` < red flash `9999`.
+`.crt-content 5` < CRT overlays `10–35` (glow, curvature, scanlines, flicker, vignette, reflection) < HUD `80` < Nav `100` < Nickname `110` < ProjectDetail `150` < BootScreen `999` < CommandPalette (native `<dialog>`, top layer) / game portal `1000` < red flash `9999`. SystemAlert was removed in Phase 6.
 
 Caveat: `main` keeps a transform after its entrance animation, which traps `fixed` descendants. Render overlays through a portal.
 
@@ -94,7 +94,7 @@ Caveat: `main` keeps a transform after its entrance animation, which traps `fixe
 | Status text | `[ READY ]`, `[OK]`, `● LIVE`; green is used for OK (off-palette) | Profile, System |
 | Photo treatment | `mix-blend-color` amber tint, 4 px scanlines, radial vignette, corner brackets, HUD micro-labels | Home, Profile |
 | Terminal | Prompt `>`, block caret, history, typed output lines with type colours (INFO / ACTION / ERROR / SUCCESS / SYSTEM / WARNING) | CommandTerminal, AnomalyTerminal |
-| Modal | Full-screen black overlay with backdrop blur, bordered panel | ProjectDetail, CommandPalette, SystemAlert |
+| Modal | Full-screen black overlay with backdrop blur, bordered panel | ProjectDetail, CommandPalette (native `<dialog>`) |
 
 ## 8. Motion
 

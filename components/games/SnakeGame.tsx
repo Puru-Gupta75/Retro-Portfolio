@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { GameAudio } from '@/lib/gameAudio';
+import { useFixedStepLoop } from '@/hooks/useFixedStepLoop';
+import { shouldIgnoreGameKey } from '@/lib/games/input';
+import { STEP_MS } from '@/lib/games/fixedStep';
 
 interface SnakeGameProps {
   onGameOver: (score: number) => void;
@@ -16,6 +19,8 @@ type Position = { x: number; y: number };
 const GRID_SIZE = 20;
 const CELL_SIZE = 20;
 const INITIAL_SPEED = 150;
+/** Fixed 60 Hz steps per snake move (150 ms ≈ 9 steps). */
+const STEPS_PER_MOVE = Math.round(INITIAL_SPEED / STEP_MS);
 
 export default function SnakeGame({ onGameOver, onExit, contained = false, theme = 'amber' }: SnakeGameProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -25,7 +30,6 @@ export default function SnakeGame({ onGameOver, onExit, contained = false, theme
   const snakeRef = useRef<Position[]>([{ x: 10, y: 10 }]);
   const directionRef = useRef<Direction>('RIGHT');
   const foodRef = useRef<Position>(generateFood());
-  const gameLoopRef = useRef<number | undefined>(undefined);
 
   function generateFood(): Position {
     return {
@@ -34,20 +38,12 @@ export default function SnakeGame({ onGameOver, onExit, contained = false, theme
     };
   }
 
-  // The pending tick timer is tracked so a restarted effect (e.g. after a score
-  // change) can't leave an old loop running alongside the new one.
-  const tickTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
   const endGame = useCallback(() => {
     setGameState('over');
-    if (tickTimerRef.current) clearTimeout(tickTimerRef.current);
-    if (gameLoopRef.current) {
-      cancelAnimationFrame(gameLoopRef.current);
-    }
     onGameOver(score);
   }, [score, onGameOver]);
 
-  const gameLoop = useCallback(() => {
+  const gameLoop = useCallback((): boolean | void => {
     const snake = snakeRef.current;
     const direction = directionRef.current;
     const food = foodRef.current;
@@ -145,15 +141,21 @@ export default function SnakeGame({ onGameOver, onExit, contained = false, theme
       CELL_SIZE - 4
     );
 
-    // Continue loop (one tick timer at a time)
-    if (tickTimerRef.current) clearTimeout(tickTimerRef.current);
-    tickTimerRef.current = setTimeout(() => {
-      gameLoopRef.current = requestAnimationFrame(gameLoop);
-    }, INITIAL_SPEED);
+    return true;
   }, [endGame, contained]);
+
+  // One move every STEPS_PER_MOVE fixed steps; the loop starts once per mount
+  // (hooks/useFixedStepLoop.ts), so eating food never restarts or hurries it.
+  const stepCountRef = useRef(0);
+  const step = useCallback((): boolean | void => {
+    const n = stepCountRef.current++;
+    return n % STEPS_PER_MOVE === 0 ? gameLoop() : true;
+  }, [gameLoop]);
+  useFixedStepLoop(step);
 
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
+      if (shouldIgnoreGameKey(e)) return; // typing in the palette or another field
       const key = e.key.toLowerCase();
       const currentDir = directionRef.current;
 
@@ -176,16 +178,8 @@ export default function SnakeGame({ onGameOver, onExit, contained = false, theme
     };
 
     window.addEventListener('keydown', handleKeyPress, { passive: false });
-    gameLoopRef.current = requestAnimationFrame(gameLoop);
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyPress);
-      if (tickTimerRef.current) clearTimeout(tickTimerRef.current);
-      if (gameLoopRef.current) {
-        cancelAnimationFrame(gameLoopRef.current);
-      }
-    };
-  }, [gameLoop, onExit, contained]);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [onExit, contained]);
 
   // Contained mode: render without full screen takeover
   if (contained) {

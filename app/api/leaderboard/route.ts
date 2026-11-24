@@ -14,6 +14,13 @@ const VALID_GAMES = ['snake', 'pong', 'runner', 'memory'];
  */
 const MAX_SCORE: Record<string, number> = { snake: 4000, memory: 1000, pong: 10_000, runner: 10_000 };
 
+/** Older entries saved before the ceilings existed are ignored and cleaned up. */
+function isPlausible(game: string, score: unknown): score is number {
+  return typeof score === 'number' && Number.isInteger(score) && score >= 0 && score <= MAX_SCORE[game];
+}
+/** Read a little past the top 10 so ignored junk can't shrink the board. */
+const READ_WINDOW = MAX_SCORES + 20;
+
 const SUBMITS_PER_WINDOW = 10;
 const SUBMIT_WINDOW_MS = 10 * 60 * 1000;
 
@@ -34,10 +41,10 @@ export async function GET(req: NextRequest) {
       .doc(game)
       .collection('scores')
       .orderBy('score', 'desc')
-      .limit(MAX_SCORES)
+      .limit(READ_WINDOW)
       .get();
 
-    const scores = snap.docs.map(doc => {
+    const scores = snap.docs.filter((doc) => isPlausible(game, doc.data().score)).slice(0, MAX_SCORES).map(doc => {
       const d = doc.data();
       return {
         name: d.name as string,
@@ -95,15 +102,21 @@ export async function POST(req: NextRequest) {
 
   try {
     const scores = getDb().collection('leaderboards').doc(gameKey).collection('scores');
-    const top = await scores.orderBy('score', 'desc').limit(MAX_SCORES).get();
-    const lowest = top.docs.length ? (top.docs[top.docs.length - 1].data().score as number) : 0;
-    if (top.docs.length >= MAX_SCORES && score <= lowest) {
+    const top = await scores.orderBy('score', 'desc').limit(READ_WINDOW).get();
+    const junk = top.docs.filter((d) => !isPlausible(gameKey, d.data().score));
+    if (junk.length) {
+      const batch = getDb().batch();
+      junk.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+    }
+    const plausible = top.docs.filter((d) => isPlausible(gameKey, d.data().score));
+    if (plausible.length >= MAX_SCORES && score <= (plausible[MAX_SCORES - 1].data().score as number)) {
       return NextResponse.json({ success: true, isHighScore: false });
     }
 
     await scores.add({ name: safeName, score, timestamp: FieldValue.serverTimestamp() });
 
-    // Trim everything below the top 10 (bounded per write).
+    // Trim everything below the top 10 (bounded per write; junk was removed above).
     const extra = await scores.orderBy('score', 'desc').offset(MAX_SCORES).limit(20).get();
     if (!extra.empty) {
       const batch = getDb().batch();
