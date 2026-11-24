@@ -26,7 +26,7 @@ export default async function HomePage() {
           <h1 id="hero-name" className="font-space text-5xl font-bold leading-none tracking-[-0.04em] text-glow md:text-7xl">
             {site.name}
           </h1>
-          <p className="max-w-2xl font-mono text-lg uppercase tracking-wider text-primary md:text-xl">{site.role}</p>
+          {site.role && <p className="max-w-2xl font-mono text-lg uppercase tracking-wider text-primary md:text-xl">{site.role}</p>}
           {site.tagline && <p className="max-w-2xl text-base leading-relaxed text-primary/90 md:text-lg">{site.tagline}</p>}
 
           <div className="flex flex-wrap gap-3 pt-2">
@@ -70,7 +70,9 @@ export default async function HomePage() {
 
       {/* ── Selected work ── */}
       {featured.length > 0 && (
-        <Section id="featured-work" title="Selected work" action={<TextLink href="/work">All work →</TextLink>}>
+        <Section id="featured-work" title="Selected work" action={<TextLink href="/work">
+              All work <span aria-hidden="true">→</span>
+            </TextLink>}>
           <ul className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {featured.map((project) => (
               <li key={project.slug}>
@@ -83,7 +85,9 @@ export default async function HomePage() {
 
       {/* ── Experience snapshot ── */}
       {latestExperience.length > 0 && (
-        <Section id="experience" title="Experience" action={<TextLink href="/about">Full profile →</TextLink>}>
+        <Section id="experience" title="Experience" action={<TextLink href="/about">
+              Full profile <span aria-hidden="true">→</span>
+            </TextLink>}>
           <ol className="space-y-6">
             {latestExperience.map((item, i) => (
               <li key={i} className="grid gap-1 border-l-2 border-primary/40 pl-5 md:grid-cols-[12rem_1fr] md:gap-6">

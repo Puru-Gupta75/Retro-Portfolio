@@ -65,6 +65,7 @@ jobs:
         run: npm run build
         env:
           CONTENT_FIXTURE_DIR: e2e/fixtures
+          CONTACT_EMAIL: inbox@example.com
           NEXT_TELEMETRY_DISABLED: 1
 
       - name: End-to-end and accessibility (axe WCAG 2.2 A/AA)

@@ -30,7 +30,9 @@ export function flowSteps(value: unknown): string[] {
     .filter(Boolean);
 }
 
-const EMAIL_PATTERN = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[a-z]{2,}$/i;
+// Local part: common safe characters; domain: letters, digits, dots and hyphens only
+// (so no `?`/`&` can smuggle extra mailto: parameters).
+const EMAIL_PATTERN = /^[a-z0-9.!#$%&'*+/=^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
 
 /** True for a plain email address ("name@example.com"). */
 export function isEmailAddress(value: unknown): value is string {

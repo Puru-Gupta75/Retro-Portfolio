@@ -7,5 +7,6 @@ export const SITE_URL = (process.env.SITE_URL || 'https://portfolio-puru-gupta.v
 
 export const SITE_NAME = 'Puru Gupta';
 
+// Deliberately no job title: the positioning line is the owner's decision (D-3).
 export const SITE_DESCRIPTION =
-  'Portfolio of Puru Gupta, software developer: selected projects with case studies, experience, skills and contact details.';
+  'Portfolio of Puru Gupta: selected projects with case studies, experience, skills and contact details.';

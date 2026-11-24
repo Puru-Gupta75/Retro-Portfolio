@@ -119,19 +119,43 @@ test.describe('contact', () => {
     await expect(page.getByText('Message sent')).toHaveCount(0);
   });
 
-  test('API: invalid → 400 with field errors; bot → silent 200; unconfigured → 503', async ({ request }) => {
-    const bad = await request.post('/api/contact', { data: { name: '', email: 'x', message: 'hi' } });
+  test('API: invalid → 400; too fast → 400 (visible); bot → silent 200; unconfigured → 503', async ({ request }) => {
+    // A unique client IP per run keeps reruns on a reused server under the rate limit.
+    const headers = { 'x-real-ip': `198.51.100.${Math.floor(Math.random() * 250) + 1}` };
+    const bad = await request.post('/api/contact', { headers, data: { name: '', email: 'x', message: 'hi', elapsedMs: 9000 } });
     expect(bad.status()).toBe(400);
     expect((await bad.json()).fields).toHaveProperty('email');
-    const malformed = await request.post('/api/contact', { data: '{not json', headers: { 'content-type': 'application/json' } });
+    const malformed = await request.post('/api/contact', { data: '{not json', headers: { ...headers, 'content-type': 'application/json' } });
     expect(malformed.status()).toBe(400);
     const valid = { name: 'Sample Visitor', email: 'visitor@example.com', message: 'Hello, this is a test message.', elapsedMs: 9000 };
-    const bot = await request.post('/api/contact', { data: { ...valid, website: 'spam.example' } });
+    const tooFast = await request.post('/api/contact', { headers, data: { ...valid, elapsedMs: 300 } });
+    expect(tooFast.status()).toBe(400);
+    expect((await tooFast.json()).error).toContain('send again');
+    const bot = await request.post('/api/contact', { headers, data: { ...valid, website: 'spam.example' } });
     expect(bot.status()).toBe(200);
-    // The e2e server has no RESEND_API_KEY / CONTACT_EMAIL.
-    const unconfigured = await request.post('/api/contact', { data: valid });
+    // The e2e server has CONTACT_EMAIL but no RESEND_API_KEY: honest 503, no real email call.
+    const unconfigured = await request.post('/api/contact', { headers, data: valid });
     expect(unconfigured.status()).toBe(503);
   });
+});
+
+test('each section has its own canonical URL and link-preview data', async ({ request }) => {
+  for (const path of ['/work', '/about', '/contact', '/lab']) {
+    const html = await (await request.get(path)).text();
+    expect(html, path).toMatch(new RegExp(`<link rel="canonical" href="[^"]*${path}"`));
+    expect(html, path).toMatch(new RegExp(`<meta property="og:url" content="[^"]*${path}"`));
+  }
+  const home = await (await request.get('/')).text();
+  expect(home).toMatch(/<link rel="canonical" href="https?:\/\/[^"/]+\/?"/);
+});
+
+test('published case study renders; drafts never do', async ({ page, request }) => {
+  await page.goto('/work/sample-project-1');
+  await expect(page.getByRole('region', { name: 'Problem' })).toContainText('Fixture problem statement');
+  await expect(page.getByRole('complementary', { name: 'Project summary' })).toContainText('Sample role');
+  const draft = await (await request.get('/work/sample-project-2')).text();
+  expect(draft).not.toContain('DRAFT SECRET TEXT');
+  expect(await (await request.get('/api/projects')).text()).not.toContain('DRAFT SECRET TEXT');
 });
 
 test('robots.txt and sitemap.xml', async ({ request }) => {

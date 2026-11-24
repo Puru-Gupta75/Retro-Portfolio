@@ -4,8 +4,8 @@ import { displayText, slugify, flowSteps, isEmailAddress } from '../lib/text.ts'
 import { mapSiteContent, mapProject, selectFeatured, FALLBACK_SITE_CONTENT } from '../lib/content/model.ts';
 import { toPublicProjects } from '../lib/server/publicDto.ts';
 import { findUnsafeUrls } from '../lib/safeUrl.ts';
-import { parseContact, looksAutomated, escapeHtml, MIN_FILL_TIME_MS } from '../lib/contact/schema.ts';
-import { checkRateLimit, MemoryRateLimitStore, hashKey } from '../lib/server/rateLimit.ts';
+import { parseContact, isHoneypotFilled, isTooFast, escapeHtml, MIN_FILL_TIME_MS } from '../lib/contact/schema.ts';
+import { checkRateLimit, MemoryRateLimitStore, hashKey, ipv6Prefix64, clientIp } from '../lib/server/rateLimit.ts';
 
 // ── Text helpers ────────────────────────────────────────────────────────────
 test('displayText only replaces separators; wording and case are preserved', () => {
@@ -129,21 +129,44 @@ test('parseContact returns per-field errors', () => {
   assert.ok(!tooLong.ok);
 });
 
-test('bot detection: honeypot and minimum fill time', () => {
-  assert.ok(!looksAutomated({ website: '', elapsedMs: 9000 }));
-  assert.ok(looksAutomated({ website: 'http://spam', elapsedMs: 9000 }));
-  assert.ok(looksAutomated({ website: '', elapsedMs: MIN_FILL_TIME_MS - 1 }));
+test('bot handling: only the honeypot is silent; too-fast is a visible retry', () => {
+  assert.ok(!isHoneypotFilled({ website: '' }));
+  assert.ok(isHoneypotFilled({ website: 'http://spam' }));
+  assert.ok(!isTooFast({ elapsedMs: 9000 }));
+  assert.ok(isTooFast({ elapsedMs: MIN_FILL_TIME_MS - 1 }));
+  const missingTiming = parseContact({ name: 'A', email: 'a@example.com', message: 'Hello there, world.' });
+  assert.ok(!missingTiming.ok, 'elapsedMs is required');
+});
+
+test('single-line fields lose control characters (no header injection)', () => {
+  const r = parseContact({ ...valid, name: 'Sample\r\nBcc: x@example.com', subject: 'Hi\nthere' });
+  assert.ok(r.ok);
+  if (r.ok) {
+    assert.ok(!/[\r\n]/.test(r.data.name));
+    assert.ok(!/[\r\n]/.test(r.data.subject));
+  }
 });
 
 test('escapeHtml neutralises markup in emails', () => {
   assert.equal(escapeHtml(`<img src=x onerror="a">&'`), '&lt;img src=x onerror=&quot;a&quot;&gt;&amp;&#39;');
 });
 
-test('rate limiter: fixed window, per key, resets next window; keys are hashed', async () => {
+test('rate-limit keys: keyed hash, IPv6 grouped by /64', () => {
+  const plain = hashKey(['contact', '203.0.113.7'], undefined);
+  const keyed = hashKey(['contact', '203.0.113.7'], 'x'.repeat(40));
+  assert.notEqual(plain, keyed, 'a server secret changes the key');
+  assert.ok(!keyed.includes('203.0.113.7'));
+  assert.equal(ipv6Prefix64('2001:db8:1:2:a:b:c:d'), '2001:db8:1:2::/64');
+  assert.equal(ipv6Prefix64('2001:DB8::1'), '2001:db8:0:0::/64');
+  assert.equal(ipv6Prefix64('::1'), '0:0:0:0::/64');
+  assert.equal(clientIp(new Headers({ 'x-forwarded-for': '2001:db8:1:2::99, 10.0.0.1' })), '2001:db8:1:2::/64');
+  assert.equal(clientIp(new Headers({ 'x-real-ip': '203.0.113.7' })), '203.0.113.7');
+});
+
+test('rate limiter: fixed window, per key, resets next window', async () => {
   const store = new MemoryRateLimitStore();
   const now = 1_000_000_000_000;
   const key = hashKey(['contact', '203.0.113.7']);
-  assert.ok(!key.includes('203.0.113.7'));
   for (let i = 1; i <= 5; i++) assert.ok((await checkRateLimit(store, key, 5, 3_600_000, now)).allowed);
   const blocked = await checkRateLimit(store, key, 5, 3_600_000, now);
   assert.ok(!blocked.allowed);

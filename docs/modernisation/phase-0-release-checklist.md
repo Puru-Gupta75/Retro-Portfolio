@@ -57,6 +57,12 @@ firebase deploy --only firestore:rules
 
 The new `firestore.rules` denies all direct client access. The site is unaffected, because the server uses the Admin SDK.
 
+## 6b. Later phases (same release)
+
+- `CONTACT_EMAIL` (Production and Preview) enables the contact form. `RESEND_API_KEY` sends mail; until a sending domain is verified in Resend, the test sender `onboarding@resend.dev` only delivers to the Resend account's own address (decision D-7).
+- Firestore → TTL policies: add a TTL on `rateLimits.expiresAt` (rate-limit counters), so old counters are deleted automatically.
+- Optional `SITE_URL` when a custom domain is added (canonical URLs, sitemap, Open Graph).
+
 ## 7. Optional, recommended
 
 - Change the admin **login name**: it was public through `modifiedBy`. Update `internal/config.adminUser`.

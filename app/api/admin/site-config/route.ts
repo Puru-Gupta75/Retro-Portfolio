@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { refreshPublicContent } from '@/lib/server/revalidate';
 import { getDb } from '@/utils/firestore';
 import { findUnsafeUrls } from '@/lib/safeUrl';
 import { verifySession } from '@/lib/admin/auth';
@@ -77,7 +77,7 @@ export async function PATCH(req: NextRequest) {
     );
 
     // Public pages are statically rendered; refresh them now.
-    revalidatePath('/', 'layout');
+    refreshPublicContent();
 
     await safetyLogger.action(`Admin siteConfig update: ${doc}`, {
       fields: Object.keys(updates),

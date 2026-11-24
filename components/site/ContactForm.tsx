@@ -26,12 +26,16 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
   const [values, setValues] = useState<Record<Field, string>>({ name: '', email: '', subject: '', message: '' });
   const [errors, setErrors] = useState<ContactFieldErrors>({});
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
-  const openedAt = useRef<number>(0);
+  const firstInputAt = useRef<number | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const honeypot = useRef<HTMLInputElement>(null);
   const fieldRefs = useRef<Partial<Record<Field, HTMLInputElement | HTMLTextAreaElement | null>>>({});
 
   useEffect(() => {
-    openedAt.current = Date.now();
+    // Until hydration the submit button is disabled, so nothing can be sent as a
+    // native form post with personal data in the URL.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHydrated(true);
   }, []);
 
   const focusFirstError = (errs: ContactFieldErrors) => {
@@ -40,6 +44,7 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
   };
 
   const onChange = (field: Field) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (firstInputAt.current === null) firstInputAt.current = Date.now();
     setValues((v) => ({ ...v, [field]: e.target.value }));
     if (errors[field]) setErrors((errs) => ({ ...errs, [field]: undefined }));
   };
@@ -63,7 +68,7 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
         body: JSON.stringify({
           ...values,
           website: honeypot.current?.value ?? '',
-          elapsedMs: Date.now() - openedAt.current,
+          elapsedMs: firstInputAt.current === null ? 0 : Date.now() - firstInputAt.current,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; fields?: ContactFieldErrors };
@@ -91,7 +96,7 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
   const describedBy = (field: Field, hint?: string) => [hint, errors[field] ? `${field}-error` : ''].filter(Boolean).join(' ') || undefined;
 
   return (
-    <form noValidate onSubmit={onSubmit} aria-describedby="contact-form-note" className="space-y-6">
+    <form method="post" noValidate onSubmit={onSubmit} aria-describedby="contact-form-note" className="space-y-6">
       <p id="contact-form-note" className="text-sm text-primary/85">
         All fields except subject are required.
       </p>
@@ -189,6 +194,7 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
       <div className="flex flex-wrap items-center gap-4">
         <button
           type="submit"
+          disabled={!hydrated}
           aria-disabled={status.kind === 'sending'}
           className="inline-flex min-h-11 items-center border border-primary bg-primary px-6 font-mono text-sm font-bold uppercase tracking-widest text-black hover:bg-glow aria-disabled:opacity-80"
         >

@@ -1,12 +1,14 @@
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 
 /**
  * Fixed-window rate limiting shared across serverless instances.
  *
  * Production uses Firestore (a transaction on one counter document per key
  * and window, with an `expiresAt` field for a TTL policy). Without Firestore
- * credentials (local development, tests) an in-memory store is used. Keys
- * are SHA-256 hashed, so raw IP addresses are never stored.
+ * credentials (local development, tests), or if Firestore errors, an in-memory
+ * store is used, so there is always at least a per-instance limit. Keys are
+ * HMAC-SHA-256 with a server secret (a plain hash of an IPv4 address could be
+ * reversed by brute force), so raw IP addresses are never stored.
  */
 export interface RateLimitStore {
   /** Increments the counter for `key` in the window starting at `windowStart`; returns the new count. */
@@ -20,8 +22,14 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
-export function hashKey(parts: string[]): string {
-  return createHash('sha256').update(parts.join('|')).digest('hex').slice(0, 40);
+export function hashKey(parts: string[], secret: string | undefined = process.env.SESSION_SECRET): string {
+  const data = parts.join('|');
+  // Domain-separated key derived from the server secret; plain hash only when no
+  // secret exists (local development).
+  const digest = secret
+    ? createHmac('sha256', `rate-limit:${secret}`).update(data).digest('hex')
+    : createHash('sha256').update(data).digest('hex');
+  return digest.slice(0, 40);
 }
 
 export async function checkRateLimit(
@@ -73,11 +81,40 @@ class FirestoreRateLimitStore implements RateLimitStore {
 const memoryStore = new MemoryRateLimitStore();
 const firestoreStore = new FirestoreRateLimitStore();
 
+/** Firestore when configured, with an in-memory fallback if a Firestore call fails. */
+class ResilientStore implements RateLimitStore {
+  async increment(key: string, windowStart: number, windowMs: number): Promise<number> {
+    try {
+      return await firestoreStore.increment(key, windowStart, windowMs);
+    } catch (error) {
+      console.error('[rateLimit] Firestore unavailable; using per-instance limit', error);
+      return memoryStore.increment(key, windowStart, windowMs);
+    }
+  }
+}
+const resilientStore = new ResilientStore();
+
 export function getRateLimitStore(): RateLimitStore {
-  return process.env.FIREBASE_SERVICE_ACCOUNT ? firestoreStore : memoryStore;
+  return process.env.FIREBASE_SERVICE_ACCOUNT ? resilientStore : memoryStore;
 }
 
-/** Best-effort client IP from Vercel/standard proxy headers. */
+/** Reduces an IPv6 address to its /64 prefix ("2001:db8:1:2:a:b:c:d" → "2001:db8:1:2::/64"). */
+export function ipv6Prefix64(ip: string): string {
+  const address = ip.split('%')[0].toLowerCase();
+  const [head, tail] = address.split('::');
+  const headGroups = head ? head.split(':') : [];
+  const tailGroups = tail ? tail.split(':') : [];
+  const zeros = tail === undefined ? [] : Array(Math.max(0, 8 - headGroups.length - tailGroups.length)).fill('0');
+  const groups = [...headGroups, ...zeros, ...tailGroups].slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '') || '0');
+  return `${groups.join(':')}::/64`;
+}
+
+/**
+ * Best-effort client identity from Vercel/standard proxy headers. IPv6
+ * addresses are reduced to their /64 prefix, because one client can rotate
+ * through many addresses inside it.
+ */
 export function clientIp(headers: { get(name: string): string | null }): string {
-  return headers.get('x-real-ip') || headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const ip = headers.get('x-real-ip') || headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  return ip.includes(':') ? ipv6Prefix64(ip) : ip;
 }

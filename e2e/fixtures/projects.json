@@ -40,7 +40,7 @@
       "FEATURE_TWO",
       "FEATURE_THREE"
     ],
-    "systemFlow": "Client → API → Database",
+    "systemFlow": "Client \u2192 API \u2192 Database",
     "sortOrder": 1,
     "priorityScore": 9,
     "showRepoLink": true,
@@ -48,7 +48,15 @@
     "repoUrl": "https://example.com/repo-1",
     "showWebsiteLink": true,
     "websiteUrl": "https://example.com/demo-1",
-    "modifiedBy": "fixture-admin"
+    "modifiedBy": "fixture-admin",
+    "caseStudy": {
+      "status": "published",
+      "problem": "Fixture problem statement for the published case study.",
+      "role": "Sample role",
+      "results": [
+        "Fixture result one."
+      ]
+    }
   },
   {
     "repoId": "1002",
@@ -91,7 +99,7 @@
       "FEATURE_TWO",
       "FEATURE_THREE"
     ],
-    "systemFlow": "Client → API → Database",
+    "systemFlow": "Client \u2192 API \u2192 Database",
     "sortOrder": 2,
     "priorityScore": 8,
     "showRepoLink": true,
@@ -99,7 +107,11 @@
     "repoUrl": "https://example.com/repo-2",
     "showWebsiteLink": false,
     "websiteUrl": "https://example.com/demo-2",
-    "modifiedBy": "fixture-admin"
+    "modifiedBy": "fixture-admin",
+    "caseStudy": {
+      "status": "draft",
+      "problem": "DRAFT SECRET TEXT must never render."
+    }
   },
   {
     "repoId": "1003",
@@ -142,7 +154,7 @@
       "FEATURE_TWO",
       "FEATURE_THREE"
     ],
-    "systemFlow": "Client → API → Database",
+    "systemFlow": "Client \u2192 API \u2192 Database",
     "sortOrder": 3,
     "priorityScore": 7,
     "showRepoLink": true,
@@ -193,7 +205,7 @@
       "FEATURE_TWO",
       "FEATURE_THREE"
     ],
-    "systemFlow": "Client → API → Database",
+    "systemFlow": "Client \u2192 API \u2192 Database",
     "sortOrder": 4,
     "priorityScore": 6,
     "showRepoLink": true,

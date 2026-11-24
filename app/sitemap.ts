@@ -13,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
   const projects = (await getProjects()).map((p) => ({
     url: `${SITE_URL}/work/${p.slug}`,
-    lastModified: p.updated ? new Date(p.updated) : undefined,
+    lastModified: p.updated && !Number.isNaN(Date.parse(p.updated)) ? new Date(p.updated) : undefined,
     changeFrequency: 'monthly' as const,
     priority: 0.7,
   }));

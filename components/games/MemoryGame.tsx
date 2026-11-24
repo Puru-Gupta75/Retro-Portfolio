@@ -223,7 +223,7 @@ export default function MemoryGame({ onGameOver, onExit, contained = false, them
               disabled={card.isMatched || card.isFlipped}
               className={`
                 w-14 h-18 border font-bold text-base
-                transition-all duration-200 py-3 px-2 flex items-center justify-center
+                transition-colors duration-200 py-3 px-2 flex items-center justify-center
                 ${card.isMatched
                   ? isRed ? 'border-red-500/60 bg-red-900/20 text-red-400' : 'border-primary/60 bg-primary/10 text-primary'
                   : card.isFlipped
@@ -281,7 +281,7 @@ export default function MemoryGame({ onGameOver, onExit, contained = false, them
             disabled={card.isMatched || card.isFlipped}
             className={`
               w-16 h-20 border-2 font-bold text-xl flex items-center justify-center
-              transition-all duration-200
+              transition-colors duration-200
               ${card.isMatched
                 ? isRed ? 'border-red-500 bg-red-900/30 text-red-500' : 'border-primary bg-primary/20 text-primary'
                 : card.isFlipped

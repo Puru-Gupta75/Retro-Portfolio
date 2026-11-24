@@ -53,7 +53,7 @@ export const SystemAlert: React.FC<SystemAlertProps> = ({
 
   return (
     <div 
-      className={`fixed inset-0 z-[2000] flex items-center justify-center p-4 transition-all duration-500 ${isOpen ? 'opacity-100' : 'opacity-0'}`}
+      className={`fixed inset-0 z-[2000] flex items-center justify-center p-4 transition-colors duration-500 ${isOpen ? 'opacity-100' : 'opacity-0'}`}
     >
       {/* Backdrop with chromatic aberration effect */}
       <div 
@@ -63,7 +63,7 @@ export const SystemAlert: React.FC<SystemAlertProps> = ({
 
       {/* Modal Container */}
       <div 
-        className={`relative w-full max-w-lg bg-[#050505] border border-white/5 p-1 ${glowClass} animate-in zoom-in-95 duration-500 overflow-hidden`}
+        className={`relative w-full max-w-lg bg-[#050505] border border-white/5 p-1 ${glowClass} animate-in zoom-in-95 anim-duration-300 overflow-hidden`}
       >
         {/* Top Progress Bar / Scanning Line */}
         <div className="absolute top-0 left-0 w-full h-[1px] overflow-hidden">
@@ -129,10 +129,10 @@ export const SystemAlert: React.FC<SystemAlertProps> = ({
             
             <button 
               onClick={onClose}
-              className={`group relative overflow-hidden font-mono text-xs uppercase tracking-[0.2em] px-8 py-3 transition-all duration-300`}
+              className={`group relative overflow-hidden font-mono text-xs uppercase tracking-[0.2em] px-8 py-3 transition-colors duration-300`}
             >
               <div className={`absolute inset-0 border ${borderColor} group-hover:bg-white/5 transition-colors`} />
-              <div className={`absolute bottom-0 left-0 h-[2px] ${accentColor} transition-all duration-300 w-0 group-hover:w-full`} />
+              <div className={`absolute bottom-0 left-0 h-[2px] w-full origin-left scale-x-0 ${accentColor} transition-transform duration-300 group-hover:scale-x-100`} />
               <span className={`relative z-10 ${primaryColor} group-hover:brightness-125`}>
                 [ ACKNOWLEDGE_PROTOCOL ]
               </span>

@@ -9,7 +9,7 @@ export function SystemPanel() {
 
   return (
     <div className="relative group w-full max-w-4xl mx-auto">
-      <div className="flex items-center justify-between gap-4 px-4 py-2.5 border border-amber-900/30 bg-black/40 backdrop-blur-sm font-mono text-xs tracking-[0.2em] uppercase transition-all duration-300 hover:border-amber-500/40 hover:bg-black/60 shadow-[0_0_30px_rgba(0,0,0,0.5)]">
+      <div className="flex items-center justify-between gap-4 px-4 py-2.5 border border-amber-900/30 bg-black/40 backdrop-blur-sm font-mono text-xs tracking-[0.2em] uppercase transition-colors duration-300 hover:border-amber-500/40 hover:bg-black/60 shadow-[0_0_30px_rgba(0,0,0,0.5)]">
         
         {/* Left: Status & Identity */}
         <div className="flex items-center gap-4 shrink-0">
@@ -60,7 +60,7 @@ export function SystemPanel() {
             onClick={() => triggerSync()}
             disabled={status === 'SYNCING' || !isAdmin}
             className={`
-              relative px-4 py-1.5 overflow-hidden transition-all duration-200 border
+              relative px-4 py-1.5 overflow-hidden transition-colors duration-200 border
               ${!isAdmin
                 ? 'opacity-20 cursor-not-allowed border-amber-900/20 text-amber-900/40'
                 : status === 'SYNCING' 

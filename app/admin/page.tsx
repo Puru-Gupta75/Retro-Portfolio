@@ -95,7 +95,7 @@ export default function AdminPage() {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full bg-primary/5 border border-primary/20 p-3 text-primary font-mono text-xs focus:border-primary/60 outline-none transition-all placeholder:text-primary/10"
+                  className="w-full bg-primary/5 border border-primary/20 p-3 text-primary font-mono text-xs focus:border-primary/60 outline-none transition-colors placeholder:text-primary/10"
                   placeholder="ID_IDENTIFIER"
                   required
                   autoComplete="username"
@@ -109,7 +109,7 @@ export default function AdminPage() {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-primary/5 border border-primary/20 p-3 text-primary font-mono text-xs focus:border-primary/60 outline-none transition-all placeholder:text-primary/10"
+                  className="w-full bg-primary/5 border border-primary/20 p-3 text-primary font-mono text-xs focus:border-primary/60 outline-none transition-colors placeholder:text-primary/10"
                   placeholder="********"
                   required
                   autoComplete="current-password"
@@ -165,7 +165,7 @@ export default function AdminPage() {
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`text-xs font-mono uppercase tracking-[0.3em] px-4 py-2 border-b-2 transition-all ${
+              className={`text-xs font-mono uppercase tracking-[0.3em] px-4 py-2 border-b-2 transition-colors ${
                 activeTab === tab
                   ? 'border-primary text-primary'
                   : 'border-transparent text-primary/30 hover:text-primary/60'

@@ -287,7 +287,7 @@ function ExperienceEditor() {
           <div key={i} className="border border-primary/10 p-4 space-y-3">
             <div className="flex justify-between items-center">
               <span className="text-xs text-primary/50 font-mono uppercase tracking-widest">Entry [{i + 1}]</span>
-              <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono uppercase tracking-widest border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-all">
+              <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono uppercase tracking-widest border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-colors">
                 [ REMOVE ]
               </button>
             </div>
@@ -299,7 +299,7 @@ function ExperienceEditor() {
           </div>
         ))}
       </div>
-      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-all">
+      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-colors">
         [ + ADD ENTRY ]
       </button>
       <SaveBar saving={saving} error={error} success={success} onSave={() => save({ entries })} label="COMMIT_EXPERIENCE" />
@@ -337,7 +337,7 @@ function EducationEditor() {
           <div key={i} className="border border-primary/10 p-4 space-y-3">
             <div className="flex justify-between items-center">
               <span className="text-xs text-primary/50 font-mono uppercase tracking-widest">Entry [{i + 1}]</span>
-              <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono uppercase tracking-widest border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-all">
+              <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono uppercase tracking-widest border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-colors">
                 [ REMOVE ]
               </button>
             </div>
@@ -349,7 +349,7 @@ function EducationEditor() {
           </div>
         ))}
       </div>
-      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-all">
+      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-colors">
         [ + ADD ENTRY ]
       </button>
       <SaveBar saving={saving} error={error} success={success} onSave={() => save({ entries })} label="COMMIT_EDUCATION" />
@@ -386,13 +386,13 @@ function AchievementsEditor() {
           <div key={i} className="flex gap-2 items-center">
             <span className="text-xs text-primary/30 font-mono w-6 shrink-0">[{i + 1}]</span>
             <TI value={item} onChange={(v) => update(i, v)} placeholder="ACHIEVEMENT_TITLE" className="flex-1" />
-            <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-all shrink-0">
+            <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-colors shrink-0">
               ✕
             </button>
           </div>
         ))}
       </div>
-      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-all">
+      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-colors">
         [ + ADD ACHIEVEMENT ]
       </button>
       <SaveBar saving={saving} error={error} success={success} onSave={() => save({ items })} label="COMMIT_ACHIEVEMENTS" />
@@ -435,7 +435,7 @@ function UplinkEditor() {
           <div key={i} className="border border-primary/10 p-3 space-y-2">
             <div className="flex justify-between items-center">
               <span className="text-xs text-primary/50 font-mono uppercase">CMD [{i + 1}]</span>
-              <button onClick={() => removeCmd(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-all">[ REMOVE ]</button>
+              <button onClick={() => removeCmd(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-colors">[ REMOVE ]</button>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               <div><FL>CMD Key</FL><TI value={cmd.cmd} onChange={(v) => updateCmd(i, 'cmd', v)} placeholder="GITHUB" /></div>
@@ -446,7 +446,7 @@ function UplinkEditor() {
           </div>
         ))}
       </div>
-      <button onClick={addCmd} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-all">
+      <button onClick={addCmd} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-colors">
         [ + ADD COMMAND ]
       </button>
 
@@ -486,11 +486,11 @@ function NavigationEditor() {
             <div className="w-12 shrink-0"><FL>ID</FL><TI value={item.id} onChange={(v) => update(i, 'id', v)} /></div>
             <div className="flex-1"><FL>Label</FL><TI value={item.label} onChange={(v) => update(i, 'label', v)} placeholder="HOME" /></div>
             <div className="flex-1"><FL>Path</FL><TI value={item.path} onChange={(v) => update(i, 'path', v)} placeholder="/" /></div>
-            <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-all shrink-0 mb-0.5">✕</button>
+            <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-colors shrink-0 mb-0.5">✕</button>
           </div>
         ))}
       </div>
-      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-all">
+      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-colors">
         [ + ADD NAV ITEM ]
       </button>
       <SaveBar saving={saving} error={error} success={success} onSave={() => save({ items })} label="COMMIT_NAVIGATION" />
@@ -527,11 +527,11 @@ function SystemStatsEditor() {
           <div key={i} className="flex gap-2 items-end">
             <div className="flex-1"><FL>Label</FL><TI value={stat.label} onChange={(v) => update(i, 'label', v)} placeholder="MODULES" /></div>
             <div className="flex-1"><FL>Value</FL><TI value={stat.value} onChange={(v) => update(i, 'value', v)} placeholder="06_ACTIVE" /></div>
-            <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-all shrink-0 mb-0.5">✕</button>
+            <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-colors shrink-0 mb-0.5">✕</button>
           </div>
         ))}
       </div>
-      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-all">
+      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-colors">
         [ + ADD STAT ]
       </button>
       <SaveBar saving={saving} error={error} success={success} onSave={() => save({ stats })} label="COMMIT_STATS" />
@@ -573,7 +573,7 @@ function LabModulesEditor() {
           <div key={i} className="border border-primary/10 p-4 space-y-3">
             <div className="flex justify-between items-center">
               <span className="text-xs text-primary/50 font-mono uppercase">{mod.id || `Module [${i + 1}]`}</span>
-              <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-all">[ REMOVE ]</button>
+              <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-colors">[ REMOVE ]</button>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div><FL>ID</FL><TI value={mod.id} onChange={(v) => update(i, 'id', v)} placeholder="LAB-01" /></div>
@@ -595,7 +595,7 @@ function LabModulesEditor() {
           </div>
         ))}
       </div>
-      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-all">
+      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-colors">
         [ + ADD MODULE ]
       </button>
       <SaveBar saving={saving} error={error} success={success} onSave={() => save({ modules })} label="COMMIT_LAB_MODULES" />
@@ -637,7 +637,7 @@ export function SiteConfigEditor() {
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`text-xs font-mono uppercase tracking-[0.2em] px-3 py-2 border-b-2 transition-all ${
+            className={`text-xs font-mono uppercase tracking-[0.2em] px-3 py-2 border-b-2 transition-colors ${
               activeTab === tab
                 ? 'border-primary/60 text-primary'
                 : 'border-transparent text-primary/30 hover:text-primary/50'

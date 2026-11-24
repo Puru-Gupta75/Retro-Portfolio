@@ -306,7 +306,7 @@ export function ProjectEditor() {
           return (
             <div
               key={id}
-              className={`border p-4 transition-all ${
+              className={`border p-4 transition-colors ${
                 isEditing
                   ? 'border-primary/60 bg-primary/5'
                   : 'border-primary/10 hover:border-primary/30'
@@ -335,7 +335,7 @@ export function ProjectEditor() {
 
                 <button
                   onClick={() => (isEditing ? cancelEdit() : startEdit(project))}
-                  className="shrink-0 text-xs text-primary/40 hover:text-primary uppercase tracking-widest font-mono border border-primary/20 px-3 py-1 hover:border-primary/60 transition-all"
+                  className="shrink-0 text-xs text-primary/40 hover:text-primary uppercase tracking-widest font-mono border border-primary/20 px-3 py-1 hover:border-primary/60 transition-colors"
                 >
                   {isEditing ? '[ CANCEL ]' : '[ EDIT ]'}
                 </button>

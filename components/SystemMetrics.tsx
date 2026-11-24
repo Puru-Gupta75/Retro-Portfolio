@@ -104,7 +104,7 @@ export const SystemMetrics: React.FC = () => {
           <button
             key={m}
             onClick={() => handleMode(m)}
-            className={`py-2 font-mono text-xs border uppercase transition-all
+            className={`py-2 font-mono text-xs border uppercase transition-colors
               ${performanceMode === m
                 ? 'bg-primary text-black phosphor-glow border-primary'
                 : 'border-primary/20 text-primary/40 hover:text-primary hover:bg-primary/5'}`}

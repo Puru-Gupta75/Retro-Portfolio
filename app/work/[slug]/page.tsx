@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getProjectBySlug, getProjects } from '@/lib/server/content';
 import { ButtonLink, Section, Tag, TextLink } from '@/components/site/ui';
-import { SITE_URL } from '@/lib/site';
+import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from '@/lib/site';
 
 export const revalidate = 300;
 // Projects added after the build are rendered on first request.
@@ -19,12 +19,12 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { slug } = await params;
   const project = await getProjectBySlug(slug);
   if (!project) return { title: 'Not found' };
-  const description = project.summary.slice(0, 200);
+  const description = project.summary.slice(0, 200) || SITE_DESCRIPTION;
   return {
     title: project.name,
     description,
     alternates: { canonical: `${SITE_URL}/work/${project.slug}` },
-    openGraph: { title: project.name, description, url: `${SITE_URL}/work/${project.slug}`, type: 'article' },
+    openGraph: { title: project.name, description, url: `${SITE_URL}/work/${project.slug}`, type: 'article', siteName: SITE_NAME },
   };
 }
 
@@ -78,6 +78,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<Params
           </div>
         </div>
 
+        {(cs?.role || cs?.timeframe || cs?.team || project.category || project.stack.length > 0 || project.updated) && (
         <aside aria-label="Project summary" className="h-fit border border-primary/30 p-5 lg:sticky lg:top-20">
           <dl className="space-y-4 text-base">
             {cs?.role && <SummaryRow term="Role">{cs.role}</SummaryRow>}
@@ -88,6 +89,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<Params
             {project.updated && <SummaryRow term="Last updated">{project.updated}</SummaryRow>}
           </dl>
         </aside>
+        )}
       </header>
 
       <div className="max-w-3xl">
@@ -106,8 +108,8 @@ export default async function CaseStudyPage({ params }: { params: Promise<Params
         {project.features.length > 0 && (
           <Section id="features" title="What it does">
             <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
-              {project.features.map((feature) => (
-                <li key={feature} className="flex gap-3 text-base text-primary/95">
+              {project.features.map((feature, i) => (
+                <li key={`${i}-${feature}`} className="flex gap-3 text-base text-primary/95">
                   <span aria-hidden="true" className="text-primary/80">
                     ▸
                   </span>
@@ -157,8 +159,8 @@ export default async function CaseStudyPage({ params }: { params: Promise<Params
         {cs?.decisions && cs.decisions.length > 0 && (
           <Section id="decisions" title="Key decisions">
             <ul className="space-y-3">
-              {cs.decisions.map((d) => (
-                <li key={d} className="text-base leading-relaxed text-primary/95">
+              {cs.decisions.map((d, i) => (
+                <li key={`${i}-${d}`} className="text-base leading-relaxed text-primary/95">
                   {d}
                 </li>
               ))}
@@ -169,8 +171,8 @@ export default async function CaseStudyPage({ params }: { params: Promise<Params
         {cs?.results && cs.results.length > 0 && (
           <Section id="results" title="Results">
             <ul className="space-y-3">
-              {cs.results.map((r) => (
-                <li key={r} className="text-base leading-relaxed text-primary/95">
+              {cs.results.map((r, i) => (
+                <li key={`${i}-${r}`} className="text-base leading-relaxed text-primary/95">
                   {r}
                 </li>
               ))}
@@ -186,9 +188,25 @@ export default async function CaseStudyPage({ params }: { params: Promise<Params
       </div>
 
       <nav aria-label="More projects" className="mt-16 flex flex-col gap-4 border-t border-primary/20 pt-8 sm:flex-row sm:justify-between">
-        {previous ? <TextLink href={`/work/${previous.slug}`}>← {previous.name}</TextLink> : <span />}
+        {previous ? (
+          <TextLink href={`/work/${previous.slug}`}>
+            <span aria-hidden="true">← </span>
+            <span className="sr-only">Previous project: </span>
+            {previous.name}
+          </TextLink>
+        ) : (
+          <span />
+        )}
         <TextLink href="/contact">Contact me about this project</TextLink>
-        {next ? <TextLink href={`/work/${next.slug}`}>{next.name} →</TextLink> : <span />}
+        {next ? (
+          <TextLink href={`/work/${next.slug}`}>
+            <span className="sr-only">Next project: </span>
+            {next.name}
+            <span aria-hidden="true"> →</span>
+          </TextLink>
+        ) : (
+          <span />
+        )}
       </nav>
     </article>
   );

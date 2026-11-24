@@ -2,12 +2,16 @@ import { getSiteContent } from '@/lib/server/content';
 import { PageHeader, Section, TextLink } from '@/components/site/ui';
 import { ContactForm } from '@/components/site/ContactForm';
 import { CopyButton } from '@/components/site/CopyButton';
+import { isEmailAddress } from '@/lib/text';
 
 export const revalidate = 300;
 
 export default async function ContactPage() {
   const site = await getSiteContent();
   const { email, linkedin, github, resume } = site.links;
+  // Offer the form only when a recipient is configured; otherwise point to email.
+  // (If the email provider itself fails, the API says so and the form shows the email.)
+  const formAvailable = isEmailAddress(process.env.CONTACT_EMAIL);
 
   return (
     <>
@@ -56,7 +60,25 @@ export default async function ContactPage() {
         </Section>
 
         <Section id="message" title="Send a message">
-          <ContactForm fallbackEmail={email} />
+          {formAvailable ? (
+            <ContactForm fallbackEmail={email} />
+          ) : (
+            <p className="border border-primary/30 p-5 text-base text-primary/95">
+              The contact form is not available right now.
+              {email ? (
+                <>
+                  {' '}
+                  Please email{' '}
+                  <a href={`mailto:${email}`} className="underline decoration-primary/50 underline-offset-4">
+                    {email}
+                  </a>{' '}
+                  instead.
+                </>
+              ) : (
+                ' Please use LinkedIn or GitHub instead.'
+              )}
+            </p>
+          )}
         </Section>
       </div>
     </>

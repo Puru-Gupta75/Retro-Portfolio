@@ -3,7 +3,7 @@ import { z } from 'zod';
 /**
  * Contact form payload (validated on the server; the client mirrors the
  * same limits). `website` is a honeypot that people never see or fill;
- * `elapsedMs` is how long the form was open before sending.
+ * `elapsedMs` is the time from the visitor's first input to sending.
  */
 export const CONTACT_LIMITS = {
   name: 100,
@@ -13,24 +13,35 @@ export const CONTACT_LIMITS = {
   message: 5000,
 } as const;
 
-/** Submissions faster than this are treated as automated. */
+/** Submissions faster than this are asked to wait and resend (never dropped silently). */
 export const MIN_FILL_TIME_MS = 2500;
 
+/** Removes control characters (incl. CR/LF) from single-line fields used in email headers. */
+const singleLine = (value: string) => value.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+
 export const ContactSchema = z.object({
-  name: z.string().trim().min(1, 'Enter your name.').max(CONTACT_LIMITS.name, `Use at most ${CONTACT_LIMITS.name} characters.`),
+  name: z
+    .string()
+    .transform(singleLine)
+    .pipe(z.string().min(1, 'Enter your name.').max(CONTACT_LIMITS.name, `Use at most ${CONTACT_LIMITS.name} characters.`)),
   email: z
     .string()
     .trim()
     .max(CONTACT_LIMITS.email, 'That email address is too long.')
     .pipe(z.email('Enter a valid email address, like name@example.com.')),
-  subject: z.string().trim().max(CONTACT_LIMITS.subject, `Use at most ${CONTACT_LIMITS.subject} characters.`).optional().default(''),
+  subject: z
+    .string()
+    .transform(singleLine)
+    .pipe(z.string().max(CONTACT_LIMITS.subject, `Use at most ${CONTACT_LIMITS.subject} characters.`))
+    .optional()
+    .default(''),
   message: z
     .string()
     .trim()
     .min(CONTACT_LIMITS.messageMin, `Write at least ${CONTACT_LIMITS.messageMin} characters.`)
     .max(CONTACT_LIMITS.message, `Use at most ${CONTACT_LIMITS.message} characters.`),
   website: z.string().optional().default(''),
-  elapsedMs: z.number().int().nonnegative().optional(),
+  elapsedMs: z.number().int().nonnegative(),
 });
 
 export type ContactInput = z.infer<typeof ContactSchema>;
@@ -52,9 +63,14 @@ export function parseContact(body: unknown): { ok: true; data: ContactInput } | 
   return { ok: false, errors };
 }
 
-/** True when a submission looks automated (honeypot filled or sent too fast). */
-export function looksAutomated(data: Pick<ContactInput, 'website' | 'elapsedMs'>): boolean {
-  return (data.website ?? '').trim() !== '' || (typeof data.elapsedMs === 'number' && data.elapsedMs < MIN_FILL_TIME_MS);
+/** True when the honeypot was filled: an automated submission, dropped silently. */
+export function isHoneypotFilled(data: Pick<ContactInput, 'website'>): boolean {
+  return (data.website ?? '').trim() !== '';
+}
+
+/** True when the form was sent implausibly fast; the visitor is asked to resend. */
+export function isTooFast(data: Pick<ContactInput, 'elapsedMs'>): boolean {
+  return data.elapsedMs < MIN_FILL_TIME_MS;
 }
 
 export function escapeHtml(text: string): string {

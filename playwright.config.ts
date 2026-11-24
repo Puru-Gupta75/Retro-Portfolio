@@ -34,6 +34,9 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       CONTENT_FIXTURE_DIR: process.env.CONTENT_FIXTURE_DIR ?? 'e2e/fixtures',
+      // A recipient enables the form; no RESEND_API_KEY, so the API answers 503
+      // and never calls the real email provider. Build with the same value.
+      CONTACT_EMAIL: process.env.CONTACT_EMAIL ?? 'inbox@example.com',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

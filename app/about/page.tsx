@@ -13,7 +13,7 @@ export default async function AboutPage() {
         title="About"
         intro={
           <>
-            <p className="font-mono uppercase tracking-wider text-primary">{site.role}</p>
+            {site.role && <p className="font-mono uppercase tracking-wider text-primary">{site.role}</p>}
             {site.tagline && <p className="mt-3">{site.tagline}</p>}
           </>
         }
@@ -84,8 +84,8 @@ export default async function AboutPage() {
       {site.achievements.length > 0 && (
         <Section id="activities" title="Leadership and activities">
           <ul className="space-y-3">
-            {site.achievements.map((item) => (
-              <li key={item} className="flex gap-3 text-base text-primary/95">
+            {site.achievements.map((item, i) => (
+              <li key={`${i}-${item}`} className="flex gap-3 text-base text-primary/95">
                 <span aria-hidden="true" className="text-primary/80">
                   ▸
                 </span>

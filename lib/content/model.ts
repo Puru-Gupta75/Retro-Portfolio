@@ -91,7 +91,8 @@ const SKILL_GROUP_LABELS: Record<string, string> = {
 export const FALLBACK_SITE_CONTENT: SiteContent = {
   name: 'PURU GUPTA',
   handle: 'PURU_GUPTA',
-  role: 'Software developer',
+  // Neutral: the positioning line is the owner's decision (D-3).
+  role: '',
   tagline: '',
   skills: [],
   experience: [],
@@ -142,7 +143,7 @@ export function mapSiteContent(config: Record<string, Doc | null | undefined>): 
   return {
     name: displayText(handle),
     handle,
-    role: displayText(identity.profileRole) || displayText(identity.systemTagline) || FALLBACK_SITE_CONTENT.role,
+    role: displayText(identity.profileRole),
     tagline: displayText(identity.profileTagline),
     skills,
     experience,

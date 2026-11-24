@@ -4,6 +4,69 @@ Newest first. Record every significant change, decision, and the docs it affects
 
 ---
 
+## 2026-11-24 · Phase 4: motion and performance (local commit, not deployed)
+
+**Why:** [MODERNISATION_PLAN.md §14](MODERNISATION_PLAN.md#14-prioritised-implementation-roadmap), Phase 4, plus the Phase 3 code-review fixes. Most of the motion work landed in Phase 2: the boot sequence (≈ 2.4 s), lens opt-in, removal of flicker and flashes, reduced-motion handling and motion tokens. Phase 4 finishes it and measures the result.
+
+### Phase 3 review fixes
+
+| Issue | Fix |
+|---|---|
+| A Firestore outage would be cached as the live site (fallback copy, 404 on every case study) | `lib/server/content.ts`: fallbacks only at build time or with no content source configured; at request time errors are re-thrown, so ISR keeps the last good page. Reads are cached across requests with `unstable_cache` (tag `public-content`, 5 min), so random slugs, OG images and the sitemap don't each read Firestore. Admin saves and syncs call `refreshPublicContent()` (`revalidateTag` + `revalidatePath`; never throws, and runs after the sync history write) |
+| Fast human senders were told "sent" while the message was dropped | Only a filled honeypot is dropped silently. A too-fast submission gets a visible 400 ("please wait a moment and send again"). Timing is measured from the first input and is required |
+| /work, /about, /contact and /lab shared the home page's OG URL and title | Each section layout sets its own `canonical` and `openGraph` (url, title, description, siteName); the root sets canonical `/` |
+| Minor | Rate-limit key is HMAC-SHA-256 with a key derived from the server secret; IPv6 is grouped by /64; falls back to a per-instance limit if Firestore errors. Name and subject are stripped of control characters (no header injection). The form posts with `method="post"` and stays disabled until hydration (no personal data in a URL). Tighter email validation (no `?`/`&` in the domain). The form is shown only when a recipient is configured. The fallback role and site description are neutral (D-3 is open). Unknown-slug OG image returns 404. The summary landmark is never empty. Previous/next links are labelled for screen readers, with arrows hidden. CopyButton timers are cleaned up and repeat copies re-announced. List keys include the index. Sitemap guards invalid dates |
+
+### Phase 4 changes
+
+- **Route transitions:** the route slot is keyed by path, so the 200 ms content fade (`--motion-page`, opacity only, `fill-mode: backwards`) replays on every navigation. A mode switch on the same path keeps the key.
+- **Transitions:** `transition-all` (which also animates layout properties) became `transition-colors` in every component that doesn't scale on press.
+- **Alert dialog:** its fade is aligned with its 300 ms unmount, and its accent underline uses `transform: scaleX` instead of animating `width`.
+
+### Measured: live original vs new build
+
+Method: `perf.cjs` (scratch tool), headless Edge, returning visitor (boot excluded), median of 3 loads.
+- **Mobile profile:** 390 px wide, 4× CPU slowdown, 150 ms latency, 1.6 Mbps.
+- **Live:** `portfolio-puru-gupta.vercel.app`, served from Vercel's CDN.
+- **New build:** `next start` on this machine, with the owner's public content as a local fixture.
+
+The servers differ, so treat these as indicative. Phase 7 will repeat them on a preview deployment.
+
+| Page, profile | Metric | Live original | New build |
+|---|---|---|---|
+| Home, mobile | FCP | 2072 ms | **944 ms** |
+| Home, mobile | LCP | 2312 ms | **1148 ms** |
+| Home, mobile | CLS | **0.171** (fails the 0.1 target) | **0.002** |
+| Home, mobile | TBT | 125 ms | 117 ms |
+| Work/Archive, mobile | LCP | 2460 ms | **1056 ms** |
+| Work/Archive, mobile | CLS | 0.004 | 0.002 |
+| All pages | JS transferred | 212 KB | **205 KB** |
+| Home, desktop | LCP | 272 ms | 320 ms (now a server-rendered hero with a photo, not an empty shell) |
+| First visit, any route | Boot before content | 9.4–11.1 s (design audit) | **≤ 2.4 s, home first visit only; none on deep links or with reduced motion** |
+| Scroll /work, desktop, effects on, lens off | FPS | 53.8 | 54.4 |
+| Scroll, lens on | FPS | 54.9 | 54.5 |
+| Scroll, effects off | FPS | 53.8 | 54.1 |
+
+The scroll FPS is capped by the headless compositor (about 55 fps), so it shows no regression but can't show the lens filter's GPU cost. The lens is now **off by default** and limited to the main content wrapper at md and up.
+
+### Verification (run locally)
+
+- `npm test`: **47/47 pass**.
+- `tsc`: **0 errors**.
+- Lint: **48 errors, 23 warnings** (at the ceiling).
+- Build: passes, with no warnings.
+- **`npx playwright test`: 100/100 pass** (desktop and mobile, Edge). New since Phase 3: a too-fast submission gets a visible 400; per-section canonical and `og:url`; a published case study renders while a draft never appears (page or API); unique client IPs per API test so reruns don't trip the rate limit.
+
+**Owner docs:** [content/case-study-drafts.md](content/case-study-drafts.md). These are evidence-cited drafts for PrepWise, Social-Lens and AMBER_OS. Every claim has a source, and missing facts are marked "OWNER TO CONFIRM / SUPPLY". **Not published.**
+
+**Deployment notes:**
+- `CONTACT_EMAIL` enables the form.
+- Add a Firestore TTL policy on `rateLimits.expiresAt`.
+
+Both are in the release checklist.
+
+---
+
 ## 2026-11-24 · Phase 3: public portfolio (local commit, not deployed)
 
 **Why:** [MODERNISATION_PLAN.md §14](MODERNISATION_PLAN.md#14-prioritised-implementation-roadmap), Phase 3 (wireframes W2–W6, H-05, SEC-11, 4.1 SEO), plus the Phase 2 code-review fixes.

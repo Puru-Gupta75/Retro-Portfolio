@@ -7,7 +7,7 @@ import { getDb } from '@/utils/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
 import { safetyLogger } from '@/lib/safety/logger';
 import { reconcileSyncScope } from '@/lib/sync/scope';
-import { revalidatePath } from 'next/cache';
+import { refreshPublicContent } from '@/lib/server/revalidate';
 
 export type SyncTrigger = 'ADMIN' | 'CRON';
 
@@ -97,9 +97,6 @@ export async function runSync(trigger: SyncTrigger): Promise<SyncResult> {
     }
   }
 
-  // Refresh the statically rendered public pages with the synced data.
-  revalidatePath('/', 'layout');
-
   const duration = Date.now() - startTime;
   await getDb().collection('syncHistory').doc(syncId).set({
     syncId,
@@ -112,6 +109,9 @@ export async function runSync(trigger: SyncTrigger): Promise<SyncResult> {
     apiCallsUsed,
     timestamp: FieldValue.serverTimestamp(),
   });
+
+  // Refresh the public pages with the synced data (after the history write, never throws).
+  refreshPublicContent();
 
   await safetyLogger.action(`Sync completed: ${itemsProcessed} projects, ${activitiesCreated} activities.`);
 
