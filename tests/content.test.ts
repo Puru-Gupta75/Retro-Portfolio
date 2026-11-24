@@ -161,6 +161,11 @@ test('rate-limit keys: keyed hash, IPv6 grouped by /64', () => {
   assert.equal(ipv6Prefix64('::1'), '0:0:0:0::/64');
   assert.equal(clientIp(new Headers({ 'x-forwarded-for': '2001:db8:1:2::99, 10.0.0.1' })), '2001:db8:1:2::/64');
   assert.equal(clientIp(new Headers({ 'x-real-ip': '203.0.113.7' })), '203.0.113.7');
+  // IPv4-mapped addresses keep their own bucket (no collapse into 0:0:0:0::/64).
+  assert.equal(clientIp(new Headers({ 'x-real-ip': '::ffff:203.0.113.7' })), '203.0.113.7');
+  assert.equal(clientIp(new Headers({ 'x-real-ip': '::FFFF:198.51.100.9' })), '198.51.100.9');
+  assert.notEqual(clientIp(new Headers({ 'x-real-ip': '::ffff:203.0.113.7' })), clientIp(new Headers({ 'x-real-ip': '::ffff:203.0.113.8' })));
+  assert.equal(clientIp(new Headers({ 'x-real-ip': 'garbage:value' })), 'garbage:value', 'unparseable keyed whole');
 });
 
 test('rate limiter: fixed window, per key, resets next window', async () => {

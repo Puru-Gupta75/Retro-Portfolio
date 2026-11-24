@@ -1,4 +1,5 @@
 import { createHash, createHmac } from 'node:crypto';
+import { isIPv4, isIPv6 } from 'node:net';
 
 /**
  * Fixed-window rate limiting shared across serverless instances.
@@ -116,5 +117,12 @@ export function ipv6Prefix64(ip: string): string {
  */
 export function clientIp(headers: { get(name: string): string | null }): string {
   const ip = headers.get('x-real-ip') || headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  return ip.includes(':') ? ipv6Prefix64(ip) : ip;
+  // IPv4-mapped / IPv4-compatible IPv6 ("::ffff:203.0.113.7"): key by the IPv4 address,
+  // otherwise every such client would collapse into one shared /64 bucket.
+  const embedded = /^(?:::ffff:|::)(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
+  if (embedded && isIPv4(embedded[1])) return embedded[1];
+  if (isIPv4(ip)) return ip;
+  // Only well-formed native IPv6 is grouped by /64; anything unparseable is keyed whole.
+  if (isIPv6(ip.split('%')[0])) return ipv6Prefix64(ip);
+  return ip;
 }
