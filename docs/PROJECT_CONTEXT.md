@@ -1,6 +1,6 @@
 # Project Context — Retro Portfolio ("AMBER_OS")
 
-> Source of truth for how this repository works. Baseline audited on 2026-11-14 at commit `647df8f`.
+> Source of truth for how this repository works. Baseline audited on 2026-11-14 at commit `647df8f`; pages and interactions updated for **AMBER_OS 2.0** on 2026-11-24 (branch `redesign/amber-os-2`). Technical baseline for the redesign: [CURRENT_STATE_AUDIT.md](CURRENT_STATE_AUDIT.md). Interactions in detail: [FUNCTIONAL_SPECIFICATION.md](FUNCTIONAL_SPECIFICATION.md).
 > Companion docs: [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) · [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · [UPGRADE_ROADMAP.md](UPGRADE_ROADMAP.md) · [PROJECT_CHANGELOG.md](PROJECT_CHANGELOG.md) · agent rules in [../AGENTS.md](../AGENTS.md).
 > The root [README.md](../README.md) is older marketing-style documentation and contains stale statements (see "README drift" at the end).
 
@@ -108,12 +108,12 @@ Uptime is derived (`systemStore.getUptime()`); there is no global per-second sto
 
 | Route | Purpose | Main components | Data |
 |---|---|---|---|
-| `/` | Identity, CTAs, selected work, experience snapshot, skills, contact strip (server component, ISR 300 s) | components/site/*, PersonJsonLd | lib/server/content.ts |
-| `/work` (was `/archive`, 308) | Project cards (one link each) | ProjectCard (components/site/ui.tsx) | lib/server/content.ts |
-| `/work/[slug]` | Shareable case study: summary panel, links, features, architecture, technology, optional published case study, prev/next | app/work/[slug]/page.tsx, opengraph-image | lib/server/content.ts |
-| `/about` (was `/profile`, 308) | Role, résumé, experience, skills, education, activities | components/site/ui.tsx | lib/server/content.ts |
+| `/` | System entry (name, role, CTAs, CRT portrait, binary-of-name backdrop), module tiles with real counts, selected work, repository activity (real last-update dates), experience, skills, contact strip (server component, ISR 300 s) | components/site/*, PersonJsonLd | lib/server/content.ts |
+| `/work` (was `/archive`, 308) | Repository: category filter and Grid / Timeline view (radio groups, URL `?cat=&view=`, result status); cards with ID, category, featured, stack, live/source availability | RepositoryExplorer, ProjectCard; lib/content/repository.ts | lib/server/content.ts |
+| `/work/[slug]` | Shareable case study: summary panel, links, features, architecture, technology, optional published case study, Dossier index (documented vs not written yet), prev/next | app/work/[slug]/page.tsx, opengraph-image | lib/server/content.ts |
+| `/about` (was `/profile`, 308) | Profile readout, résumé, experience timeline, skills Tree / Matrix (matrix marks only stack-listed skills), education, activities | SkillArchitecture; lib/content/skills.ts | lib/server/content.ts |
 | `/contact` (was `/uplink`, 308) | Visible email + copy, links, accessible form | ContactForm, CopyButton | POST /api/contact |
-| `/lab` (was `/system`, 308) | Display settings, command terminal (md+), browser diagnostics, reset (with confirmation) | DisplaySettings, SystemLogs, CommandTerminal, SystemMetrics, SystemActions | systemStore |
+| `/lab` (was `/system`, 308) | Display settings, command terminal (md+) with a visible command reference, browser diagnostics (each reading names its source; pause control), reset (with confirmation) | DisplaySettings, SystemLogs, CommandTerminal, SystemMetrics, SystemActions | systemStore |
 | `/admin` | Server-checked admin (no terminal gate): sign-in (optional TOTP), dashboard tabs Overview / Projects & case studies / Site content / Security; strict nonce CSP; noindex | AdminLogin, AdminDashboard, ProjectEditor, SiteConfigEditor | /api/admin/* (login, logout, sessions, mfa, overview, projects, project/update, site-config, sync) |
 | any unknown path | ANOMALY mode: visible exits (home, work, terminal) plus a red terminal with `help/status/fix/home/play/leaderboard/clear` | AnomalyTerminal, games/* | /api/leaderboard |
 
@@ -121,8 +121,8 @@ Uptime is derived (`systemStore.getUptime()`); there is no global per-second sto
 
 ### Global interactions
 - Single-key shortcuts were removed in Phase 2 (WCAG 2.1.4).
-- **Ctrl/Cmd+K:** command palette (`go <page>`, `status`, `about`, `help`, `clear`, `exit`; `play` shows a "locked" alert). It has its own mini-parser and is separate from the command engine.
-- **Terminal commands** (`lib/command/registry.ts`): `help`, `status`, `fix`, `home`, `go <page>`, `clear|cls`, `play <snake|pong|runner|memory>`, `leaderboard|scores|lb <game>`.
+- **Ctrl/Cmd+K:** command palette (native modal dialog, APG combobox): pages, projects, display settings, and `go <page>`. It navigates; it does not run terminal commands.
+- **Terminal commands** (`lib/command/registry.ts`): `help`, `status` (real session facts only), `fix`, `home`, `work`, `about`, `contact`, `lab`, `go <page>`, `clear|cls`, `play <snake|pong|runner|memory>`, `leaderboard|scores|lb <game>`.
 - **Games:** Snake, Pong and Runner (canvas, keyboard only) and Memory (DOM, click/touch). The player enters a handle, then the score is POSTed to `/api/leaderboard`.
 - **Audio:** WebAudio synth clicks, hovers and startup sweep (off by default). Games use a separate `GameAudio` class that creates a new `AudioContext` per sound and ignores the global audio toggle.
 

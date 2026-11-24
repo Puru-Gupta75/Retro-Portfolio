@@ -4,6 +4,33 @@ Newest first. Record every significant change, decision, and the docs it affects
 
 ---
 
+## 2026-11-24 · AMBER_OS 2.0 redesign (branch `redesign/amber-os-2`, local only)
+
+**Why:** the owner's brief. Phases 2–7 made the site clear but plain; 2.0 restores the old site's character (CRT, amber, RGB split, brackets, IDs, metadata, filters, timeline, skill tree) while keeping the new structure, accessibility and honesty rules.
+
+- **Research and audits:**
+  - [RESEARCH_AND_EVIDENCE_REGISTER.md](RESEARCH_AND_EVIDENCE_REGISTER.md): 60 sources, with classified findings and contrast calculations;
+  - [CURRENT_STATE_AUDIT.md](CURRENT_STATE_AUDIT.md);
+  - [REDESIGN_COMPARATIVE_AUDIT.md](REDESIGN_COMPARATIVE_AUDIT.md): old vs new, the honesty audit and a restoration list.
+- **Design system:** solid text tokens (body `#ECA301`, meta `#CA8C03`); voice rule (mono for the system, Space Grotesk for the person); panels, corner brackets, rule headings, bracket buttons, chips, status glyphs, radio-group segmented control, CRT portrait, binary-of-name backdrop, static RGB split; 240 ms "signal lock" route entrance; softer vignette; bezel. All of it responds to Effects off and Reduce motion. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+- **Pages:**
+  - Home: system entry, module tiles with real counts, repository activity from real dates.
+  - Work: category filter and Grid / Timeline view (radio groups, URL state, status count; timeline by last repository update).
+  - Cards: ID, category, featured, live / source availability.
+  - Case studies: dossier panel and Dossier index (documented vs not written yet).
+  - About: profile readout, experience timeline, skills Tree / Matrix.
+  - Contact: console panels.
+  - Lab: shared header, visible command reference, honest diagnostics with sources and a pause control.
+- **Honesty fixes:** removed the random trace IDs and invented failure messages from the 404 top bar, the hard-coded location, the terminal `status` "MEMORY: NOMINAL / CORRUPTED" line and the `fix` "integrity nominal" reply. Added terminal page commands (`work`, `about`, `contact`, `lab`). The top-bar clock and the Lab readings stop under Reduce motion.
+- **Decisions:** [DESIGN_DECISION_LOG.md](DESIGN_DECISION_LOG.md). **Behaviour:** [FUNCTIONAL_SPECIFICATION.md](FUNCTIONAL_SPECIFICATION.md). **Verification:** [ACCESSIBILITY_AUDIT.md](ACCESSIBILITY_AUDIT.md), [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md), [QA_REPORT.md](QA_REPORT.md).
+- **Verification:**
+  - unit 69 / 69; tsc clean; lint 42 / 16 (at the ceiling);
+  - public e2e 123 passed / 3 skipped (axe WCAG 2.2 AA on every route, effects on and off);
+  - layout: 66 cases with 0 overflow and 0 targets under 24 px;
+  - throttled-mobile LCP 1.1–1.4 s, CLS 0.
+- **Code review:** two rounds; every Important finding was fixed.
+- **Owner decisions:** a project "built" date for a true timeline; case-study content; CRT effects on by default; push vs replace for filter history; whether to show a public activity feed; owner text stored in capitals.
+
 ## 2026-11-24 · Phase 7: local validation (local commit, not deployed)
 
 **Why:** plan §14 Phase 7 and §15. Only the local half is done; the preview and production deploy wait for D-1, D-2 and D-12. Full report: [modernisation/phase-7-local-validation.md](modernisation/phase-7-local-validation.md).

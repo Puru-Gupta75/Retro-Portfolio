@@ -22,6 +22,12 @@ test('normaliseTech keeps short and symbol names distinct', () => {
   assert.equal(normaliseTech('JS'), 'javascript');
   assert.equal(normaliseTech('JavaScript'), 'javascript');
   assert.equal(normaliseTech('Three.js'), 'three');
+  assert.equal(normaliseTech('React@18'), 'react');
+  assert.equal(normaliseTech('node-20'), 'node');
+  assert.equal(normaliseTech('React 18.x'), 'react');
+  assert.equal(normaliseTech('SCSS'), 'scss');
+  assert.equal(normaliseTech('PostCSS'), 'postcss');
+  assert.equal(normaliseTech('constructor'), 'constructor', 'no prototype lookups');
 });
 
 test('stackHasSkill matches whole technologies only', () => {

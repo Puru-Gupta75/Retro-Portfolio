@@ -632,14 +632,13 @@ html[data-boot='pending'] .app-root {
   .btn::before { content: "["; content: "[" / ""; opacity: 0.7; }
   .btn::after { content: "]"; content: "]" / ""; opacity: 0.7; }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .btn:disabled:hover { background-color: transparent; }
-  .btn:hover { background-color: color-mix(in srgb, var(--color-primary) 12%, transparent); }
+  .btn:hover:not(:disabled) { background-color: color-mix(in srgb, var(--color-primary) 12%, transparent); }
   .btn-primary {
     background-color: var(--color-primary);
     border-color: var(--color-primary);
     color: #000;
   }
-  .btn-primary:hover { background-color: var(--color-glow); }
+  .btn-primary:hover:not(:disabled) { background-color: var(--color-glow); }
 
   /* Tags and availability badges. */
   .chip {
@@ -707,6 +706,8 @@ html[data-boot='pending'] .app-root {
     user-select: none;
   }
   .segmented label:hover { background-color: color-mix(in srgb, var(--color-primary) 10%, transparent); }
+  fieldset:disabled .segmented label { cursor: default; }
+  fieldset:disabled .segmented label:hover { background-color: transparent; }
   .segmented input:checked + label {
     background-color: var(--color-primary);
     border-color: var(--color-primary);

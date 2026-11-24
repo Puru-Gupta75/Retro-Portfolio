@@ -74,7 +74,7 @@ export function SkillArchitecture({ skills, projects }: { skills: SkillGroup[]; 
                     Skill
                   </th>
                   {projects.map((p) => (
-                    <th key={p.slug} scope="col" className="p-3 text-left text-xs uppercase tracking-[0.12em] text-primary">
+                    <th key={p.slug} scope="col" className="max-w-[14ch] break-words p-3 text-left align-bottom text-xs uppercase tracking-[0.12em] text-primary">
                       {p.name}
                     </th>
                   ))}

@@ -84,7 +84,7 @@ function ExplorerView({
   categories: Category[];
   cat: string;
   view: RepoView;
-  /** Absent before hydration: the inputs render in their default state. */
+  /** Absent before hydration (and without JavaScript): the controls render disabled in their default state. */
   onChange?: (next: { cat?: string; view?: RepoView }) => void;
 }) {
   const ids = useId();
@@ -96,7 +96,7 @@ function ExplorerView({
   return (
     <div>
       <div className="panel mb-8 flex flex-col gap-6 p-4 md:p-5 lg:flex-row lg:items-end lg:justify-between">
-        <fieldset className="min-w-0">
+        <fieldset className="min-w-0" disabled={!onChange}>
           <legend className="sys-label mb-3">
             <span aria-hidden="true">&gt; </span>Filter by category
           </legend>
@@ -116,7 +116,7 @@ function ExplorerView({
           </div>
         </fieldset>
 
-        <fieldset className="min-w-0">
+        <fieldset className="min-w-0" disabled={!onChange}>
           <legend className="sys-label mb-3">
             <span aria-hidden="true">&gt; </span>View
           </legend>

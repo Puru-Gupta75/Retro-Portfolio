@@ -1,4 +1,82 @@
-# Design System — "The Phosphor Ghost" (as implemented)
+# Design System: AMBER_OS 2.0
+
+> **Current as of 2026-11-24** (branch `redesign/amber-os-2`). This first section is the source of truth. Everything from "Design System: The Phosphor Ghost (historical)" down describes the code as it was on 2026-11-14 and is kept for history.
+>
+> Evidence for the rules below: [RESEARCH_AND_EVIDENCE_REGISTER.md](RESEARCH_AND_EVIDENCE_REGISTER.md). Decisions and alternatives: [DESIGN_DECISION_LOG.md](DESIGN_DECISION_LOG.md).
+
+## AMBER_OS 2.0
+
+### Principles
+1. **Character.** A retro-futuristic amber terminal: phosphor glow, scanlines, RGB split on display type, corner brackets, system labels, numbered navigation.
+2. **Clarity.** Every page works for someone who never touches the terminal. Headings and reading text are plain language in sentence case.
+3. **Function.** Every control does something, and every status is a real state. Diagnostics are real browser readings, with their source shown. Anything decorative is `aria-hidden` and never looks like a measurement.
+
+### Voice rule (typography)
+| Voice | Font | Used for |
+|---|---|---|
+| **The system** | JetBrains Mono | Labels (`.sys-label`), metadata, IDs, tags, navigation, buttons, terminal, diagnostics |
+| **The person** | Space Grotesk | Names, page and card headings, reading text (`.prose-text`: 17 px, 1.65 line height, max 68ch) |
+
+Rules:
+- Uppercase and wide letter-spacing only for short mono labels.
+- Reading text is never letter-spaced. The site never changes the case of owner content. Some content is stored in capitals in the database; that is flagged for the owner in REDESIGN_COMPARATIVE_AUDIT.md.
+
+### Colour tokens (`app/globals.css`, solid colours, never alpha for text)
+| Token / utility | Value | Contrast on `#0D0D0D` / `#131313` | Use |
+|---|---|---|---|
+| `--color-primary` / `text-primary` | `#FFB000` | 10.6 / 10.1:1 | Headings, links, active states |
+| `--color-body` / `text-body` | `#ECA301` (92 %) | ≈ 9.1 / 8.7:1 | Reading text, values |
+| `--color-meta` / `text-meta` | `#CA8C03` (78 %) | ≈ 6.7 / 6.4:1 | Labels, dates, metadata, hints |
+| `--color-faint` / `text-faint` | `#6E4E08` (40 %) | ≈ 2.4:1 | **Decoration only.** Never meaningful text |
+| `--color-ok` / `text-ok` | `#4ADE80` | ≈ 12:1 | Real "available / live" states (always with a glyph and text) |
+| `--color-err` / `text-err` | `#FF6B5E` | ≈ 7:1 | Errors, offline (with a glyph and text). Never flashes |
+| `--color-glow` | `#FFD580` | — | Hover fill, focus ring |
+| `--color-surface` / `--color-surface-2` | `#131313` / `#1A1A1A` | — | Panels |
+| Black on amber | `#000` on `#FFB000` | 11.5:1 | Primary buttons, checked options |
+
+The legacy `text-primary/NN` and `opacity-*` overrides in `globals.css` remain only for older Lab and terminal components; new code uses the tokens above.
+
+### Component language (`@layer components` in `globals.css`, React in `components/site/ui.tsx`)
+| Class / component | What it is | Notes |
+|---|---|---|
+| `PageHeader` | `AMBER_OS://SECTION` label, `> Title` with RGB split, intro, optional facts line | The `>` and path are `aria-hidden` |
+| `Section` + `.rule-heading` | `> SECTION ─ ─ ─` module heading (h2) | The `title` is the accessible name |
+| `.panel`, `.corners` | Hairline panel; corner brackets drawn with background gradients | No extra DOM, no layout cost |
+| `.btn`, `.btn-primary` (`ButtonLink`) | `[ LABEL ]` buttons, ≥ 44 px | Brackets are generated content with empty alt text (`content: "[" / ""`), with a plain fallback first. Disabled: 55 % opacity, no hover |
+| `.chip` (`Tag`) | Technology tag | |
+| `.status`, `.status-ok`, `.status-idle`, `.status-err` | `● LIVE`, `○ NOT LINKED`, `■ OFFLINE` | Shape + text + colour (WCAG 1.4.1) |
+| `.segmented` | Single-choice control on native radios in a `fieldset` / `legend` | Checked = black on amber **and** `[■]` glyph. Forced colours: `Highlight`. Disabled fieldset = inactive look |
+| `ProjectCard`, `.repo-card` | ID, category, featured, summary, stack, availability, "Open dossier" | One link (the title) stretched over the card |
+| `RepoMeta`, `Availability` | `ID: … CAT: …`; live demo and source status | Real data only. "Source not linked" never says "private" |
+| `.crt-photo` | Portrait with amber tint, scanlines and vignette | Static filter; off with Effects off |
+| `.binary-backdrop` | Hero background: the owner's name in 8-bit ASCII | Text comes from `data-bits` through `::before`, so it is never page text |
+| `.chromatic-strong` | RGB split + glow on display headings | Static `text-shadow`, display sizes only |
+
+### Effects layer
+- **CRT overlay** (`components/CrtOverlay.tsx`): glow, curvature, scanlines, vignette, glass and bezel. It is fixed, inert and `aria-hidden`, hidden under 640 px, and none of the layers animate. The vignette was softened so text at the edges keeps its contrast.
+- **Motion:** route entrance `signal-lock` lasts 240 ms (small horizontal jitter, transform and opacity only). The hero caret blinks twice a second. There is no flashing and no animated filter, shadow or blur.
+- **Controls:**
+  - **Effects off** (`data-effects="off"`) removes the overlay, glow, RGB split, photo tint, backdrop, caret blink and route jitter.
+  - **Reduce motion** (OS or site setting) stops every animation, and also pauses the Lab readings.
+  - **Effects quality Low** turns off glow and lightens the scanlines.
+
+### Layout
+The shell is unchanged:
+- fixed top bar (48 px);
+- desktop left rail (192 px), with a footer in normal flow that shows real Online / FX / Motion state;
+- mobile bottom tab bar with safe-area padding.
+
+Content is up to `max-w-6xl`, and reading text is up to 68ch.
+
+### Honesty rules (enforced in review)
+- Show measured values only with their source (Lab → Diagnostics).
+- Dates are labelled for what they are: "last repository update", never a start, ship or release date.
+- Missing content is shown as missing: the case-study "Dossier index" uses `○ not written yet`. Nothing is written on the owner's behalf.
+- Decorative strings (`AMBER_OS://`, `IMG_01`, `ID::HANDLE`) are `aria-hidden` and never look like readings.
+
+---
+
+# Design System: The Phosphor Ghost (historical)
 
 > Documents what the code **actually does** as of 2026-11-14, next to the original intent in `Data_Backup/design/DESIGN.md`. Where they differ, the gap is flagged. Treat **Intent** as the target and **Implemented** as the baseline.
 

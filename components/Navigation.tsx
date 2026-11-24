@@ -65,7 +65,7 @@ export const Navigation: React.FC = () => {
         anomaly ? 'border-red-500/30' : 'border-primary/20',
       ].join(' ')}
     >
-      <ul className="flex md:min-h-0 md:flex-1 md:flex-col md:justify-center md:gap-1 md:px-4">
+      <ul className="flex md:min-h-0 md:flex-1 md:overflow-y-auto md:flex-col md:justify-center md:gap-1 md:px-4">
         {items.map((item) => {
           const active = !anomaly && isActivePath(pathname, item.path);
           return (

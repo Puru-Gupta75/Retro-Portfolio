@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { systemStore } from '@/store/useSystemStore';
 import { DisplaySettings } from './DisplaySettings';
+import { useSystem } from '@/context/SystemContext';
 
 function formatUptime(seconds: number): string {
   const h = Math.floor(seconds / 3600);
@@ -23,6 +24,7 @@ export const HUD: React.FC = () => {
   const [systemMode, setSystemMode] = useState(() => systemStore.getState().systemMode);
   const [anomalyRoute, setAnomalyRoute] = useState(() => systemStore.getState().anomalyRoute);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const { reducedMotion } = useSystem();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -32,9 +34,11 @@ export const HUD: React.FC = () => {
       setUptime(systemStore.getUptime());
     };
     tick();
+    // Reduce motion also stops this auto-updating readout (WCAG 2.2.2).
+    if (reducedMotion) return;
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [reducedMotion]);
 
   useEffect(() => {
     const sync = () => {

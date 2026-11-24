@@ -269,7 +269,8 @@ The Google Fonts specimen pages (fonts.google.com) render with JavaScript and re
 - **Principle:** WCAG 1.4.3 (F-05, F-06).
 - **Supporting sources:** S-02, S-03; Contrast calculations C-2, C-3.
 - **Repository evidence:** E-02 already raises legacy alpha to ≥ 66% (5.10:1 on `#0D0D0D`). But `opacity-10` / `opacity-20` map to 0.3 / 0.4 (≈ 1.9–2.6:1 when applied to amber text), so they are acceptable only on decoration.
-- **Implementation consequence:** Define `--text-strong #FFD580`, `--text #FFB000`, `--text-2 ≈ #B67F04` (70%), `--text-3 ≈ #A57405` (≥ 4.5:1 on `#0D0D0D` and `#131313`; 4.51:1 on `#131313` leaves no margin). Lint against `text-primary/NN` and `opacity-*` on text.
+- **Shipped (2026-11-24):** solid tokens `--color-body #ECA301` (92 %, ≈ 9.1:1 on `#0D0D0D`, 8.7:1 on `#131313`) and `--color-meta #CA8C03` (78 %, ≈ 6.7:1 and 6.4:1). Both are stronger than the proposal below, which leaves margin for the CRT vignette. `--color-faint #6E4E08` is decoration only. See docs/DESIGN_SYSTEM.md.
+- **Implementation consequence (as proposed):** Define `--text-strong #FFD580`, `--text #FFB000`, `--text-2 ≈ #B67F04` (70%), `--text-3 ≈ #A57405` (≥ 4.5:1 on `#0D0D0D` and `#131313`; 4.51:1 on `#131313` leaves no margin). Lint against `text-primary/NN` and `opacity-*` on text.
 - **Verification method:** An automated axe contrast check; a script that computes contrast from computed styles for every text node; a manual check of `--text-3` on `#131313` surfaces.
 
 ### R-02: Keep CRT layers off reading content, or budget for them
@@ -386,7 +387,8 @@ The Google Fonts specimen pages (fonts.google.com) render with JavaScript and re
 - **Status:** DESIGN DECISION.
 
 ### R-10: Filter and view state in the URL
-- **Recommendation:** Store state as `?category=ai&view=timeline`. Omit default values (All, Grid). Validate against an allow-list and fall back to defaults for unknown values. Read it in a Client Component with `useSearchParams` inside a `<Suspense>` boundary whose fallback is the full, unfiltered grid. Update it with `router.replace` (or `push`, see D-4) built from `new URLSearchParams(searchParams.toString())`.
+- **Shipped (2026-11-24):** parameters are `?cat=ai&view=timeline`. The fallback is the same explorer shell, disabled, in its default state (no layout shift). Updates use `window.history.replaceState(null, '', url)`, which Next 16 syncs into `useSearchParams` with no server round trip. Passing Next's own history state instead skips the sync (verified in a browser and in `next/dist/client/components/app-router.js`). Filter changes replace the history entry (D-4 default: replace).
+- **Recommendation (as proposed):** Store state as `?category=ai&view=timeline`. Omit default values (All, Grid). Validate against an allow-list and fall back to defaults for unknown values. Read it in a Client Component with `useSearchParams` inside a `<Suspense>` boundary whose fallback is the full, unfiltered grid. Update it with `router.replace` (or `push`, see D-4) built from `new URLSearchParams(searchParams.toString())`.
 - **Reason:** Reading the Page `searchParams` prop makes `/work` dynamic (F-49). Client-side `useSearchParams` keeps the page prerendered; only the Suspense subtree renders on the client, and a missing Suspense boundary fails the production build (F-48).
 - **Principle:** TECHNICAL FACT for the mechanics. Shareable, bookmarkable state is a DESIGN DECISION.
 - **Supporting sources:** S-35, S-36.

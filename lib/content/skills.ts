@@ -8,15 +8,20 @@
  * stack text), while a false match would claim something the data doesn't say.
  */
 
-/** Version-suffixed names that mean the same technology. */
-const ALIASES: Record<string, string> = {
-  html5: 'html',
-  css3: 'css',
-  es6: 'javascript',
-  js: 'javascript',
-  ts: 'typescript',
-  postgres: 'postgresql',
-};
+/** Names that mean the same technology, and names the css/js strip must leave alone. */
+const ALIASES = new Map<string, string>([
+  ['html5', 'html'],
+  ['css3', 'css'],
+  ['es6', 'javascript'],
+  ['js', 'javascript'],
+  ['ts', 'typescript'],
+  ['postgres', 'postgresql'],
+  ['scss', 'scss'],
+  ['postcss', 'postcss'],
+]);
+
+/** Version tokens after a space, "@" or "-": "React 18.2.0", "React@18", "node-20", "React 18.x", "v3". */
+const VERSION = /(?:\s+|[@-])v?\d+(?:\.\d+)*(?:\.x)?\b/g;
 
 /**
  * Canonical form: lower case, parentheticals and version numbers removed,
@@ -28,12 +33,13 @@ export function normaliseTech(value: string): string {
   let s = value
     .toLowerCase()
     .replace(/\([^)]*\)/g, ' ')
-    .replace(/\s+v?\d+(\.\d+)*\b/g, ' ')
+    .replace(VERSION, ' ')
     .replace(/[^a-z0-9+#]+/g, '');
-  if (ALIASES[s]) return ALIASES[s];
+  const direct = ALIASES.get(s);
+  if (direct) return direct;
   const stripped = s.replace(/(css|js)$/, '');
   if (stripped && stripped !== s) s = stripped;
-  return ALIASES[s] ?? s;
+  return ALIASES.get(s) ?? s;
 }
 
 /** True when the project's stack lists the skill (exact match after normalising). */
