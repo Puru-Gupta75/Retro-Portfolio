@@ -59,7 +59,9 @@ export const CommandPalette: React.FC = () => {
         home: '/', work: '/work', about: '/about', contact: '/contact', lab: '/lab',
         archive: '/work', profile: '/about', uplink: '/contact', system: '/lab',
       };
-      const target = aliases[args[0] ?? ''];
+      const key = args[0] ?? '';
+      // Own-property lookup only ("go constructor" must not resolve to a function).
+      const target = Object.hasOwn(aliases, key) ? aliases[key] : undefined;
       if (target) {
         router.push(target);
         setIsOpen(false);
@@ -129,7 +131,7 @@ export const CommandPalette: React.FC = () => {
               <div className="pt-4 grid grid-cols-2 gap-4 text-xs text-primary/40 font-mono uppercase tracking-tighter">
                 <div className="space-y-1">
                   <p className="text-primary/60 mb-2">:: NAVIGATION</p>
-                  <p>GO HOME | PROFILE | ARCHIVE</p>
+                  <p>GO HOME | WORK | ABOUT | CONTACT | LAB</p>
                   <p>GO UPLINK | SYSTEM</p>
                 </div>
                 <div className="space-y-1 text-right">

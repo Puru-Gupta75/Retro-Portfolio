@@ -41,7 +41,9 @@ export const DisplaySettings: React.FC<{ compact?: boolean }> = ({ compact = fal
     {
       key: 'lens',
       label: 'Lens distortion',
-      hint: 'Curved-glass distortion. Softens text; off by default.',
+      hint: settings.effects
+        ? 'Curved-glass distortion. Softens text; off by default.'
+        : 'Needs CRT effects turned on.',
       checked: settings.effects && settings.lens,
       disabled: !settings.effects,
       onChange: (v) => updateSettings({ lens: v }),

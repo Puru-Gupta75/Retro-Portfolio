@@ -14,14 +14,11 @@ export const limitsManager = {
    * Deletes oldest entries.
    */
   async pruneActivities(projectId: string) {
-    // Single-field orderBy avoids requiring a composite index.
-    // Filter by projectId in memory after fetching.
-    const snapshot = await getDb().collection('activities')
-      .orderBy('timestamp', 'desc')
-      .get();
-
-    const projectDocs = snapshot.docs.filter(
-      doc => doc.data().projectId === projectId
+    // Read only this project's activities (single-field filter, no composite
+    // index needed) instead of the whole collection; sort in memory.
+    const snapshot = await getDb().collection('activities').where('projectId', '==', projectId).get();
+    const projectDocs = [...snapshot.docs].sort(
+      (a, b) => (Number(b.get('timestamp')) || 0) - (Number(a.get('timestamp')) || 0)
     );
 
     if (projectDocs.length > MAX_ACTIVITIES_PER_PROJECT) {

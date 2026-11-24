@@ -37,7 +37,7 @@ test('server clients are initialised lazily, not at import time', () => {
   assert.ok(!/^export const db\b/m.test(fs));
   assert.match(gh, /export function getOctokit\(\)/);
   assert.ok(!/^if \(!process\.env\.GITHUB_TOKEN\)/m.test(gh));
-  assert.ok(!/^const resend = new Resend/m.test(readFileSync('app/api/uplink/route.ts', 'utf8')));
+  assert.ok(!/^const resend = new Resend/m.test(readFileSync('app/api/contact/route.ts', 'utf8')));
 });
 
 // ── Store (M-03) ────────────────────────────────────────────────────────────

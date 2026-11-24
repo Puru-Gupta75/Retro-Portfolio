@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import BootScreen from './BootScreen';
 import { HUD } from './HUD';
 import { Navigation } from './Navigation';
@@ -12,20 +11,11 @@ import { CrtOverlay, CrtLensFilter } from './CrtOverlay';
 import { systemStore } from '@/store/useSystemStore';
 import { useSystem } from '@/context/SystemContext';
 import { sounds } from '@/lib/soundEngine';
-
-const VISITED_KEY = 'amber_os_visited';
-
-function hasVisited(): boolean {
-  try {
-    return window.localStorage.getItem(VISITED_KEY) !== null;
-  } catch {
-    return true; // storage blocked: never trap the visitor behind a boot screen
-  }
-}
+import { VISITED_STORAGE_KEY } from '@/lib/settings';
 
 function markVisited(): void {
   try {
-    window.localStorage.setItem(VISITED_KEY, 'true');
+    window.localStorage.setItem(VISITED_STORAGE_KEY, 'true');
   } catch {
     /* not persisted; fine */
   }
@@ -53,7 +43,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { isBooting, setIsBooting, reducedMotion, settings } = useSystem();
   const [systemMode, setSystemMode] = useState(() => systemStore.getState().systemMode);
   const [showAnomalyFlash, setShowAnomalyFlash] = useState(false);
-  const pathname = usePathname();
 
   // System mode subscription (anomaly flash + recovery boot).
   const prevModeRef = useRef(systemMode);
@@ -67,7 +56,17 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       }
       prevModeRef.current = next;
       setSystemMode(next);
-      if (next === 'BOOT') setIsBooting(true);
+      if (next === 'BOOT') {
+        // Recovery reboot. With reduced motion, skip the animation and reload home.
+        if (osPrefersReducedMotion() || document.documentElement.dataset.motion === 'reduced') {
+          systemStore.resetAnomalyState();
+          // A full reload is intended: recovery restarts the whole app.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          window.location.href = '/';
+        } else {
+          setIsBooting(true);
+        }
+      }
     };
     const unsubscribe = systemStore.subscribe(sync);
     // Child effects (e.g. not-found switching to ANOMALY) run before this parent
@@ -79,16 +78,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     };
   }, [setIsBooting, reducedMotion, settings.effects]);
 
-  // First-visit boot: home page only (never on deep links), never with reduced motion.
+  // First-visit boot. The pre-paint script decided (home page, first visit, no
+  // reduced motion) and set data-boot="pending", so CSS already hides the page.
   useEffect(() => {
-    if (hasVisited()) return;
     markVisited();
-    if (pathname !== '/' || osPrefersReducedMotion()) return;
-    setIsBooting(true);
-    sounds.playStartup();
-    // Runs once on first mount by design.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (document.documentElement.dataset.boot === 'pending') {
+      setIsBooting(true);
+      sounds.playStartup();
+    }
+  }, [setIsBooting]);
 
   // Theme attribute for anomaly mode.
   useEffect(() => {
@@ -99,10 +97,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   }, [systemMode]);
 
   const handleBootComplete = () => {
+    delete document.documentElement.dataset.boot;
     setIsBooting(false);
+    // The Skip button unmounts with the dialog; start keyboard focus at the content.
+    requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }));
     // Recovery from anomaly mode ends with a clean load of the home page.
     if (systemStore.getState().systemMode === 'BOOT') {
       systemStore.resetAnomalyState();
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = '/';
     }
   };
@@ -125,7 +127,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
         <div className="crt-lens-target">
           <main id="main" tabIndex={-1} className="app-main">
-            {anomaly ? (
+            {/* `children` keeps the same position and wrapper in both modes, so a
+                mode switch never remounts the route tree (remounting not-found would
+                end anomaly mode and re-enter it). */}
+            {anomaly && (
               <div className="mx-auto flex max-w-5xl flex-col">
                 <div className="mb-8">
                   <div className="mb-4 flex items-center gap-4">
@@ -144,21 +149,19 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     <Link href="/work" className="anomaly-exit">
                       [ VIEW WORK ]
                     </Link>
-                    <a href="#anomaly-terminal" className="anomaly-exit">
+                    <button
+                      type="button"
+                      className="anomaly-exit"
+                      onClick={() => document.getElementById('anomaly-terminal-input')?.focus()}
+                    >
                       [ USE THE TERMINAL ↓ ]
-                    </a>
+                    </button>
                   </div>
                 </div>
-                <div id="anomaly-terminal">
-                  <AnomalyTerminal />
-                </div>
-                {/* Keep the route's own tree (not-found, which renders nothing) mounted:
-                    unmounting it would end anomaly mode and re-enter it in a loop. */}
-                {children}
+                <AnomalyTerminal />
               </div>
-            ) : (
-              <div className="page-enter mx-auto max-w-6xl">{children}</div>
             )}
+            <div className={anomaly ? 'route-slot' : 'route-slot page-enter mx-auto max-w-6xl'}>{children}</div>
           </main>
         </div>
 

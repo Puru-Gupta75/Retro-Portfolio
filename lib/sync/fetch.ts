@@ -27,14 +27,17 @@ export interface GitHubRepo {
  * fine-grained, public-repositories-only token as a second guard.
  */
 export async function fetchUserRepos(): Promise<GitHubRepo[]> {
-  const { data } = await getOctokit().repos.listForAuthenticatedUser({
+  // Paginate: scope reconciliation treats an unlisted repo as out of scope, so a
+  // truncated first page would wrongly withdraw older projects.
+  const octokit = getOctokit();
+  const repos = await octokit.paginate(octokit.repos.listForAuthenticatedUser, {
     visibility: 'public',
     affiliation: 'owner',
     sort: 'pushed',
     direction: 'desc',
     per_page: 100,
   });
-  return data as GitHubRepo[];
+  return repos as GitHubRepo[];
 }
 
 /**

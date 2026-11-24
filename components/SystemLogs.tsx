@@ -38,10 +38,10 @@ export const SystemLogs: React.FC = () => {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-mono tracking-[0.3em] opacity-40 uppercase">
+        <h3 className="text-xs font-mono tracking-[0.3em] opacity-80 uppercase">
           &gt; SYSTEM_LOGS
         </h3>
-        <span className="text-xs font-mono opacity-20 uppercase tracking-widest">
+        <span className="text-xs font-mono opacity-80 uppercase tracking-widest">
           {logs.length}/50
         </span>
       </div>
@@ -53,15 +53,15 @@ export const SystemLogs: React.FC = () => {
         aria-label="System log stream"
       >
         {ordered.length === 0 ? (
-          <p className="text-xs font-mono opacity-20 uppercase tracking-widest">
+          <p className="text-xs font-mono opacity-80 uppercase tracking-widest">
             AWAITING EVENTS...
           </p>
         ) : (
           ordered.map((log) => (
             <div key={log.id} className={`font-mono text-xs leading-relaxed ${TYPE_COLOR[log.type]}`}>
-              <span className="opacity-30">[{ts(log.timestamp)}]</span>
+              <span className="opacity-80">[{ts(log.timestamp)}]</span>
               {' '}
-              <span className="opacity-50">[{log.type.padEnd(6)}]</span>
+              <span className="opacity-80">[{log.type.padEnd(6)}]</span>
               {' '}
               <span>{log.message}</span>
             </div>

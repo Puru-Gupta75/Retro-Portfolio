@@ -1,98 +1,64 @@
-'use client';
+import { getSiteContent } from '@/lib/server/content';
+import { PageHeader, Section, TextLink } from '@/components/site/ui';
+import { ContactForm } from '@/components/site/ContactForm';
+import { CopyButton } from '@/components/site/CopyButton';
 
-import React, { useState } from 'react';
-import { TerminalForm, TerminalFormData } from '@/components/TerminalForm';
-import { StatusConsole } from '@/components/StatusConsole';
-import { QuickCommands } from '@/components/QuickCommands';
-import { useSiteConfig } from '@/lib/useSiteConfig';
+export const revalidate = 300;
 
-export default function UplinkPage() {
-  const { config } = useSiteConfig();
-  const uplinkDesc = config?.identity?.pageContent?.uplink?.description
-    ?? 'EXTERNAL COMMUNICATION CHANNELS :: ESTABLISHING SECURE DATA HANDSHAKE.';
-  const statusMsgs = config?.uplink?.statusMsgs ?? [
-    '[INIT] HANDSHAKE_ESTABLISHED... OK',
-    '[DATA] PACKET_STAGING_COMPLETE',
-    '[SEC] ENCRYPTING_VIA_AES_256',
-    '[NET] UPLOADING_TO_ORBITAL_NODE',
-    '[OK] TRANSMISSION_COMMITTED',
-  ];
-  const errors = config?.uplink?.errors ?? [
-    'ERR_VOID: PACKET_CONTENT_EMPTY',
-    'ERR_AUTH: HANDSHAKE_TIMEOUT',
-    'ERR_NET: UPLINK_INTERRUPTED_BY_PEER',
-  ];
-
-  const [logs, setLogs] = useState<string[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleTransmit = async (data: TerminalFormData) => {
-    setIsSubmitting(true);
-    setLogs(['[INIT] PREPARING_UPLINK_BUFFER...']);
-
-    // Animate status messages while sending
-    for (let i = 0; i < statusMsgs.length - 1; i++) {
-      await new Promise((r) => setTimeout(r, 600));
-      setLogs((prev) => [...prev, statusMsgs[i]]);
-    }
-
-    try {
-      const res = await fetch('/api/uplink', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-
-      if (!res.ok) throw new Error('Transmission failed');
-
-      setLogs((prev) => [
-        ...prev,
-        '[OK] TRANSMISSION_PROTOCOL_SUCCESS',
-        '[FINAL] PACKET_ID: ' + Math.random().toString(36).substring(7).toUpperCase(),
-      ]);
-    } catch {
-      setLogs((prev) => [
-        ...prev,
-        errors[Math.floor(Math.random() * errors.length)],
-        '[RETRY] PLEASE_REINIT_UPLINK',
-      ]);
-    }
-
-    setIsSubmitting(false);
-  };
+export default async function ContactPage() {
+  const site = await getSiteContent();
+  const { email, linkedin, github, resume } = site.links;
 
   return (
-    <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 anim-duration-300">
-      {/* 1. HEADER */}
-      <header className="space-y-4">
-        <h1 className="text-4xl md:text-6xl font-space font-bold tracking-[-0.04em] uppercase text-glow">
-          &gt; UPLINK
-        </h1>
-        <p className="font-mono text-sm leading-relaxed opacity-80 max-w-2xl">
-          {uplinkDesc}
-        </p>
-      </header>
+    <>
+      <PageHeader
+        label="CONTACT"
+        title="Contact"
+        intro={<p>{email ? 'Email is the quickest way to reach me. You can also use the form below.' : 'Send a message with the form below.'}</p>}
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
-        {/* 2. TERMINAL FORM */}
-        <section className="order-2 lg:order-1">
-          <TerminalForm onSubmit={handleTransmit} isSubmitting={isSubmitting} />
-        </section>
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <Section id="direct" title="Direct">
+          <div className="space-y-8">
+            {email && (
+              <div className="space-y-3">
+                <p className="font-mono text-sm uppercase tracking-widest text-primary/85">Email</p>
+                <p className="break-all font-space text-2xl font-bold">
+                  <a href={`mailto:${email}`} className="underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
+                    {email}
+                  </a>
+                </p>
+                <CopyButton text={email} label="Copy address" />
+              </div>
+            )}
+            <ul className="space-y-3">
+              {linkedin && (
+                <li>
+                  <TextLink href={linkedin} external>
+                    LinkedIn
+                  </TextLink>
+                </li>
+              )}
+              {github && (
+                <li>
+                  <TextLink href={github} external>
+                    GitHub
+                  </TextLink>
+                </li>
+              )}
+              {resume && (
+                <li>
+                  <TextLink href={resume}>Résumé (PDF)</TextLink>
+                </li>
+              )}
+            </ul>
+          </div>
+        </Section>
 
-        {/* 3. CONSOLE & COMMANDS */}
-        <div className="order-1 lg:order-2 space-y-12">
-          <StatusConsole logs={logs} />
-
-          <section className="pt-8 border-t border-primary/10">
-            <QuickCommands />
-          </section>
-        </div>
+        <Section id="message" title="Send a message">
+          <ContactForm fallbackEmail={email} />
+        </Section>
       </div>
-
-      {/* FOOTER METADATA */}
-      <div className="pt-16 border-t border-primary/5 opacity-10 font-mono text-xs text-center uppercase tracking-[0.4em]">
-        _ _ _ SECURE_LINE_NOMINAL // ENCRYPTION_ACTIVE // 2048_BIT_KEY _ _ _
-      </div>
-    </div>
+    </>
   );
 }

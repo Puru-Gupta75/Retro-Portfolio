@@ -84,10 +84,15 @@ export function prefersReducedMotion(settings: DisplaySettings): boolean {
   }
 }
 
+export const VISITED_STORAGE_KEY = 'amber_os_visited';
+
 /**
  * Inline, dependency-free pre-paint script (kept in sync with
- * normalizeSettings/applySettingsToDocument; covered by tests).
+ * normalizeSettings/applySettingsToDocument; covered by tests). It also marks
+ * a first visit to "/" as data-boot="pending" (never with reduced motion), so
+ * CSS can cover the page before it paints and the boot dialog doesn't appear
+ * over content the visitor has already started reading.
  */
-export const SETTINGS_BOOTSTRAP_SCRIPT = `(function(){var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem(${JSON.stringify(
+export const SETTINGS_BOOTSTRAP_SCRIPT = `(function(){var d=document.documentElement,s={},v=true,r=false;try{s=JSON.parse(localStorage.getItem(${JSON.stringify(
   SETTINGS_STORAGE_KEY,
-)})||'{}')||{}}catch(e){}d.dataset.effects=s.effects===false?'off':'on';d.dataset.motion=s.motion==='reduced'?'reduced':'full';d.dataset.lens=s.lens===true?'on':'off';})();`;
+)})||'{}')||{};v=localStorage.getItem(${JSON.stringify(VISITED_STORAGE_KEY)})!==null}catch(e){}try{r=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}d.dataset.effects=s.effects===false?'off':'on';d.dataset.motion=s.motion==='reduced'?'reduced':'full';d.dataset.lens=s.lens===true?'on':'off';if(!v&&!r&&s.motion!=='reduced'&&location.pathname==='/'){d.dataset.boot='pending'}})();`;

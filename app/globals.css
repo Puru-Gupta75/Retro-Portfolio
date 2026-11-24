@@ -211,8 +211,10 @@
   top: 0.5rem;
 }
 
-#main:focus {
-  outline: none;
+/* Focus moved to <main> by the skip link: no ring around the whole page. */
+#main:focus,
+#main:focus-visible {
+  outline: none !important;
 }
 
 .settings-checkbox {
@@ -323,8 +325,26 @@
 
 [data-effects='off'] .phosphor-glow,
 [data-effects='off'] .text-glow,
-[data-effects='off'] .anomaly-glow {
+[data-effects='off'] .anomaly-glow,
+[data-effects='off'] .chromatic {
   text-shadow: none;
+}
+
+[data-effects='off'] .animate-red-glitch {
+  animation: none;
+}
+
+/* First visit to "/": the pre-paint script sets data-boot="pending", so the boot
+   backdrop covers the page before it paints (no flash of content that is then
+   covered by the boot dialog). A delayed reveal guarantees the page appears even
+   if JavaScript never runs. */
+html[data-boot='pending'] .app-root {
+  visibility: hidden;
+  animation: boot-failsafe-reveal 0s linear 4s forwards;
+}
+
+@keyframes boot-failsafe-reveal {
+  to { visibility: visible; }
 }
 
 /* Optional lens distortion (Display settings → Lens). It applies only to the
@@ -383,10 +403,12 @@
   to { opacity: 1; }
 }
 
-/* Page content entrance: opacity only, so no transform is left on an ancestor
-   (a leftover transform trapped `position: fixed` overlays; TECHNICAL_AUDIT H-10). */
+/* Page content entrance. `backwards` (not `both`) means the animation stops
+   being "in effect" when it ends: a filled animation keeps acting like
+   `will-change`, which turns the element into a containing block and stacking
+   context and traps `position: fixed` descendants (TECHNICAL_AUDIT H-10). */
 .page-enter {
-  animation: fade-in var(--motion-page) var(--motion-ease-out) both;
+  animation: fade-in var(--motion-page) var(--motion-ease-out) backwards;
 }
 
 /* Boot overlay exit: collapse to a line, like a CRT powering off. No
@@ -426,7 +448,7 @@
 /* animate-in helpers (used by existing components). Keyframes always end on
    `transform: none`. */
 .animate-in {
-  animation-fill-mode: both;
+  animation-fill-mode: backwards; /* see .page-enter */
   animation-duration: 300ms;
   animation-timing-function: var(--motion-ease-out);
 }

@@ -4,6 +4,65 @@ Newest first. Record every significant change, decision, and the docs it affects
 
 ---
 
+## 2026-11-24 · Phase 3: public portfolio (local commit, not deployed)
+
+**Why:** [MODERNISATION_PLAN.md §14](MODERNISATION_PLAN.md#14-prioritised-implementation-roadmap), Phase 3 (wireframes W2–W6, H-05, SEC-11, 4.1 SEO), plus the Phase 2 code-review fixes.
+
+### Phase 2 review fixes
+
+| Issue | Fix |
+|---|---|
+| Fixed overlays still trapped (filled animations act like `will-change`) | Entrance animations use `animation-fill-mode: backwards`, so nothing stays in effect. The game overlay renders through a portal to `<body>` at z 1000. The old ProjectDetail overlay is gone, because projects are now pages |
+| Route tree remounted on anomaly switch | `children` sits in one stable slot in both modes. The terminal `go /` no longer resets anomaly before navigating (not-found's cleanup does it) |
+| Autofocus stole focus from exits and the skip link | AnomalyTerminal/CommandTerminal no longer focus on mount. "[ USE THE TERMINAL ↓ ]" is a button that focuses the input |
+| Boot dialog appeared after content painted | The pre-paint script sets `data-boot="pending"` (first visit to `/`, no reduced motion). CSS hides the app before paint, with a 4 s fail-safe reveal if JS never runs. Focus moves to `main` when the boot ends. A recovery reboot under reduced motion skips straight to a reload |
+| Truncated repo listing could withdraw projects | `octokit.paginate` for the repo listing. Scope updates use merge-set (a doc deleted mid-sync can't fail the batch) |
+| Minor | Palette `go` uses an own-property lookup, with help text updated. HUD Escape only acts when focus is in the disclosure. Settings updaters are pure (persisted in an effect). The lens hint explains why it is disabled. Effects-off also stops the red glitch and chromatic shadow. `#main` gets no focus ring. `pruneActivities` reads one project's activities, not the whole collection. The fixture loader also refuses `VERCEL_ENV=production`. Stronger e2e tests (pre-paint proven at DOMContentLoaded, skip link on every route, no fixed-coordinate clicks) |
+
+### Phase 3 changes
+
+| Area | Change |
+|---|---|
+| Server rendering (H-05, plan 1.4) | `lib/server/content.ts` reads through `contentSource` and the public DTOs, then maps with `lib/content/model.ts` (pure, tested). Pages are **server components** with `revalidate = 300`. Admin saves and syncs call `revalidatePath('/', 'layout')`. If Firestore fails, pages render neutral fallbacks instead of erroring. View-source now contains the real content |
+| Home `/` (W2) | Name (h1), role, tagline, **View work / Contact me / Résumé** buttons, GitHub/LinkedIn/email links, photo. Selected work (featured first, 3 cards), experience snapshot, skills, a contact strip, and a Lab link. Removed: fake activity feed, "hardware summary" stats, duplicate module tiles, decorative numerals |
+| Work `/work` (W3) and case studies `/work/[slug]` (W4) | Project cards with **one** link each (no nested interactive elements). Each project has a shareable server-rendered page: breadcrumb, summary panel (role/timeframe/team only if authored, category, stack, last updated), live/source links, what it does, architecture (from `systemFlow`), technology, and the **optional admin-authored case study** (problem, approach, decisions, results, limitations; only `status: 'published'` is public, and drafts never leave the server). Previous/next project links. `generateStaticParams`, per-project metadata and OG image. The filter bar and modal are removed |
+| About `/about` (W5) | Role and tagline, résumé download, experience timeline, **all** skill groups visible, education, leadership and activities |
+| Contact `/contact` (W6) and `POST /api/contact` (SEC-11) | Visible email (mailto plus a copy button with an announced result), LinkedIn/GitHub/résumé, and an accessible form: labels, inline errors linked by `aria-describedby`/`aria-invalid`, focus on the first error, a polite status region, explicit sending/sent/failed states, and a honeypot. The API validates with zod, filters bots (honeypot, minimum fill time; silent 200), enforces a **cross-instance rate limit** (Firestore fixed window, hashed IP, 5/hour), requires `CONTACT_EMAIL` (**the hardcoded personal fallback address is removed**), checks Resend's `error` (502 on failure), and returns 400/429/503 as appropriate. `/api/uplink` and the terminal-style form are removed |
+| SEO and sharing (plan 4.1) | `metadataBase`, a description without fictional claims, per-route titles, case-study canonical URLs, `sitemap.xml` (pages plus public projects), `robots.txt` (disallows /admin and /api/), Open Graph images for the site and for each case study (`next/og`), and Person JSON-LD (name, URL, profile links only) |
+| Content handling | `lib/text.ts`: SNAKE_CASE is shown with spaces; wording is never changed. Bare email addresses are accepted by admin link validation (rendered as `mailto:`). The DTO allow-lists published case-study fields |
+| Lab and 404 contrast | Informational text in the Lab components and the anomaly terminal raised to ≥ 4.5:1. The browser memory reading moved to an effect (it caused a hydration mismatch) |
+| Removed | 15 page components replaced by `components/site/*`: HeroCore, IdentityPanel, ActivityFeed, QuickNav, SystemSummary, SkillTree, ExperienceLog, EducationBlock, Achievements, FilterBar, ProjectCard (old), ProjectDetail, TerminalForm, StatusConsole, QuickCommands. Also `lib/fallbackContent.ts`, `lib/types/project.ts`, `openExternal` |
+| CI | New `e2e` job: Playwright Chromium, a build from the synthetic fixture, and the full e2e + axe suite |
+| Owner docs | [content/content-review.md](content/content-review.md) (typos, facts to confirm) and [content/case-study-drafts.md](content/case-study-drafts.md) (evidence-cited drafts, not published) |
+
+### Verification (run locally, Edge, desktop 1440 and mobile 390)
+
+- `npm test`: **45/45 pass**.
+- `tsc`: **0 errors**.
+- Lint: **71 problems (48 errors, 23 warnings)**, down from 79. Ceiling lowered.
+- Build: passes with no env and with the fixture, with no warnings.
+- **`npx playwright test`: 96/96 pass**, including:
+  - **axe WCAG 2.2 A/AA: zero violations on every route** (/, /work, /about, /contact, /lab) with effects on and off, and on the 404 page;
+  - no console or hydration errors on any route or case study;
+  - server HTML contains real content and OG tags;
+  - case study direct load, breadcrumb and nav state; unknown slug gives a 404;
+  - anomaly exit via the nav, Back and the exit button;
+  - contact validation and focus; success and failure states (a failure is never shown as success);
+  - API 400/400/200 (bot)/503;
+  - robots and sitemap (no hidden project);
+  - **reflow at 320 CSS px with no horizontal scroll on every page** (WCAG 1.4.10, the 400 % zoom equivalent);
+  - skip link on every route;
+  - boot hidden before paint, then focus to main.
+- **Screenshots** with the owner's real public content (local fixture) at 1440 and 390 checked by eye.
+
+**Not verified:** real Resend delivery and the Firestore rate limiter (no credentials locally; the memory limiter and API paths are tested), screen readers (Phase 7), and Lighthouse (Phase 7).
+
+**Owner content:** the pages show current Firestore content as is. Typos and facts to confirm are in `docs/content/content-review.md`.
+
+**Rollback:** revert this commit. The new `CONTACT_EMAIL` requirement means the contact form returns 503 (and points to email) until it is set.
+
+---
+
 ## 2026-11-24 · Phase 2: navigation and accessibility foundations (local commit, not deployed)
 
 **Why:** [MODERNISATION_PLAN.md §14](MODERNISATION_PLAN.md#14-prioritised-implementation-roadmap), Phase 2 (A11Y-01…A11Y-07, A11Y-10, A11Y-12, PERF-03, DS-7/8/10, F1–F9 of the animation inventory). Also the Phase 0–1 code-review fixes.

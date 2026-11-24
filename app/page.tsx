@@ -1,129 +1,143 @@
-'use client';
-
-import { HeroCore } from '@/components/HeroCore';
-import { ActivityFeed } from '@/components/ActivityFeed';
-import { QuickNav } from '@/components/QuickNav';
-import { SystemSummary } from '@/components/SystemSummary';
-import { useSiteConfig } from '@/lib/useSiteConfig';
 import Image from 'next/image';
-import { useState } from 'react';
-import { openExternal } from '@/lib/safeUrl';
+import { getProjects, getSiteContent } from '@/lib/server/content';
+import { selectFeatured } from '@/lib/content/model';
+import { ButtonLink, ProjectCard, Section, TextLink } from '@/components/site/ui';
+import { PersonJsonLd } from '@/components/site/PersonJsonLd';
 
-function QuickLinks() {
-  const { config } = useSiteConfig();
-  const commands = config?.uplink?.commands ?? [];
-  const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
+// Static with periodic refresh; admin saves revalidate immediately.
+export const revalidate = 300;
 
-  const handleClick = (cmd: typeof commands[number]) => {
-    if (cmd.action === 'COPY' && cmd.value) {
-      navigator.clipboard.writeText(cmd.value);
-      setCopiedCmd(cmd.cmd);
-      setTimeout(() => setCopiedCmd(null), 2000);
-    } else if (cmd.url) {
-      openExternal(cmd.url);
-    }
-  };
+export default async function HomePage() {
+  const [site, projects] = await Promise.all([getSiteContent(), getProjects()]);
+  const featured = selectFeatured(projects, 3);
+  const latestExperience = site.experience.slice(0, 2);
 
   return (
-    <div className="flex gap-2">
-      {commands.map((cmd) => (
-        <button
-          key={cmd.cmd}
-          onClick={() => handleClick(cmd)}
-          className="group flex-1 flex items-center justify-center bg-surface/30 py-3 px-2 border border-primary/5 hover:border-primary/40 hover:bg-primary/5 transition-all"
-        >
-          <span className="font-mono text-primary text-xs font-bold tracking-widest">
-            {copiedCmd === cmd.cmd ? 'COPIED!' : cmd.cmd}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
+    <>
+      <PersonJsonLd site={site} />
 
-export default function Home() {
-  return (
-    <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 anim-duration-300">
-      {/* 1. HERO CORE - Identity & Presence */}
-      <section className="grid grid-cols-1 xl:grid-cols-3 gap-8 items-start">
-        <div className="xl:col-span-2">
-          <HeroCore />
+      {/* ── Identity ── */}
+      <section aria-labelledby="hero-name" className="mb-20 grid items-center gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <div className="space-y-6">
+          <p className="font-mono text-sm uppercase tracking-[0.3em] text-primary/85">
+            <span aria-hidden="true">&gt; </span>
+            {site.handle} {'//'} AMBER_OS
+          </p>
+          <h1 id="hero-name" className="font-space text-5xl font-bold leading-none tracking-[-0.04em] text-glow md:text-7xl">
+            {site.name}
+          </h1>
+          <p className="max-w-2xl font-mono text-lg uppercase tracking-wider text-primary md:text-xl">{site.role}</p>
+          {site.tagline && <p className="max-w-2xl text-base leading-relaxed text-primary/90 md:text-lg">{site.tagline}</p>}
+
+          <div className="flex flex-wrap gap-3 pt-2">
+            <ButtonLink href="/work" variant="primary">
+              View work
+            </ButtonLink>
+            <ButtonLink href="/contact">Contact me</ButtonLink>
+            {site.links.resume && <ButtonLink href={site.links.resume}>Résumé (PDF)</ButtonLink>}
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            {site.links.github && (
+              <TextLink href={site.links.github} external>
+                GitHub
+              </TextLink>
+            )}
+            {site.links.linkedin && (
+              <TextLink href={site.links.linkedin} external>
+                LinkedIn
+              </TextLink>
+            )}
+            {site.links.email && <TextLink href={`mailto:${site.links.email}`}>Email</TextLink>}
+          </div>
         </div>
 
-        <div className="space-y-6">
-          {/* Profile photo with CRT aesthetic */}
-          <div className="h-[300px] border border-primary/10 bg-surface/5 relative group overflow-hidden">
-            {/* Photo */}
+        <figure className="relative mx-auto w-full max-w-xs md:max-w-none">
+          <div className="relative aspect-square overflow-hidden border border-primary/40">
             <Image
               src="/profile/puru.jpeg"
-              alt="Puru Gupta"
+              alt={`Portrait of ${site.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`}
               fill
-              className="object-cover object-top"
-              sizes="(max-width: 1280px) 100vw, 33vw"
               priority
+              sizes="(min-width: 1024px) 22rem, (min-width: 768px) 18rem, 20rem"
+              className="object-cover"
             />
-
-            {/* Amber/primary tint to match site palette */}
-            <div className="absolute inset-0 bg-primary/10 mix-blend-color z-10 pointer-events-none" />
-
-            {/* Scanlines */}
-            <div
-              className="absolute inset-0 z-20 pointer-events-none opacity-25"
-              style={{
-                backgroundImage:
-                  'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.4) 2px, rgba(0,0,0,0.4) 4px)',
-              }}
-            />
-
-            {/* Vignette */}
-            <div
-              className="absolute inset-0 z-20 pointer-events-none"
-              style={{
-                background:
-                  'radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.75) 100%)',
-              }}
-            />
-
-            {/* HUD labels */}
-            <div className="absolute top-2 left-2 text-xs font-mono text-primary/50 z-30">SCAN_ACTIVE</div>
-            <div className="absolute bottom-2 right-2 text-xs font-mono text-primary/50 z-30">ID::PURU_GUPTA</div>
-
-            {/* Corner brackets */}
-            <div className="absolute top-1 left-1 w-3 h-3 border-t border-l border-primary/50 z-30" />
-            <div className="absolute top-1 right-1 w-3 h-3 border-t border-r border-primary/50 z-30" />
-            <div className="absolute bottom-1 left-1 w-3 h-3 border-b border-l border-primary/50 z-30" />
-            <div className="absolute bottom-1 right-1 w-3 h-3 border-b border-r border-primary/50 z-30" />
-
-            {/* Hover border glow */}
-            <div className="absolute inset-0 z-30 border border-primary/0 group-hover:border-primary/60 transition-all duration-300 pointer-events-none" />
+            <span aria-hidden="true" className="absolute bottom-2 right-2 bg-background/80 px-1.5 font-mono text-xs text-primary">
+              ID::{site.handle}
+            </span>
           </div>
+        </figure>
+      </section>
 
-          {/* Quick Access Buttons */}
-          <QuickLinks />
+      {/* ── Selected work ── */}
+      {featured.length > 0 && (
+        <Section id="featured-work" title="Selected work" action={<TextLink href="/work">All work →</TextLink>}>
+          <ul className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {featured.map((project) => (
+              <li key={project.slug}>
+                <ProjectCard project={project} />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {/* ── Experience snapshot ── */}
+      {latestExperience.length > 0 && (
+        <Section id="experience" title="Experience" action={<TextLink href="/about">Full profile →</TextLink>}>
+          <ol className="space-y-6">
+            {latestExperience.map((item, i) => (
+              <li key={i} className="grid gap-1 border-l-2 border-primary/40 pl-5 md:grid-cols-[12rem_1fr] md:gap-6">
+                <p className="font-mono text-sm uppercase tracking-wider text-primary/85">{item.period}</p>
+                <div>
+                  <p className="font-space text-xl font-bold">{item.role}</p>
+                  {item.organisation && <p className="text-base text-primary/90">{item.organisation}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )}
+
+      {/* ── Skills ── */}
+      {site.skills.length > 0 && (
+        <Section id="skills" title="Skills">
+          <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {site.skills.map((group) => (
+              <div key={group.group}>
+                <dt className="mb-2 font-mono text-sm uppercase tracking-[0.2em] text-primary/85">{group.group}</dt>
+                <dd className="text-base leading-relaxed text-primary/95">{group.items.join(' · ')}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+      )}
+
+      {/* ── Contact ── */}
+      <Section id="contact-strip" title="Get in touch">
+        <div className="flex flex-col gap-6 border border-primary/30 p-6 md:flex-row md:items-center md:justify-between">
+          <p className="max-w-xl text-base leading-relaxed text-primary/95 md:text-lg">
+            {site.links.email ? (
+              <>
+                The quickest way to reach me is email:{' '}
+                <a href={`mailto:${site.links.email}`} className="underline decoration-primary/50 underline-offset-4 hover:decoration-primary">
+                  {site.links.email}
+                </a>
+                .
+              </>
+            ) : (
+              'Send a message through the contact page.'
+            )}
+          </p>
+          <ButtonLink href="/contact" variant="primary">
+            Contact
+          </ButtonLink>
         </div>
-      </section>
+      </Section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-        {/* 2. ACTIVITY FEED - Live System Logs */}
-        <section className="order-2 lg:order-1">
-          <ActivityFeed />
-        </section>
-
-        {/* 3. QUICK NAVIGATION - Direct Access */}
-        <section className="order-1 lg:order-2">
-          <QuickNav />
-        </section>
-      </div>
-
-      {/* 4. SYSTEM SUMMARY - Hardware Snapshot */}
-      <section className="pt-8 border-t border-primary/10">
-        <SystemSummary />
-      </section>
-
-      {/* FOOTER METADATA */}
-      <div className="pt-8 opacity-20 font-mono text-xs text-center uppercase tracking-[0.4em]">
-        _ _ _ TERMINAL_SESSION_ACTIVE // ROOT_ENVIRONMENT_READY _ _ _
-      </div>
-    </div>
+      <p className="font-mono text-sm text-primary/85">
+        <span aria-hidden="true">&gt; </span>
+        Curious how this site works? <TextLink href="/lab">Explore the Lab</TextLink>: terminal, games and display settings.
+      </p>
+    </>
   );
 }

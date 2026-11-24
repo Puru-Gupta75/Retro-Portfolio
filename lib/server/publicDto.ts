@@ -37,6 +37,9 @@ const PUBLIC_PROJECT_FIELDS = [
   'showWebsiteLink',
 ] as const;
 
+/** Public fields of a published case study. */
+const CASE_STUDY_FIELDS = ['problem', 'role', 'timeframe', 'team', 'approach', 'decisions', 'results', 'limitations'] as const;
+
 /** Keys that must never appear in any public response. */
 export const FORBIDDEN_PUBLIC_KEYS = [
   'modifiedBy',
@@ -78,6 +81,15 @@ export function toPublicProject(doc: Doc): Doc {
   }
   if (doc.showWebsiteLink === true && isSafeLinkUrl(doc.websiteUrl)) {
     out.websiteUrl = doc.websiteUrl;
+  }
+  // Case studies are admin-authored drafts until published; drafts never leave the server.
+  const caseStudy = doc.caseStudy as Doc | undefined;
+  if (caseStudy && typeof caseStudy === 'object' && caseStudy.status === 'published') {
+    const published: Doc = { status: 'published' };
+    for (const key of CASE_STUDY_FIELDS) {
+      if (caseStudy[key] !== undefined) published[key] = caseStudy[key];
+    }
+    out.caseStudy = published;
   }
   return out;
 }

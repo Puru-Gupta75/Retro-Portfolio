@@ -66,11 +66,14 @@ export const CommandTerminal: React.FC = () => {
     }
   }, [logs, status, push]);
 
+  // Re-focus the input after a game exits (not on first mount: autofocus on page
+  // load would take focus away from the skip link and page content).
+  const prevGameRef = useRef(currentGame);
   useEffect(() => {
-    if (!currentGame) {
-      // Re-focus input after game exits
+    if (prevGameRef.current && !currentGame) {
       setTimeout(() => inputRef.current?.focus(), 50);
     }
+    prevGameRef.current = currentGame;
   }, [currentGame]);
 
   const handleGameOver = useCallback(async (score: number, game: string) => {
@@ -247,7 +250,7 @@ export const CommandTerminal: React.FC = () => {
   // ── Terminal view ────────────────────────────────────────────────────────
   return (
     <div className="space-y-3">
-      <h3 className="text-xs font-mono tracking-[0.3em] opacity-40 uppercase">
+      <h3 className="text-xs font-mono tracking-[0.3em] opacity-80 uppercase">
         &gt; COMMAND_TERMINAL
       </h3>
 
@@ -286,7 +289,6 @@ export const CommandTerminal: React.FC = () => {
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
-          autoFocus
         />
         <span className="font-mono text-xs text-primary animate-blink shrink-0">█</span>
       </div>
@@ -297,7 +299,7 @@ export const CommandTerminal: React.FC = () => {
         </p>
       )}
       {mode.kind === 'command' && (
-        <p className="text-xs font-mono opacity-20 uppercase tracking-widest">
+        <p className="text-xs font-mono opacity-80 uppercase tracking-widest">
           ↑↓ HISTORY · ENTER TO EXECUTE
         </p>
       )}

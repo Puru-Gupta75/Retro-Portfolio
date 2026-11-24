@@ -1,9 +1,10 @@
 /**
  * URL safety helpers shared by admin write routes (server) and link-opening
- * code (client). Admin-entered links are rendered as `href`s and opened with
- * `window.open`, so anything other than these schemes (e.g. `javascript:`,
- * `data:`) is rejected. Framework-free, so it can be unit-tested with node --test.
+ * code (client). Admin-entered links are rendered as `href`s, so anything
+ * other than these schemes (e.g. `javascript:`, `data:`) is rejected. Framework-free, so it can be unit-tested with node --test.
  */
+
+import { isEmailAddress } from './text.ts';
 
 const ALLOWED_PROTOCOLS = new Set(['https:', 'http:', 'mailto:']);
 
@@ -30,7 +31,9 @@ const URL_KEY = /(url|href|link)$/i;
  */
 export function findUnsafeUrls(value: unknown, path = '$', key = ''): string[] {
   if (typeof value === 'string') {
-    return URL_KEY.test(key) && value.trim() !== '' && !isSafeLinkUrl(value) ? [path] : [];
+    // A bare email address is allowed: the site renders it as a mailto: link.
+    const acceptable = value.trim() === '' || isSafeLinkUrl(value) || isEmailAddress(value);
+    return URL_KEY.test(key) && !acceptable ? [path] : [];
   }
   if (Array.isArray(value)) return value.flatMap((v, i) => findUnsafeUrls(v, `${path}[${i}]`, key));
   if (value && typeof value === 'object') {
@@ -39,10 +42,4 @@ export function findUnsafeUrls(value: unknown, path = '$', key = ''): string[] {
     );
   }
   return [];
-}
-
-/** Opens a link in a new tab without giving the new page access to this one. */
-export function openExternal(url: unknown): void {
-  if (!isSafeLinkUrl(url)) return;
-  window.open(url, '_blank', 'noopener,noreferrer');
 }

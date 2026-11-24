@@ -22,8 +22,8 @@ export function SystemPanel() {
             <span className="text-amber-500 font-bold xs:hidden">SYNC</span>
           </div>
           <div className="hidden sm:flex items-center gap-2 border-l border-amber-900/20 pl-4">
-            <span className="opacity-30">STATUS:</span>
-            <span className={status === 'SYNCING' ? 'text-amber-400' : status === 'ERROR' ? 'text-red-500' : 'text-amber-700'}>
+            <span className="opacity-80">STATUS:</span>
+            <span className={status === 'SYNCING' ? 'text-amber-400' : status === 'ERROR' ? 'text-red-500' : 'text-primary'}>
               {status}
             </span>
           </div>
@@ -31,21 +31,21 @@ export function SystemPanel() {
 
         {/* Center: Live Pipeline (Last Log) */}
         <div className="hidden lg:flex flex-1 items-center gap-3 overflow-hidden border-l border-amber-900/20 pl-4 mx-4">
-          <span className="opacity-20 shrink-0">OP_STREAM:</span>
+          <span className="opacity-80 shrink-0">OP_STREAM:</span>
           {lastLog ? (
             <div className="flex items-center gap-2 truncate">
               <span className="text-amber-900/60 shrink-0">[{lastLog.stage}]</span>
               <span className="text-amber-600 truncate tracking-tight lowercase">{lastLog.message}</span>
             </div>
           ) : (
-            <span className="text-amber-900/20 italic">Awaiting telemetry...</span>
+            <span className="text-primary/80 italic">Awaiting telemetry...</span>
           )}
         </div>
 
         {/* Right: Metrics & Action */}
         <div className="flex items-center gap-6 shrink-0">
           <div className="hidden md:flex flex-col items-end leading-none gap-1">
-            <span className="text-xs opacity-30">LAST_HANDSHAKE</span>
+            <span className="text-xs opacity-80">LAST_HANDSHAKE</span>
             <span className="text-amber-800 tabular-nums">
               {lastHandshake?.timestamp
                 ? new Date(lastHandshake.timestamp).toLocaleTimeString()

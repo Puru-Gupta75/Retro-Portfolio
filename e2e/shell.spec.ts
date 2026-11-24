@@ -40,19 +40,22 @@ test.describe('shell, navigation and routes', () => {
     await expect(nav.getByRole('link', { name: /HOME/ })).not.toHaveAttribute('aria-current', 'page');
   });
 
-  test('skip link is the first tab stop and moves focus to main', async ({ page }) => {
-    await page.goto('/about');
-    await page.keyboard.press('Tab');
-    const skip = page.getByRole('link', { name: 'Skip to content' });
-    await expect(skip).toBeFocused();
-    await expect(skip).toBeVisible();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('main#main')).toBeFocused();
-  });
+  for (const route of ROUTES) {
+    test(`skip link is the first tab stop on ${route} and moves focus to main`, async ({ page }) => {
+      await page.goto(route);
+      await page.waitForLoadState('networkidle');
+      await page.keyboard.press('Tab');
+      const skip = page.getByRole('link', { name: 'Skip to content' });
+      await expect(skip).toBeFocused();
+      await expect(skip).toBeVisible();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('main#main')).toBeFocused();
+    });
+  }
 
   test('single-key shortcuts do not navigate (WCAG 2.1.4)', async ({ page }) => {
     await page.goto('/');
-    await page.locator('body').click({ position: { x: 5, y: 300 } });
+    await page.locator('main#main').focus();
     await page.keyboard.press('3');
     await page.waitForTimeout(500);
     expect(new URL(page.url()).pathname).toBe('/');
@@ -66,9 +69,15 @@ test.describe('shell, navigation and routes', () => {
     await expect(page.locator('html')).toHaveAttribute('data-effects', 'off');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Display' })).toBeFocused();
+    // Prove the pre-paint script applies it: read the attribute at DOMContentLoaded,
+    // before React has hydrated.
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        (window as unknown as { __effectsAtDcl?: string }).__effectsAtDcl = document.documentElement.dataset.effects;
+      });
+    });
     await page.reload();
-    // Applied by the pre-paint script before hydration.
-    await expect(page.locator('html')).toHaveAttribute('data-effects', 'off');
+    expect(await page.evaluate(() => (window as unknown as { __effectsAtDcl?: string }).__effectsAtDcl)).toBe('off');
   });
 
   test('reduced motion: no infinite animations run', async ({ page }) => {
@@ -119,6 +128,20 @@ test.describe('shell, navigation and routes', () => {
 });
 
 test.describe('first-visit boot', () => {
+  test('page content is hidden before paint while the boot is pending', async ({ page }) => {
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const root = document.querySelector('.app-root');
+        (window as unknown as { __rootVisibility?: string }).__rootVisibility = root ? getComputedStyle(root).visibility : 'missing';
+      });
+    });
+    await page.goto('/');
+    expect(await page.evaluate(() => (window as unknown as { __rootVisibility?: string }).__rootVisibility)).toBe('hidden');
+    await page.getByRole('button', { name: /Skip/ }).click();
+    await expect(page.locator('.app-root')).toBeVisible();
+    await expect(page.locator('main#main')).toBeFocused();
+  });
+
   test('shows on the home page, has a visible skip, and ends', async ({ page }) => {
     await page.goto('/');
     const boot = page.getByRole('dialog', { name: 'AMBER_OS start-up' });
@@ -129,9 +152,9 @@ test.describe('first-visit boot', () => {
     await expect(page.locator('h1')).toBeVisible();
   });
 
-  test('completes on its own within 3 seconds', async ({ page }) => {
+  test('completes on its own (2.4 s budget plus hydration)', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('dialog', { name: 'AMBER_OS start-up' })).toBeHidden({ timeout: 3000 });
+    await expect(page.getByRole('dialog', { name: 'AMBER_OS start-up' })).toBeHidden({ timeout: 4000 });
   });
 
   test('never shows on a deep link', async ({ page }) => {

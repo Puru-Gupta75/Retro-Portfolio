@@ -11,9 +11,14 @@ const MODE_LABEL: Record<CtxMode, string> = { auto: 'AUTO', high: 'HIGH', low: '
 export const SystemMetrics: React.FC = () => {
   const { performanceMode, setPerformanceMode, actualPerformance } = useSystem();
   const [fps, setFps] = useState(0);
-  const [memory] = useState<number | string>(
-    () => typeof navigator !== 'undefined' ? (navigator as any).deviceMemory ?? 'N/A' : 'N/A'
-  );
+  // Read after mount: the server can't know the browser's memory, and reading it
+  // during render caused a hydration text mismatch.
+  const [memory, setMemory] = useState<number | string>('N/A');
+  useEffect(() => {
+    const deviceMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (typeof deviceMemory === 'number') setMemory(deviceMemory);
+  }, []);
 
   // Sync FPS from store
   useEffect(() => {
@@ -73,7 +78,7 @@ export const SystemMetrics: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-xs font-mono tracking-[0.3em] opacity-40 uppercase">
+      <h3 className="text-xs font-mono tracking-[0.3em] opacity-80 uppercase">
         &gt; PERFORMANCE_METRICS
       </h3>
 
@@ -87,7 +92,7 @@ export const SystemMetrics: React.FC = () => {
           { label: 'RESOLVED', value: actualPerformance.toUpperCase(),       cls: 'text-primary/50' },
         ].map(({ label, value, cls }) => (
           <div key={label} className="flex justify-between items-center font-mono text-xs">
-            <span className="opacity-40 uppercase">{label}</span>
+            <span className="opacity-80 uppercase">{label}</span>
             <span className={`font-bold tabular-nums ${cls}`}>{value}</span>
           </div>
         ))}

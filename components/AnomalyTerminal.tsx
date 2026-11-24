@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { systemStore } from '@/store/useSystemStore';
 import { sounds } from '@/lib/soundEngine';
@@ -14,8 +15,11 @@ import { commandEngine } from '@/lib/command/engine';
 
 type GameType = 'snake' | 'pong' | 'runner' | 'memory' | null;
 
-const GameContainer: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black border border-red-500/10 overflow-hidden animate-in fade-in zoom-in-95 duration-500">
+// Rendered into <body> through a portal: an ancestor with a transform/filter
+// (page entrance animation, optional lens effect) would otherwise trap this
+// fixed overlay inside <main> and under the HUD and navigation.
+const GameContainer: React.FC<{ children: React.ReactNode }> = ({ children }) => createPortal(
+  <div className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-black border border-red-500/10 overflow-hidden animate-in fade-in zoom-in-95 duration-500">
     {/* Subtle Scanlines in game container */}
     <div className="absolute inset-0 pointer-events-none opacity-[0.02] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-size-[100%_4px,3px_100%]" />
     
@@ -28,7 +32,8 @@ const GameContainer: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     <div className="relative z-10 w-full h-full flex flex-col items-center justify-center p-4">
       {children}
     </div>
-  </div>
+  </div>,
+  document.body,
 );
 
 export default function AnomalyTerminal() {
@@ -56,11 +61,6 @@ export default function AnomalyTerminal() {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
     }
   }, [output]);
-
-  // Auto-focus input
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
 
   // Lock body scroll when playing a game
   useEffect(() => {
@@ -147,7 +147,8 @@ export default function AnomalyTerminal() {
 
     // ── Action Handling ───────────────────────────────────────────────────
     if (result.action === 'navigate' && result.data) {
-      if (result.data === '/') systemStore.resetAnomalyState();
+      // Leaving the 404 route ends anomaly mode (not-found's cleanup); resetting
+      // here first would briefly re-enter it while still on the 404 path.
       router.push(result.data);
     } else if (result.action === 'clear') {
       setOutput([]);
@@ -243,7 +244,7 @@ export default function AnomalyTerminal() {
       {/* Glitch overlay */}
       {showGlitch && (
         <div className="absolute inset-0 pointer-events-none z-10 flex items-center justify-center">
-          <div className="text-red-500 opacity-70 animate-red-glitch font-mono text-sm">
+          <div className="text-red-300 animate-red-glitch font-mono text-sm">
             ... PROCESSING COMMAND ...
           </div>
         </div>
@@ -286,18 +287,20 @@ export default function AnomalyTerminal() {
         <span className="text-red-500 mr-2">&gt;</span>
         <input
           ref={inputRef}
+          id="anomaly-terminal-input"
+          aria-label="Emergency terminal command"
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={isRecovering}
-          className="flex-1 bg-transparent text-red-500 outline-none disabled:opacity-50 placeholder:text-red-500/30"
+          className="flex-1 bg-transparent text-red-500 outline-none disabled:opacity-50 placeholder:text-red-300/70"
           placeholder={awaitingNicknameForGame ? "enter handle..." : "enter command..."}
         />
         <span className="text-red-500 animate-pulse drop-shadow-[0_0_8px_rgba(239,68,68,0.8)]">█</span>
       </div>
 
-      <div className="text-xs text-red-500 opacity-50 mt-2 font-mono">
+      <div className="text-xs text-red-300 mt-2 font-mono">
         TIP: Use ↑/↓ for command history
       </div>
     </div>

@@ -14,14 +14,16 @@ import { getDb } from '@/utils/firestore';
  *   <dir>/site-config.json  { identity: {...}, skills: {...}, ... }
  */
 function fixtureDir(): string | null {
-  if (process.env.FIREBASE_SERVICE_ACCOUNT) return null;
+  // Never on a configured or production deployment (defence in depth).
+  if (process.env.FIREBASE_SERVICE_ACCOUNT || process.env.VERCEL_ENV === 'production') return null;
   const dir = process.env.CONTENT_FIXTURE_DIR;
   return dir ? path.resolve(dir) : null;
 }
 
 async function readFixture<T>(file: string): Promise<T> {
   const dir = fixtureDir()!;
-  return JSON.parse(await readFile(path.join(dir, file), 'utf8')) as T;
+  // Dev/test-only path: excluded from output file tracing so deployments don't bundle the project.
+  return JSON.parse(await readFile(path.join(/* turbopackIgnore: true */ dir, file), 'utf8')) as T;
 }
 
 export const SITE_CONFIG_SECTIONS = [

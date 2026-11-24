@@ -61,7 +61,11 @@ export const HUD: React.FC = () => {
   useEffect(() => {
     if (!settingsOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      // Only when focus is in the panel or on its button, so Escape keeps working
+      // for other UI (e.g. the command palette).
+      const active = document.activeElement;
+      const withinDisclosure = !!active && (panelRef.current?.contains(active) || buttonRef.current === active);
+      if (e.key === 'Escape' && withinDisclosure) {
         setSettingsOpen(false);
         buttonRef.current?.focus();
       }

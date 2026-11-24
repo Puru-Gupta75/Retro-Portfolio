@@ -18,7 +18,7 @@ export const SystemActions: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-xs font-mono tracking-[0.3em] opacity-40 uppercase">
+      <h3 className="text-xs font-mono tracking-[0.3em] opacity-80 uppercase">
         &gt; SYSTEM_OPERATIONS
       </h3>
       
@@ -37,7 +37,7 @@ export const SystemActions: React.FC = () => {
         </button>
         <button
           onClick={handleClearState}
-          className="py-3 px-4 font-mono text-xs border border-red-500/40 text-red-500/60 hover:border-red-500 hover:bg-red-500/5 transition-all uppercase"
+          className="py-3 px-4 font-mono text-xs border border-red-400/60 text-red-300 hover:border-red-500 hover:bg-red-500/5 transition-all uppercase"
         >
           [ WIPE_ALL_DATA ]
         </button>

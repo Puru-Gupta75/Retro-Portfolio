@@ -77,6 +77,7 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   useEffect(() => {
     if (!settingsLoaded) return;
+    writeSettings(settings);
     applySettingsToDocument(settings);
     sounds.setEnabled(settings.audio);
   }, [settings, settingsLoaded]);
@@ -87,20 +88,14 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     document.documentElement.setAttribute('data-performance', actualPerformance);
   }, [actualPerformance]);
 
+  // Updaters stay pure; persistence happens in the effect below.
   const updateSettings = useCallback((patch: Partial<DisplaySettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      writeSettings(next);
-      return next;
-    });
+    setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
 
   const resetSystem = useCallback(() => {
     setPerformanceMode('auto');
-    setSettings(() => {
-      writeSettings(DEFAULT_SETTINGS);
-      return { ...DEFAULT_SETTINGS };
-    });
+    setSettings({ ...DEFAULT_SETTINGS });
   }, []);
 
   // State-based (not a render-time matchMedia call) so server and client renders match.

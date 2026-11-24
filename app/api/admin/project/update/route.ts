@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getDb } from '@/utils/firestore';
 import { findUnsafeUrls } from '@/lib/safeUrl';
 import { verifySession } from '@/lib/admin/auth';
@@ -54,6 +55,9 @@ export async function PATCH(req: NextRequest) {
       lastModifiedAt: FieldValue.serverTimestamp(),
       modifiedBy: session.username,
     });
+
+    // Public pages are statically rendered; refresh them now.
+    revalidatePath('/', 'layout');
 
     await safetyLogger.action(`Admin project update: ${id}`, {
       fields: Object.keys(filteredUpdates),

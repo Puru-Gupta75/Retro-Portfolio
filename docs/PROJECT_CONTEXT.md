@@ -80,7 +80,7 @@ flowchart TB
   end
   PAGES -->|GET| SC[/api/site-config/]
   PAGES -->|GET| PR[/api/projects/]
-  PAGES -->|POST| UP[/api/uplink/] --> RS[Resend]
+  PAGES -->|POST| UP[/api/contact/] --> RS[Resend]
   ANOM & PAGES -->|GET/POST| LB[/api/leaderboard/]
   PAGES -->|admin| ADM[/api/admin/*/] --> MW{proxy JWT}
   ADM -->|POST /api/admin/sync proxies| SYNC[/api/sync/] --> GH[GitHub API]
@@ -110,10 +110,11 @@ Uptime is derived (`systemStore.getUptime()`); there is no global per-second sto
 
 | Route | Purpose | Main components | Data |
 |---|---|---|---|
-| `/` | Hero, photo, quick links, activity "feed", nav tiles, stats (rebuilt in Phase 3) | HeroCore, QuickLinks (inline), ActivityFeed, QuickNav, SystemSummary | site-config, /api/projects |
-| `/work` (was `/archive`, 308) | Projects with category filter, GRID/TIMELINE toggle, detail overlay | FilterBar, ProjectCard, ProjectDetail | /api/projects (server-filtered and sorted) |
-| `/about` (was `/profile`, 308) | About / skills / experience / education / achievements | IdentityPanel, SkillTree, ExperienceLog, EducationBlock, Achievements | site-config |
-| `/contact` (was `/uplink`, 308) | Contact form; quick links | TerminalForm, StatusConsole, QuickCommands | site-config.uplink, POST /api/uplink |
+| `/` | Identity, CTAs, selected work, experience snapshot, skills, contact strip (server component, ISR 300 s) | components/site/*, PersonJsonLd | lib/server/content.ts |
+| `/work` (was `/archive`, 308) | Project cards (one link each) | ProjectCard (components/site/ui.tsx) | lib/server/content.ts |
+| `/work/[slug]` | Shareable case study: summary panel, links, features, architecture, technology, optional published case study, prev/next | app/work/[slug]/page.tsx, opengraph-image | lib/server/content.ts |
+| `/about` (was `/profile`, 308) | Role, résumé, experience, skills, education, activities | components/site/ui.tsx | lib/server/content.ts |
+| `/contact` (was `/uplink`, 308) | Visible email + copy, links, accessible form | ContactForm, CopyButton | POST /api/contact |
 | `/lab` (was `/system`, 308) | Display settings, command terminal (md+), browser diagnostics, sync panel, reset | DisplaySettings, SystemLogs, CommandTerminal, SystemMetrics, SystemPanel, SystemActions | systemStore, SyncContext |
 | `/admin` | Only reachable after typing `admin` in a terminal (store flag). Login, then edit projects and site-config docs (Phase 5 replaces this) | ProjectEditor, SiteConfigEditor | /api/admin/* |
 | any unknown path | ANOMALY mode: visible exits (home, work, terminal) plus a red terminal with `help/status/fix/home/play/leaderboard/clear` | AnomalyTerminal, games/* | /api/leaderboard |
@@ -134,7 +135,7 @@ Uptime is derived (`systemStore.getUptime()`); there is no global per-second sto
 | GET `/api/site-config` | public | Reads 9 `siteConfig` docs in parallel (identity, navigation, systemStats, skills, experience, education, achievements, uplink, labModules), `force-dynamic`, no caching. `modifiedBy`/`lastModifiedAt` stripped (`lib/server/publicDto.ts`) |
 | GET `/api/projects` | public | Allow-listed fields only; hidden and not-visible projects filtered and sorted on the server (`lib/server/publicDto.ts`); repo/site links only when `showRepoLink`/`showWebsiteLink` are true |
 | GET/POST `/api/leaderboard` | public | Top 10 per game; POST accepts any score ≤ 9,999,999 and a sanitised name ≤ 20 chars |
-| POST `/api/uplink` | public | In-memory IP rate limit (20/h), HTML-escapes fields, sends via Resend from `onboarding@resend.dev`; ignores Resend's error result |
+| POST `/api/contact` | public | zod validation, honeypot + min fill time, Firestore fixed-window rate limit (hashed IP, 5/h), requires `CONTACT_EMAIL`, checks Resend errors (400/429/502/503) |
 | GET/POST `/api/sync` | `Bearer CRON_SECRET` only (503 if unset) | GitHub → Firestore pipeline (`lib/sync/run.ts`); owner's public repos only |
 | POST `/api/admin/login` / `logout` | public | bcrypt check against `internal/config`, sets `amber_admin_token` (HttpOnly, SameSite=strict, 2 h) |
 | GET `/api/admin/projects` | JWT | All projects |
@@ -166,7 +167,7 @@ Uptime is derived (`systemStore.getUptime()`); there is no global per-second sto
 
 1. **First visit:** layout → AppShell sees no `amber_os_visited` → BootScreen (skippable) → content fades in → each section calls `useSiteConfig()` (one shared fetch) → nav, hero and stats populate. If `/api/site-config` fails, the **navigation is empty** and sections show `...` or stay "LOADING" forever (verified by running the site on unreachable Firestore credentials).
 2. **Browse projects:** /archive → fetch /api/projects → filter hidden → cards → click → ProjectDetail overlay (no Esc or backdrop close).
-3. **Contact:** /uplink → form → 2.4 s of staged fake log lines → POST /api/uplink → success line plus a random packet id. Success shows even when the email failed (Resend errors aren't checked).
+3. **Contact:** /contact → visible email (mailto, copy) or the form → POST /api/contact → explicit sent/failed status (failures are never shown as success; Phase 3).
 4. **404 game:** /anything → not-found sets ANOMALY → red terminal → `play snake` → handle prompt → game → score POST → `leaderboard snake`.
 5. **Admin:** type `admin` in the /system terminal (or 404 terminal) → store flag → /admin → login → JWT cookie → edit → `invalidateSiteConfig()`. Reloading the page drops the client flag and redirects home.
 6. **Sync:** admin → SystemPanel or `sync` command → `POST /api/admin/sync` (session-checked) → `runSync('ADMIN')` in `lib/sync/run.ts`, in-process with no secret forwarded → lists up to 100 of the token owner's **own public** repos (`visibility:'public', affiliation:'owner'`), fetches the latest commit and 10 events for the first 15, upserts projects (**new ones start hidden**), writes history and logs. Scheduled runs use `GET/POST /api/sync` with `Bearer CRON_SECRET`.

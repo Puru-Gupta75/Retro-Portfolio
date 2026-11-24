@@ -7,6 +7,7 @@ import { getDb } from '@/utils/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
 import { safetyLogger } from '@/lib/safety/logger';
 import { reconcileSyncScope } from '@/lib/sync/scope';
+import { revalidatePath } from 'next/cache';
 
 export type SyncTrigger = 'ADMIN' | 'CRON';
 
@@ -81,10 +82,12 @@ export async function runSync(trigger: SyncTrigger): Promise<SyncResult> {
     for (let i = 0; i < updates.length; i += 450) {
       const batch = getDb().batch();
       for (const u of updates.slice(i, i + 450)) {
-        batch.update(getDb().collection('projects').doc(u.id), {
-          syncScope: u.syncScope,
-          syncScopeChangedAt: FieldValue.serverTimestamp(),
-        });
+        // merge-set (not update) so a project deleted mid-sync can't fail the batch.
+        batch.set(
+          getDb().collection('projects').doc(u.id),
+          { syncScope: u.syncScope, syncScopeChangedAt: FieldValue.serverTimestamp() },
+          { merge: true },
+        );
       }
       await batch.commit();
     }
@@ -93,6 +96,9 @@ export async function runSync(trigger: SyncTrigger): Promise<SyncResult> {
       await safetyLogger.action(`Sync scope: ${markOut.length} project(s) withdrawn from public listing`);
     }
   }
+
+  // Refresh the statically rendered public pages with the synced data.
+  revalidatePath('/', 'layout');
 
   const duration = Date.now() - startTime;
   await getDb().collection('syncHistory').doc(syncId).set({
