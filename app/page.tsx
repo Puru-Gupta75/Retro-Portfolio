@@ -140,7 +140,7 @@ export default async function HomePage() {
 
       <p className="font-mono text-sm text-primary/85">
         <span aria-hidden="true">&gt; </span>
-        Curious how this site works? <TextLink href="/lab">Explore the Lab</TextLink>: terminal, games and display settings.
+        Curious how this site works? <TextLink inline href="/lab">Explore the Lab</TextLink>: terminal, games and display settings.
       </p>
     </>
   );

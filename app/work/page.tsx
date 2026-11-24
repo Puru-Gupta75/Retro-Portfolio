@@ -30,7 +30,7 @@ export default async function WorkPage() {
 
       <p className="mt-16 font-mono text-sm text-primary/85">
         <span aria-hidden="true">&gt; </span>
-        Experiments and games live in the <TextLink href="/lab">Lab</TextLink>.
+        Experiments and games live in the <TextLink inline href="/lab">Lab</TextLink>.
       </p>
     </>
   );

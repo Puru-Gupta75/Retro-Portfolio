@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSystem } from '@/context/SystemContext';
 
 export const SystemActions: React.FC = () => {
@@ -19,7 +19,7 @@ export const SystemActions: React.FC = () => {
     setConfirmingWipe(false);
   };
   // After Cancel, focus goes back to the wipe button (the Cancel button is gone).
-  React.useEffect(() => {
+  useEffect(() => {
     if (!confirmingWipe && returnFocus.current) {
       returnFocus.current = false;
       wipeButtonRef.current?.focus();

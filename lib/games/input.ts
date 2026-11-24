@@ -4,15 +4,20 @@
  * keys typed into the command palette or any other text field, and Escape
  * would close the palette and exit the game at once.
  */
+/** True while a *modal* dialog (showModal(), e.g. the command palette) is open. */
 export function isModalOpen(doc: Document = document): boolean {
-  return doc.querySelector('dialog[open]') !== null;
+  try {
+    return doc.querySelector('dialog:modal') !== null;
+  } catch {
+    return doc.querySelector('dialog[open]') !== null; // browsers without :modal
+  }
 }
 
 export function shouldIgnoreGameKey(e: KeyboardEvent): boolean {
   if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return true;
   const target = e.target as Element | null;
   if (target && typeof target.closest === 'function') {
-    if (target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], dialog')) return true;
+    if (target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], dialog[open]')) return true;
   }
   return isModalOpen(target?.ownerDocument ?? document);
 }

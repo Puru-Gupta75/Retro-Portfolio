@@ -98,7 +98,7 @@ export default async function AboutPage() {
 
       {site.isFallback && (
         <p className="border border-primary/30 p-4 text-base text-primary/90">
-          Profile details are temporarily unavailable. The <TextLink href={site.links.resume ?? '/resume.pdf'}>résumé</TextLink> has the full
+          Profile details are temporarily unavailable. The <TextLink inline href={site.links.resume ?? '/resume.pdf'}>résumé</TextLink> has the full
           history.
         </p>
       )}

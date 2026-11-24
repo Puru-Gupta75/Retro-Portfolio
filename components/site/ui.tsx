@@ -88,9 +88,20 @@ export function ButtonLink({
   );
 }
 
-export function TextLink({ href, children, external = false }: { href: string; children: React.ReactNode; external?: boolean }) {
-  // inline-flex + min-h-6: standalone links meet the 24 px target size (WCAG 2.5.8).
-  const className = 'inline-flex min-h-6 items-center py-1 font-mono text-sm uppercase tracking-widest text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary';
+export function TextLink({
+  href,
+  children,
+  external = false,
+  inline = false,
+}: {
+  href: string;
+  children: React.ReactNode;
+  external?: boolean;
+  /** Inside running text: stays in the text flow (inline links are exempt from WCAG 2.5.8). */
+  inline?: boolean;
+}) {
+  // Standalone links get inline-flex + min-h-6 to meet the 24 px target size (WCAG 2.5.8).
+  const className = `${inline ? '' : 'inline-flex min-h-6 items-center py-1 '}font-mono text-sm uppercase tracking-widest text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary`;
   if (external) {
     return (
       <a href={href} className={className} target="_blank" rel="noopener noreferrer">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createFixedStepClock } from '@/lib/games/fixedStep';
 import { isModalOpen } from '@/lib/games/input';
 
@@ -15,7 +15,8 @@ import { isModalOpen } from '@/lib/games/input';
  */
 export function useFixedStepLoop(step: () => boolean | void): void {
   const stepRef = useRef(step);
-  useEffect(() => {
+  // Layout effect: updated before the next paint, so no frame runs a stale step.
+  useLayoutEffect(() => {
     stepRef.current = step;
   }, [step]);
 

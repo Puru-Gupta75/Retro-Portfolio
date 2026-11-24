@@ -9,7 +9,8 @@ const SELF_SLUGS = ['retro-portfolio', 'amber-os'];
 
 /**
  * "How AMBER_OS was built": links to this site's own case study, but only when
- * that project is actually published, so the link can never point at a 404.
+ * that project is published *with* a published case study, so the link never
+ * points at a 404 or a page without the story.
  */
 export function BuiltWithLink() {
   const [slug, setSlug] = useState<string | null>(null);
@@ -20,7 +21,7 @@ export function BuiltWithLink() {
       .then((r) => (r.ok ? r.json() : []))
       .then((data: unknown) => {
         if (cancelled || !Array.isArray(data)) return;
-        const match = data.map((doc) => mapProject(doc as Record<string, unknown>)).find((p) => SELF_SLUGS.includes(p.slug));
+        const match = data.map((doc) => mapProject(doc as Record<string, unknown>)).find((p) => SELF_SLUGS.includes(p.slug) && p.caseStudy !== undefined);
         if (match) setSlug(match.slug);
       })
       .catch(() => undefined);

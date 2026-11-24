@@ -4,6 +4,21 @@ Newest first. Record every significant change, decision, and the docs it affects
 
 ---
 
+## 2026-11-24 · Phase 7: local validation (local commit, not deployed)
+
+**Why:** plan §14 Phase 7 and §15. Only the local half is done; the preview and production deploy wait for D-1, D-2 and D-12. Full report: [modernisation/phase-7-local-validation.md](modernisation/phase-7-local-validation.md).
+
+- **All automated checks pass:** unit 60/60, public e2e 107/107 (axe 0 violations), admin e2e 17/17, and tsc and build clean.
+- **Layout:** no horizontal overflow at 7 widths and 4 variants. Nothing under 24 px once the target-size fixes landed.
+- **Performance:** throttled-mobile LCP 1.0–1.2 s and CLS 0 on every route.
+- **Security:** 0 critical/high advisories, and no secret names or values in the client bundle.
+- **Phase 6 re-review minor fixes:**
+  - the loop's step ref is updated in a layout effect;
+  - games pause only for *modal* dialogs (`dialog:modal`);
+  - the "How AMBER_OS was built" link needs a published case study;
+  - `TextLink` gets an `inline` variant for links inside running text, which keep the text flow.
+- **Not run:** Lighthouse (blocked by the environment's permission policy), INP traces and the screen-reader passes. These are listed in the report with what to do.
+
 ## 2026-11-24 · Phase 6: terminal, palette and games (local commit, not deployed)
 
 **Why:** [MODERNISATION_PLAN.md](MODERNISATION_PLAN.md) §14 Phase 6, plus SEC-10 (leaderboard). The terminal and games stay as optional extras. They no longer carry admin or sync power, and they behave the same on every display.
