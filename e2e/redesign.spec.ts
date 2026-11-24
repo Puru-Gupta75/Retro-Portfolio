@@ -16,17 +16,26 @@ test.describe('work repository', () => {
     await expect(category.getByRole('radio', { name: /All/ })).toBeChecked();
     await expect(status).toContainText('Showing 3 of 3 projects');
 
-    await category.locator('label', { hasText: /^[ ]?AI/ }).first().click();
+    await category.locator('label', { hasText: /^AI/ }).click();
     await expect(category.getByRole('radio', { name: /^AI/ })).toBeChecked();
     await expect(page).toHaveURL(/[?&]cat=ai\b/);
     await expect(status).toContainText('Showing 1 of 3 projects');
     await expect(page.getByRole('link', { name: 'Sample Project A', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sample Project B', exact: true })).toHaveCount(0);
 
-    // Arrow keys move within the group (native radio behaviour).
+    // Arrow keys move within the group (native radio behaviour), and filter
+    // changes replace the history entry instead of adding one.
+    const historyBefore = await page.evaluate(() => history.length);
     await category.getByRole('radio', { name: /^AI/ }).focus();
     await page.keyboard.press('ArrowRight');
-    await expect(page).not.toHaveURL(/[?&]cat=ai\b/);
+    await expect(category.getByRole('radio', { name: /^DATA/ })).toBeChecked();
+    await expect(page).toHaveURL(/[?&]cat=data\b/);
+    expect(await page.evaluate(() => history.length)).toBe(historyBefore);
+
+    // Quick successive changes compose (category, then view).
+    await page.getByRole('group', { name: 'View' }).locator('label', { hasText: 'Timeline' }).click();
+    await expect(page).toHaveURL(/cat=data/);
+    await expect(page).toHaveURL(/view=timeline/);
 
     // The hidden fixture project never appears in any view.
     await expect(page.getByText('Hidden Fixture Project')).toHaveCount(0);

@@ -629,8 +629,10 @@ html[data-boot='pending'] .app-root {
     letter-spacing: 0.12em;
     color: var(--color-primary);
   }
-  .btn::before { content: "[" / ""; opacity: 0.7; }
-  .btn::after { content: "]" / ""; opacity: 0.7; }
+  .btn::before { content: "["; content: "[" / ""; opacity: 0.7; }
+  .btn::after { content: "]"; content: "]" / ""; opacity: 0.7; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn:disabled:hover { background-color: transparent; }
   .btn:hover { background-color: color-mix(in srgb, var(--color-primary) 12%, transparent); }
   .btn-primary {
     background-color: var(--color-primary);
@@ -662,12 +664,12 @@ html[data-boot='pending'] .app-root {
     text-transform: uppercase;
     letter-spacing: 0.14em;
   }
-  .status::before { content: "●" / ""; }
+  .status::before { content: "●"; content: "●" / ""; }
   .status-ok { color: var(--color-ok); }
   .status-idle { color: var(--color-meta); }
-  .status-idle::before { content: "○" / ""; }
+  .status-idle::before { content: "○"; content: "○" / ""; }
   .status-err { color: var(--color-err); }
-  .status-err::before { content: "■" / ""; }
+  .status-err::before { content: "■"; content: "■" / ""; }
 
   /* Single-choice segmented control on native radio inputs (APG radio group;
      research register). The input keeps focus and state; the label is the
@@ -712,8 +714,8 @@ html[data-boot='pending'] .app-root {
     font-weight: 700;
   }
   /* The checked state is also a glyph, so it isn't conveyed by colour alone. */
-  .segmented label::before { content: "[ ]" / ""; letter-spacing: 0; white-space: pre; }
-  .segmented input:checked + label::before { content: "[■]" / ""; }
+  .segmented label::before { content: "[ ]"; content: "[ ]" / ""; letter-spacing: 0; white-space: pre; }
+  .segmented input:checked + label::before { content: "[■]"; content: "[■]" / ""; }
   .segmented input:focus-visible + label {
     outline: 2px solid var(--color-glow);
     outline-offset: 2px;
@@ -742,7 +744,10 @@ html[data-boot='pending'] .app-root {
       radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
   }
 
-  /* Decorative binary field behind the hero name. */
+  /* Decorative binary field behind the hero name. The bits come from the
+     data-bits attribute via generated content, so they are not page text
+     (find-in-page, reader mode and crawlers never see them). */
+  .binary-backdrop::before { content: attr(data-bits); }
   .binary-backdrop {
     position: absolute;
     inset: 0;
@@ -809,3 +814,13 @@ html[data-boot='pending'] .app-root {
 }
 
 [data-effects='off'] .hero-cursor { animation: none; }
+
+/* Windows High Contrast / forced colours: system colours for the checked option. */
+@media (forced-colors: active) {
+  .segmented input:checked + label {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+}

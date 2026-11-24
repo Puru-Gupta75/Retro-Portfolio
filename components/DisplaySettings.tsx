@@ -79,7 +79,7 @@ export const DisplaySettings: React.FC<{ compact?: boolean }> = ({ compact = fal
               <label htmlFor={id} className="block text-sm text-primary">
                 {row.label}
               </label>
-              <p id={`${id}-hint`} className="text-xs text-primary/75">
+              <p id={`${id}-hint`} className="text-xs text-meta">
                 {row.hint}
               </p>
             </div>

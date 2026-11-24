@@ -61,11 +61,11 @@ export const Navigation: React.FC = () => {
         // Mobile: bottom tab bar
         'inset-x-0 bottom-0 border-t bg-background/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)]',
         // Desktop: left rail
-        'md:inset-x-auto md:bottom-auto md:left-0 md:top-0 md:h-dvh md:w-48 md:border-t-0 md:border-r md:bg-transparent md:backdrop-blur-none md:pb-0',
+        'md:flex md:flex-col md:inset-x-auto md:bottom-auto md:left-0 md:top-0 md:h-dvh md:w-48 md:border-t-0 md:border-r md:bg-transparent md:backdrop-blur-none md:pb-0',
         anomaly ? 'border-red-500/30' : 'border-primary/20',
       ].join(' ')}
     >
-      <ul className="flex md:h-full md:flex-col md:justify-center md:gap-1 md:px-4">
+      <ul className="flex md:min-h-0 md:flex-1 md:flex-col md:justify-center md:gap-1 md:px-4">
         {items.map((item) => {
           const active = !anomaly && isActivePath(pathname, item.path);
           return (
@@ -101,9 +101,9 @@ export const Navigation: React.FC = () => {
           );
         })}
       </ul>
-      {/* Rail footer (desktop): real states only. Connection = navigator.onLine;
+      {/* Rail footer (desktop, in normal flow so it never overlaps the links): real states only. Connection = navigator.onLine;
           FX/motion = the visitor's display settings. */}
-      <div className="absolute bottom-6 left-4 right-3 hidden space-y-2 text-xs uppercase tracking-wide text-meta md:block">
+      <div className="hidden shrink-0 space-y-2 px-4 pb-6 text-xs uppercase tracking-wide text-meta md:block">
         <p className={online ? 'status status-ok' : 'status status-err'}>{online ? 'Online' : 'Offline'}</p>
         <p>
           FX: {settings.effects ? 'On' : 'Off'} · Motion: {reducedMotion ? 'Reduced' : 'Full'}

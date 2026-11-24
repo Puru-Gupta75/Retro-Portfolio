@@ -1,13 +1,14 @@
 import { Suspense } from 'react';
 import { getProjects } from '@/lib/server/content';
 import { PageHeader, TextLink } from '@/components/site/ui';
-import { ProjectGrid, RepositoryExplorer } from '@/components/site/RepositoryExplorer';
+import { RepositoryExplorer, RepositoryExplorerFallback } from '@/components/site/RepositoryExplorer';
+import { categoryKey } from '@/lib/content/repository';
 
 export const revalidate = 300;
 
 export default async function WorkPage() {
   const projects = await getProjects();
-  const categories = new Set(projects.map((p) => p.category).filter(Boolean));
+  const categories = new Set(projects.map((p) => categoryKey(p.category)).filter(Boolean));
   const live = projects.filter((p) => p.liveUrl).length;
 
   return (
@@ -29,8 +30,9 @@ export default async function WorkPage() {
 
       {projects.length > 0 ? (
         // useSearchParams needs a Suspense boundary on a static page; the
-        // fallback (and the no-JavaScript view) is the full, unfiltered grid.
-        <Suspense fallback={<ProjectGrid projects={projects} />}>
+        // fallback (and the no-JavaScript view) is the same shell in its default
+        // state (All, Grid), so nothing shifts when the explorer hydrates.
+        <Suspense fallback={<RepositoryExplorerFallback projects={projects} />}>
           <RepositoryExplorer projects={projects} />
         </Suspense>
       ) : (

@@ -99,7 +99,6 @@ export const HUD: React.FC = () => {
           </>
         ) : (
           <>
-            <span>LOC: DELHI_IN</span>
             <span>TIME: {time}</span>
             <span>SESSION: {formatUptime(uptime)}</span>
           </>

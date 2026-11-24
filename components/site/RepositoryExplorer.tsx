@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useCallback, useId, useMemo } from 'react';
+import React, { useId, useMemo } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import type { ProjectView } from '@/lib/content/model';
 import { ProjectCard, RepoMeta } from '@/components/site/ui';
 import { categoryKey, filterProjects, groupByMonth, type RepoView } from '@/lib/content/repository';
@@ -11,26 +11,59 @@ import { categoryKey, filterProjects, groupByMonth, type RepoView } from '@/lib/
  * Work repository: category filter + grid/timeline view over the same data.
  *
  * - Both controls are native radio groups in a fieldset (single choice; APG
- *   radio group, research register R-04). Arrow keys move within a group.
- * - State lives in the URL (`?cat=ai&view=timeline`) with `replace`, so a
- *   filtered view can be shared and reloaded without adding history entries
- *   for each click.
+ *   radio group, research register R-08 / F-44). Arrow keys move within a group.
+ * - State lives in the URL (`?cat=ai&view=timeline`) so a filtered view can be
+ *   shared and reloaded. Changes use `history.replaceState`: no server round
+ *   trip, the radio updates immediately (Next keeps useSearchParams in sync),
+ *   and clicks don't pile up Back-button entries.
  * - A status region (present from first render) announces the result count.
  * - The timeline is ordered by each repository's last update: the only real
- *   date the data has. It is labelled as such and never presented as a
- *   build or release history.
+ *   date the data has. It is labelled as such, never as a build history.
+ * - Before hydration (the Suspense fallback, also the no-JavaScript view) the
+ *   same shell renders with the default state, so nothing shifts on load.
  */
 export function RepositoryExplorer({ projects }: { projects: ProjectView[] }) {
-  const router = useRouter();
-  const pathname = usePathname();
   const params = useSearchParams();
-  const ids = useId();
+  const categories = useCategories(projects);
 
-  const categories = useMemo(() => {
+  const requestedCat = params.get('cat') ?? 'all';
+  const cat = requestedCat === 'all' || categories.some((c) => c.key === requestedCat) ? requestedCat : 'all';
+  const view: RepoView = params.get('view') === 'timeline' ? 'timeline' : 'grid';
+
+  const update = (next: { cat?: string; view?: RepoView }) => {
+    // Read the live URL (not the render closure), so quick successive changes compose.
+    const q = new URLSearchParams(window.location.search);
+    if (next.cat !== undefined) {
+      if (next.cat === 'all') q.delete('cat');
+      else q.set('cat', next.cat);
+    }
+    if (next.view !== undefined) {
+      if (next.view === 'grid') q.delete('view');
+      else q.set('view', next.view);
+    }
+    const qs = q.toString();
+    // State must be null: Next skips syncing calls that carry its own history state.
+    window.history.replaceState(null, '', qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
+  };
+
+  return <ExplorerView projects={projects} categories={categories} cat={cat} view={view} onChange={update} />;
+}
+
+/** Pre-hydration view: identical layout in the default state (All, Grid). */
+export function RepositoryExplorerFallback({ projects }: { projects: ProjectView[] }) {
+  const categories = useCategories(projects);
+  return <ExplorerView projects={projects} categories={categories} cat="all" view="grid" />;
+}
+
+type Category = { key: string; label: string; count: number };
+
+function useCategories(projects: ProjectView[]): Category[] {
+  return useMemo(() => {
     const seen = new Map<string, string>();
     for (const p of projects) {
       const key = categoryKey(p.category);
-      if (key && !seen.has(key)) seen.set(key, p.category);
+      // "all" is reserved for the All option.
+      if (key && key !== 'all' && !seen.has(key)) seen.set(key, p.category);
     }
     return [...seen.entries()].map(([key, label]) => ({
       key,
@@ -38,29 +71,27 @@ export function RepositoryExplorer({ projects }: { projects: ProjectView[] }) {
       count: projects.filter((p) => categoryKey(p.category) === key).length,
     }));
   }, [projects]);
+}
 
-  const requestedCat = params.get('cat') ?? 'all';
-  const cat = requestedCat === 'all' || categories.some((c) => c.key === requestedCat) ? requestedCat : 'all';
-  const view: RepoView = params.get('view') === 'timeline' ? 'timeline' : 'grid';
-
-  const visible = useMemo(() => filterProjects(projects, cat), [projects, cat]);
-
-  const update = useCallback(
-    (next: { cat?: string; view?: RepoView }) => {
-      const q = new URLSearchParams(params.toString());
-      const nextCat = next.cat ?? cat;
-      const nextView = next.view ?? view;
-      if (nextCat === 'all') q.delete('cat');
-      else q.set('cat', nextCat);
-      if (nextView === 'grid') q.delete('view');
-      else q.set('view', nextView);
-      const qs = q.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-    },
-    [params, cat, view, router, pathname],
-  );
-
+function ExplorerView({
+  projects,
+  categories,
+  cat,
+  view,
+  onChange,
+}: {
+  projects: ProjectView[];
+  categories: Category[];
+  cat: string;
+  view: RepoView;
+  /** Absent before hydration: the inputs render in their default state. */
+  onChange?: (next: { cat?: string; view?: RepoView }) => void;
+}) {
+  const ids = useId();
+  const visible = filterProjects(projects, cat);
   const catLabel = cat === 'all' ? 'all categories' : (categories.find((c) => c.key === cat)?.label ?? cat);
+  const radioProps = (checked: boolean, next: { cat?: string; view?: RepoView }) =>
+    onChange ? { checked, onChange: () => onChange(next) } : { defaultChecked: checked };
 
   return (
     <div>
@@ -72,17 +103,13 @@ export function RepositoryExplorer({ projects }: { projects: ProjectView[] }) {
           <div className="segmented">
             {[{ key: 'all', label: 'All', count: projects.length }, ...categories].map((c) => (
               <React.Fragment key={c.key}>
-                <input
-                  type="radio"
-                  id={`${ids}-cat-${c.key}`}
-                  name={`${ids}-cat`}
-                  value={c.key}
-                  checked={cat === c.key}
-                  onChange={() => update({ cat: c.key })}
-                />
+                <input type="radio" id={`${ids}-cat-${c.key}`} name={`${ids}-cat`} value={c.key} {...radioProps(cat === c.key, { cat: c.key })} />
                 <label htmlFor={`${ids}-cat-${c.key}`}>
-                  {c.label}
-                  <span className="opacity-80">({c.count})</span>
+                  {c.label}{' '}
+                  <span className="text-[0.95em]">
+                    ({c.count}
+                    <span className="sr-only"> {c.count === 1 ? 'project' : 'projects'}</span>)
+                  </span>
                 </label>
               </React.Fragment>
             ))}
@@ -96,7 +123,7 @@ export function RepositoryExplorer({ projects }: { projects: ProjectView[] }) {
           <div className="segmented">
             {(['grid', 'timeline'] as const).map((v) => (
               <React.Fragment key={v}>
-                <input type="radio" id={`${ids}-view-${v}`} name={`${ids}-view`} value={v} checked={view === v} onChange={() => update({ view: v })} />
+                <input type="radio" id={`${ids}-view-${v}`} name={`${ids}-view`} value={v} {...radioProps(view === v, { view: v })} />
                 <label htmlFor={`${ids}-view-${v}`}>{v === 'grid' ? 'Grid' : 'Timeline'}</label>
               </React.Fragment>
             ))}
@@ -108,23 +135,12 @@ export function RepositoryExplorer({ projects }: { projects: ProjectView[] }) {
         Showing {visible.length} of {projects.length} {projects.length === 1 ? 'project' : 'projects'} · {catLabel} · {view} view
       </p>
 
-      {visible.length === 0 ? (
-        <div className="panel p-6">
-          <p className="prose-text mb-4">No projects in this category yet.</p>
-          <button type="button" className="btn" onClick={() => update({ cat: 'all' })}>
-            Show all projects
-          </button>
-        </div>
-      ) : view === 'grid' ? (
-        <ProjectGrid projects={visible} />
-      ) : (
-        <ProjectTimeline projects={visible} />
-      )}
+      {view === 'grid' ? <ProjectGrid projects={visible} /> : <ProjectTimeline projects={visible} />}
     </div>
   );
 }
 
-/** Grid of project cards (also the no-JavaScript / Suspense fallback). */
+/** Grid of project cards. */
 export function ProjectGrid({ projects }: { projects: ProjectView[] }) {
   return (
     <ul className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">

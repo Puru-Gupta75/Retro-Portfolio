@@ -30,8 +30,14 @@ export default async function HomePage() {
   // Module shortcuts with real counts (nothing simulated).
   const moduleFacts: Record<string, string> = {
     '/work': `${projects.length} ${projects.length === 1 ? 'project' : 'projects'} · filters · timeline`,
-    '/about': `${site.experience.length} ${site.experience.length === 1 ? 'role' : 'roles'} · ${skillCount} skills · education`,
-    '/contact': site.links.email ? 'Email · LinkedIn · message form' : 'Message form',
+    '/about': [
+      site.experience.length > 0 && `${site.experience.length} ${site.experience.length === 1 ? 'role' : 'roles'}`,
+      skillCount > 0 && `${skillCount} skills`,
+      site.education.length > 0 && 'education',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    '/contact': [site.links.email && 'Email', site.links.linkedin && 'LinkedIn', 'message form'].filter(Boolean).join(' · '),
     '/lab': 'Terminal · games · display settings',
   };
   const modules = PRIMARY_NAV.filter((n) => n.path !== '/');
@@ -43,11 +49,9 @@ export default async function HomePage() {
       {/* ── System entry ── */}
       <section aria-labelledby="hero-name" className="relative mb-20 grid items-center gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="relative space-y-6 py-6">
-          <div aria-hidden="true" className="binary-backdrop">
-            {binaryOf(site.name, 24)}
-          </div>
-          <p className="sys-label relative">
-            <span aria-hidden="true">&gt; </span>SYSTEM_ENTRY {'//'} {site.handle} {'//'} AMBER_OS 2.0
+          <div aria-hidden="true" className="binary-backdrop" data-bits={binaryOf(site.name, 24)} />
+          <p aria-hidden="true" className="sys-label relative">
+            &gt; SYSTEM_ENTRY {'//'} {site.handle} {'//'} AMBER_OS
           </p>
           <h1 id="hero-name" className="chromatic-strong relative font-space text-5xl font-bold leading-[0.95] tracking-[-0.04em] text-primary sm:text-6xl md:text-7xl">
             {site.name}

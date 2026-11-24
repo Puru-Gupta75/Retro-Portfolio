@@ -56,7 +56,7 @@ export const COMMAND_REGISTRY: Record<string, Command> = {
     execute: (args, context) => {
       if (context.systemMode !== 'ANOMALY') {
         return {
-          outputs: [{ text: '[SYSTEM] INTEGRITY NOMINAL. NO REPAIR NEEDED.', type: 'INFO' }]
+          outputs: [{ text: '[SYSTEM] NOTHING TO FIX: THIS PAGE LOADED NORMALLY. FIX ONLY APPLIES ON A NOT-FOUND PAGE.', type: 'INFO' }]
         };
       }
       return {

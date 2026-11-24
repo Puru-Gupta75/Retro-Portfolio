@@ -17,7 +17,7 @@ export default async function AboutPage() {
       <section aria-label="Profile summary" className="mb-16 grid gap-8 md:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[14rem_minmax(0,1fr)]">
         <div className="corners h-fit w-full max-w-56 self-start p-1.5" style={{ ['--corner' as string]: '14px' }}>
           <div className="crt-photo relative aspect-square overflow-hidden border border-primary/40">
-            <Image src="/profile/puru.jpeg" alt="" fill sizes="14rem" className="object-cover" />
+            <Image src="/profile/puru.jpeg" alt="" fill preload sizes="14rem" className="object-cover" />
           </div>
         </div>
         <div className="space-y-4">

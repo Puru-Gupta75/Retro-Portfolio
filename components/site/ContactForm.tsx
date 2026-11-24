@@ -136,7 +136,7 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
 
       <div className="space-y-2">
         <label htmlFor="contact-subject" className="block font-mono text-sm uppercase tracking-[0.16em] text-primary">
-          Subject <span className="normal-case tracking-normal text-primary/85">(optional)</span>
+          Subject <span className="normal-case tracking-normal text-meta">(optional)</span>
         </label>
         <input
           ref={(el) => {

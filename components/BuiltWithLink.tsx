@@ -32,7 +32,7 @@ export function BuiltWithLink() {
 
   if (!slug) return null;
   return (
-    <p className="font-mono text-sm text-primary/90">
+    <p className="font-mono text-sm text-body">
       <Link href={`/work/${slug}`} className="inline-flex min-h-6 items-center underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
         How AMBER_OS was built <span aria-hidden="true">&nbsp;→</span>
       </Link>

@@ -57,7 +57,13 @@ export const SystemMetrics: React.FC = () => {
     const update = () => setSnap(readSnapshot());
     update();
     window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
+    // OS preferences can change while the page is open.
+    const queries = ['(prefers-reduced-motion: reduce)', '(pointer: coarse)'].map((q) => window.matchMedia?.(q)).filter(Boolean) as MediaQueryList[];
+    queries.forEach((mq) => mq.addEventListener('change', update));
+    return () => {
+      window.removeEventListener('resize', update);
+      queries.forEach((mq) => mq.removeEventListener('change', update));
+    };
   }, []);
 
   // Frame rate: frames counted with requestAnimationFrame over each second.

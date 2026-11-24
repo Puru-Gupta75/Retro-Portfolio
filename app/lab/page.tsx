@@ -14,7 +14,7 @@ import { PageHeader, Section } from '@/components/site/ui';
 // Visible command reference (recognition rather than recall): generated from
 // the registry, so it can never list a command that doesn't exist.
 const COMMANDS = Object.values(COMMAND_REGISTRY)
-  .filter((c) => !c.hidden && c.name !== 'fix')
+  .filter((c) => !c.hidden)
   .map((c) => ({ name: c.name, description: c.description.toLowerCase().replace(/^\w/, (ch) => ch.toUpperCase()) }));
 
 export default function LabPage() {

@@ -141,7 +141,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<Params
                 <li key={`${step}-${i}`} className="flex items-center gap-2">
                   <span className="border border-primary/40 px-3 py-2 font-mono text-sm text-primary">{step}</span>
                   {i < project.flow.length - 1 && (
-                    <span aria-hidden="true" className="text-primary/80">
+                    <span aria-hidden="true" className="text-meta">
                       →
                     </span>
                   )}
@@ -156,7 +156,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<Params
             <dl className="grid gap-6 sm:grid-cols-2">
               {project.stackGroups.map((group) => (
                 <div key={group.group}>
-                  <dt className="mb-2 font-mono text-sm uppercase tracking-[0.2em] text-primary/85">{group.group}</dt>
+                  <dt className="mb-2 font-mono text-sm uppercase tracking-[0.2em] text-meta">{group.group}</dt>
                   <dd>
                     <ul className="flex flex-wrap gap-2">
                       {group.items.map((item) => (
@@ -174,7 +174,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<Params
           <Section id="decisions" title="Key decisions">
             <ul className="space-y-3">
               {cs.decisions.map((d, i) => (
-                <li key={`${i}-${d}`} className="text-base leading-relaxed text-primary/95">
+                <li key={`${i}-${d}`} className="text-base leading-relaxed text-body">
                   {d}
                 </li>
               ))}
@@ -186,7 +186,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<Params
           <Section id="results" title="Results">
             <ul className="space-y-3">
               {cs.results.map((r, i) => (
-                <li key={`${i}-${r}`} className="text-base leading-relaxed text-primary/95">
+                <li key={`${i}-${r}`} className="text-base leading-relaxed text-body">
                   {r}
                 </li>
               ))}
