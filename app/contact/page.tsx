@@ -16,18 +16,18 @@ export default async function ContactPage() {
   return (
     <>
       <PageHeader
-        label="CONTACT"
+        label="CONTACT/COMMS"
         title="Contact"
         intro={<p>{email ? 'Email is the quickest way to reach me. You can also use the form below.' : 'Send a message with the form below.'}</p>}
       />
 
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Section id="direct" title="Direct">
-          <div className="space-y-8">
+          <div className="panel corners space-y-8 p-6">
             {email && (
               <div className="space-y-3">
-                <p className="font-mono text-sm uppercase tracking-widest text-primary/85">Email</p>
-                <p className="break-all font-space text-2xl font-bold">
+                <p className="sys-label">Email</p>
+                <p className="break-all font-space text-2xl font-bold text-primary">
                   <a href={`mailto:${email}`} className="underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
                     {email}
                   </a>
@@ -61,9 +61,11 @@ export default async function ContactPage() {
 
         <Section id="message" title="Send a message">
           {formAvailable ? (
-            <ContactForm fallbackEmail={email} />
+            <div className="panel p-6">
+              <ContactForm fallbackEmail={email} />
+            </div>
           ) : (
-            <p className="border border-primary/30 p-5 text-base text-primary/95">
+            <p className="panel prose-text p-5">
               The contact form is not available right now.
               {email ? (
                 <>

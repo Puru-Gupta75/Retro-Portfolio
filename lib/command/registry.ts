@@ -30,7 +30,7 @@ export const COMMAND_REGISTRY: Record<string, Command> = {
 
   status: {
     name: 'status',
-    description: 'VIEW CURRENT SYSTEM STATE AND METRICS',
+    description: 'SHOW THIS SESSION: PAGE, MODE, TIME, HANDLE',
     accessLevel: 'public',
     execute: (args, context) => {
       const state = systemStore.getState();
@@ -38,11 +38,12 @@ export const COMMAND_REGISTRY: Record<string, Command> = {
       
       return {
         outputs: [
-          { text: `[SYSTEM] STATUS:   ${isAnomaly ? 'CRITICAL_FAILURE' : 'NOMINAL'}`, type: isAnomaly ? 'ERROR' : 'SUCCESS' },
-          { text: `[SYSTEM] UPTIME:   ${systemStore.getUptime()}S`, type: 'INFO' },
-          { text: `[SYSTEM] NODE:     ${context.pathname}`, type: 'INFO' },
-          { text: `[SYSTEM] IDENTITY: ${state.playerName || 'GUEST'}`, type: 'INFO' },
-          { text: `[SYSTEM] MEMORY:   ${isAnomaly ? 'CORRUPTED' : 'NOMINAL'}`, type: isAnomaly ? 'WARNING' : 'SYSTEM' }
+          // Real values only: the current page, the site mode, time on site and the game handle.
+          { text: `[SYSTEM] MODE:     ${isAnomaly ? 'ANOMALY (PAGE NOT FOUND)' : 'NORMAL'}`, type: isAnomaly ? 'WARNING' : 'SUCCESS' },
+          { text: `[SYSTEM] PAGE:     ${context.pathname}`, type: 'INFO' },
+          { text: `[SYSTEM] SESSION:  ${systemStore.getUptime()}S SINCE THIS TAB OPENED THE SITE`, type: 'INFO' },
+          { text: `[SYSTEM] HANDLE:   ${state.playerName || 'NOT SET'}`, type: 'INFO' },
+          { text: '[SYSTEM] LIVE BROWSER READINGS: LAB → DIAGNOSTICS', type: 'SYSTEM' }
         ]
       };
     }
@@ -71,7 +72,7 @@ export const COMMAND_REGISTRY: Record<string, Command> = {
 
   home: {
     name: 'home',
-    description: 'FORCED RETURN TO PRIMARY INTERFACE',
+    description: 'OPEN THE HOME PAGE',
     accessLevel: 'public',
     execute: () => ({
       outputs: [{ text: '[SYSTEM] FORCING NAVIGATION TO HOME...', type: 'ACTION' }],
@@ -79,6 +80,23 @@ export const COMMAND_REGISTRY: Record<string, Command> = {
       data: '/'
     })
   },
+
+  // Direct page commands (same targets as the navigation and `go <page>`).
+  ...Object.fromEntries(
+    (['work', 'about', 'contact', 'lab'] as const).map((page) => [
+      page,
+      {
+        name: page,
+        description: `OPEN THE ${page.toUpperCase()} PAGE`,
+        accessLevel: 'public' as const,
+        execute: () => ({
+          outputs: [{ text: `[SYSTEM] OPENING /${page}`, type: 'ACTION' as const }],
+          action: 'navigate' as const,
+          data: `/${page}`,
+        }),
+      } satisfies Command,
+    ]),
+  ),
 
   go: {
     name: 'go',

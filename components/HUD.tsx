@@ -5,8 +5,6 @@ import Link from 'next/link';
 import { systemStore } from '@/store/useSystemStore';
 import { DisplaySettings } from './DisplaySettings';
 
-const CRITICAL_MESSAGES = ['SYSTEM FAILURE', 'CORE BREACH', 'MEMORY LEAK', 'STACK OVERFLOW', 'KERNEL PANIC'];
-
 function formatUptime(seconds: number): string {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -24,10 +22,7 @@ export const HUD: React.FC = () => {
   const [uptime, setUptime] = useState(0);
   const [systemMode, setSystemMode] = useState(() => systemStore.getState().systemMode);
   const [anomalyRoute, setAnomalyRoute] = useState(() => systemStore.getState().anomalyRoute);
-  const [traceId, setTraceId] = useState('ERR_000000');
-  const [criticalMessage, setCriticalMessage] = useState(CRITICAL_MESSAGES[0]);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const prevModeRef = useRef(systemStore.getState().systemMode);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -45,11 +40,6 @@ export const HUD: React.FC = () => {
     const sync = () => {
       const state = systemStore.getState();
       setAnomalyRoute(state.anomalyRoute);
-      if (state.systemMode === 'ANOMALY' && prevModeRef.current !== 'ANOMALY') {
-        setTraceId(`ERR_${Math.random().toString(36).substring(2, 8).toUpperCase()}`);
-        setCriticalMessage(CRITICAL_MESSAGES[Math.floor(Math.random() * CRITICAL_MESSAGES.length)]);
-      }
-      prevModeRef.current = state.systemMode;
       setSystemMode(state.systemMode);
     };
     const unsubscribe = systemStore.subscribe(sync);
@@ -104,9 +94,8 @@ export const HUD: React.FC = () => {
       <div aria-hidden="true" className="hidden flex-1 justify-center gap-6 lg:flex">
         {anomaly ? (
           <>
-            <span>TRACE: {traceId}</span>
+            <span>STATUS: 404 NOT_FOUND</span>
             <span>ROUTE: {anomalyRoute || 'UNKNOWN'}</span>
-            <span>{criticalMessage}</span>
           </>
         ) : (
           <>

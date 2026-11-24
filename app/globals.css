@@ -23,6 +23,18 @@
   --color-primary: #FFB000;
   --color-glow: #FFD580;
   --color-surface: #131313;
+  --color-surface-2: #1A1A1A;
+
+  /* AMBER_OS 2.0 text tokens: solid colours (never alpha), contrast measured on
+     #0D0D0D and #131313 (docs/RESEARCH_AND_EVIDENCE_REGISTER.md, contrast tables).
+     body  92 % amber  #ECA301  ≈ 9.2:1
+     meta  78 % amber  #CA8C03  ≈ 6.5:1  (margin for the CRT vignette)
+     faint 40 % amber  #6E4E08  decoration only, never text that carries meaning */
+  --color-body: #ECA301;
+  --color-meta: #CA8C03;
+  --color-faint: #6E4E08;
+  --color-ok: #4ADE80;
+  --color-err: #FF6B5E;
 
   --animate-blink: blink 1s step-end infinite;
 }
@@ -294,7 +306,7 @@
 }
 
 .crt-curvature {
-  background: radial-gradient(ellipse 90% 85% at 50% 50%, transparent 60%, rgba(0, 0, 0, 0.18) 100%);
+  background: radial-gradient(ellipse 100% 95% at 50% 50%, transparent 72%, rgba(0, 0, 0, 0.14) 100%);
 }
 
 .crt-scanlines {
@@ -305,7 +317,7 @@
 }
 
 .crt-vignette {
-  background: radial-gradient(ellipse 90% 85% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.22) 100%);
+  background: radial-gradient(ellipse 100% 95% at 50% 50%, transparent 70%, rgba(0, 0, 0, 0.16) 100%);
 }
 
 .crt-reflection {
@@ -330,7 +342,10 @@
   text-shadow: none;
 }
 
-[data-effects='off'] .animate-red-glitch {
+[data-effects='off'] .animate-red-glitch,
+[data-effects='off'] .cursor-block::after,
+[data-effects='off'] .boot-cursor,
+[data-effects='off'] .animate-blink {
   animation: none;
 }
 
@@ -530,3 +545,267 @@ html[data-boot='pending'] .app-root {
     animation: blink 1s step-end infinite;
   }
 }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   AMBER_OS 2.0 component language (docs/DESIGN_SYSTEM.md, "AMBER_OS 2.0").
+   Rule of voice: the *system* speaks in JetBrains Mono (labels, metadata, IDs,
+   terminal, navigation); the *person* speaks in Space Grotesk (names, headings,
+   reading text). Decoration is aria-hidden and never carries meaning.
+   Effects animate transform/opacity only; glow and aberration are static.
+   ═════════════════════════════════════════════════════════════════════════════ */
+@layer components {
+  /* System label: short uppercase mono line ("> SELECTED_WORK"). Short text only. */
+  .sys-label {
+    font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--color-meta);
+  }
+
+  /* Reading text: proportional, sentence case, comfortable measure. */
+  .prose-text {
+    font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    color: var(--color-body);
+    max-width: 68ch;
+  }
+
+  /* Technical panel: hairline border and raised surface. */
+  .panel {
+    position: relative;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 24%, transparent);
+    background-color: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  }
+
+  /* Corner brackets drawn with background gradients (no extra DOM, no layout cost). */
+  .corners {
+    --corner: 10px;
+    --corner-color: var(--color-primary);
+    background-image:
+      linear-gradient(var(--corner-color), var(--corner-color)), linear-gradient(var(--corner-color), var(--corner-color)),
+      linear-gradient(var(--corner-color), var(--corner-color)), linear-gradient(var(--corner-color), var(--corner-color)),
+      linear-gradient(var(--corner-color), var(--corner-color)), linear-gradient(var(--corner-color), var(--corner-color)),
+      linear-gradient(var(--corner-color), var(--corner-color)), linear-gradient(var(--corner-color), var(--corner-color));
+    background-repeat: no-repeat;
+    background-size:
+      var(--corner) 1px, 1px var(--corner), var(--corner) 1px, 1px var(--corner),
+      var(--corner) 1px, 1px var(--corner), var(--corner) 1px, 1px var(--corner);
+    background-position:
+      top left, top left, top right, top right,
+      bottom left, bottom left, bottom right, bottom right;
+  }
+
+  /* Rule heading: "> LABEL ─ ─ ─ ─" divider between page modules. */
+  .rule-heading {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .rule-heading::after {
+    content: "";
+    flex: 1;
+    min-width: 2rem;
+    height: 1px;
+    background: repeating-linear-gradient(to right, color-mix(in srgb, var(--color-primary) 35%, transparent) 0 6px, transparent 6px 10px);
+  }
+
+  /* Buttons. Brackets are generated content with empty alternative text, so
+     screen readers announce only the label. */
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 60%, transparent);
+    padding: 0 1.25rem;
+    font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--color-primary);
+  }
+  .btn::before { content: "[" / ""; opacity: 0.7; }
+  .btn::after { content: "]" / ""; opacity: 0.7; }
+  .btn:hover { background-color: color-mix(in srgb, var(--color-primary) 12%, transparent); }
+  .btn-primary {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #000;
+  }
+  .btn-primary:hover { background-color: var(--color-glow); }
+
+  /* Tags and availability badges. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
+    padding: 0.2rem 0.5rem;
+    font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    color: var(--color-body);
+  }
+
+  /* Status marker: shape + text, never colour alone (WCAG 1.4.1). */
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+  .status::before { content: "●" / ""; }
+  .status-ok { color: var(--color-ok); }
+  .status-idle { color: var(--color-meta); }
+  .status-idle::before { content: "○" / ""; }
+  .status-err { color: var(--color-err); }
+  .status-err::before { content: "■" / ""; }
+
+  /* Single-choice segmented control on native radio inputs (APG radio group;
+     research register). The input keeps focus and state; the label is the
+     visual button. */
+  .segmented {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  .segmented input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+  }
+  .segmented label {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
+    padding: 0 0.875rem;
+    font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--color-body);
+    cursor: pointer;
+    user-select: none;
+  }
+  .segmented label:hover { background-color: color-mix(in srgb, var(--color-primary) 10%, transparent); }
+  .segmented input:checked + label {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #000;
+    font-weight: 700;
+  }
+  /* The checked state is also a glyph, so it isn't conveyed by colour alone. */
+  .segmented label::before { content: "[ ]" / ""; letter-spacing: 0; white-space: pre; }
+  .segmented input:checked + label::before { content: "[■]" / ""; }
+  .segmented input:focus-visible + label {
+    outline: 2px solid var(--color-glow);
+    outline-offset: 2px;
+  }
+
+  /* Project card: amber lift on hover/focus (old Archive behaviour, softened). */
+  .repo-card {
+    transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+  }
+  .repo-card:hover,
+  .repo-card:focus-within {
+    border-color: var(--color-primary);
+    background-color: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface));
+  }
+
+  /* Portrait: amber phosphor tint and scanlines. */
+  .crt-photo { position: relative; isolation: isolate; }
+  .crt-photo img { filter: sepia(0.35) saturate(1.15) contrast(1.05); }
+  .crt-photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px),
+      radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
+  }
+
+  /* Decorative binary field behind the hero name. */
+  .binary-backdrop {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+    font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    letter-spacing: 0.35em;
+    word-break: break-all;
+    color: var(--color-primary);
+    opacity: 0.08;
+    -webkit-mask-image: radial-gradient(ellipse 70% 80% at 30% 50%, #000 30%, transparent 75%);
+    mask-image: radial-gradient(ellipse 70% 80% at 30% 50%, #000 30%, transparent 75%);
+  }
+}
+
+/* Display type: RGB split + phosphor glow (static text-shadow, display sizes only). */
+@layer utilities {
+  .chromatic-strong {
+    text-shadow:
+      -1.5px 0 rgba(255, 40, 80, 0.55),
+      1.5px 0 rgba(0, 190, 255, 0.45),
+      0 0 18px rgba(255, 176, 0, 0.35);
+  }
+}
+
+[data-effects='off'] .chromatic-strong { text-shadow: none; }
+[data-effects='off'] .crt-photo img { filter: none; }
+[data-effects='off'] .crt-photo::after,
+[data-effects='off'] .binary-backdrop { display: none; }
+
+/* CRT bezel: rounded inner frame on large screens (fixed, inert decoration). */
+.crt-bezel {
+  border-radius: 18px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 176, 0, 0.06),
+    inset 0 0 60px rgba(0, 0, 0, 0.5);
+}
+
+/* Route entrance: a short "signal lock" (small horizontal jitter, then settle).
+   Transform/opacity only, no flashing; collapsed by both reduced-motion rules. */
+@keyframes signal-lock {
+  0% { opacity: 0; transform: translateX(-3px); }
+  25% { opacity: 0.85; transform: translateX(2px); }
+  50% { opacity: 0.95; transform: translateX(-1px); }
+  100% { opacity: 1; transform: none; }
+}
+
+[data-effects='on'] .page-enter {
+  animation: signal-lock 240ms var(--motion-ease-out) backwards;
+}
+
+/* Hero caret: a thin underscore cursor (blinks twice a second, well under the
+   3-flash limit; stops with reduced motion and with effects off). */
+.hero-cursor {
+  display: inline-block;
+  width: 0.45em;
+  height: 0.09em;
+  margin-left: 0.12em;
+  background: var(--color-primary);
+  animation: blink 1s step-end infinite;
+}
+
+[data-effects='off'] .hero-cursor { animation: none; }

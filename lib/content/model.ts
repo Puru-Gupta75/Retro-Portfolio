@@ -72,7 +72,12 @@ export interface ProjectView {
   repoUrl?: string;
   liveUrl?: string;
   featured: boolean;
+  /** Last repository activity (YYYY-MM-DD), from the GitHub sync. Not a creation or release date. */
   updated?: string;
+  /** GitHub repository ID, shown as the project identifier. */
+  repoId?: string;
+  /** Owner-curated topic tags (display text). */
+  tags: string[];
   caseStudy?: CaseStudy;
 }
 
@@ -194,6 +199,8 @@ export function mapProject(doc: Doc): ProjectView {
     liveUrl,
     featured: doc.isFeatured === true,
     updated,
+    repoId: str(doc.repoId) || (typeof doc.repoId === 'number' ? String(doc.repoId) : undefined) || undefined,
+    tags: [...new Set(strings(doc.tags).map(displayText))],
     caseStudy: mapCaseStudy(doc.caseStudy),
   };
 }

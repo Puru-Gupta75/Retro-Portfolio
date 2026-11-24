@@ -1,49 +1,78 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import { useSystem } from '@/context/SystemContext';
 import { systemStore } from '@/store/useSystemStore';
 import { logEvent } from '@/lib/systemLogger';
 
 type CtxMode = 'auto' | 'high' | 'low';
-const MODE_LABEL: Record<CtxMode, string> = { auto: 'AUTO', high: 'HIGH', low: 'LOW' };
+const MODE_LABEL: Record<CtxMode, string> = { auto: 'Auto', high: 'High', low: 'Low' };
 
+type NavigatorExtras = Navigator & {
+  deviceMemory?: number;
+  connection?: { effectiveType?: string };
+};
+
+interface Snapshot {
+  viewport: string;
+  dpr: string;
+  pointer: string;
+  motionPref: string;
+  memory: string;
+  threads: string;
+  network: string;
+}
+
+function readSnapshot(): Snapshot {
+  const nav = navigator as NavigatorExtras;
+  const mq = (q: string) => window.matchMedia?.(q).matches ?? false;
+  return {
+    viewport: `${window.innerWidth} × ${window.innerHeight} px`,
+    dpr: `${Math.round(window.devicePixelRatio * 100) / 100}×`,
+    pointer: mq('(pointer: coarse)') ? 'Touch (coarse)' : mq('(pointer: fine)') ? 'Mouse / trackpad (fine)' : 'None reported',
+    motionPref: mq('(prefers-reduced-motion: reduce)') ? 'Reduce' : 'No preference',
+    memory: typeof nav.deviceMemory === 'number' ? `≈ ${nav.deviceMemory} GB` : 'Not reported',
+    threads: typeof nav.hardwareConcurrency === 'number' ? String(nav.hardwareConcurrency) : 'Not reported',
+    network: nav.connection?.effectiveType ? nav.connection.effectiveType.toUpperCase() : 'Not reported',
+  };
+}
+
+/**
+ * Browser diagnostics: every value is a real reading from this browser, and
+ * each row names where it comes from. Nothing is simulated or estimated by the
+ * site. Readings that update (frame rate, session time) can be paused
+ * (WCAG 2.2.2), and pause automatically with Reduce motion.
+ */
 export const SystemMetrics: React.FC = () => {
-  const { performanceMode, setPerformanceMode, actualPerformance } = useSystem();
-  const [fps, setFps] = useState(0);
-  // Read after mount: the server can't know the browser's memory, and reading it
-  // during render caused a hydration text mismatch.
-  const [memory, setMemory] = useState<number | string>('N/A');
+  const { performanceMode, setPerformanceMode, actualPerformance, reducedMotion } = useSystem();
+  const ids = useId();
+  const [paused, setPaused] = useState(false);
+  const live = !paused && !reducedMotion;
+  const [fps, setFps] = useState<number | null>(null);
+  const [session, setSession] = useState(0);
+  const [snap, setSnap] = useState<Snapshot | null>(null);
+
+  // Static readings, refreshed on resize (read after mount: the server can't know them).
   useEffect(() => {
-    const deviceMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (typeof deviceMemory === 'number') setMemory(deviceMemory);
+    const update = () => setSnap(readSnapshot());
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
   }, []);
 
-  // Sync FPS from store
+  // Frame rate: frames counted with requestAnimationFrame over each second.
   useEffect(() => {
-    const sync = () => setFps(systemStore.getState().fps);
-    return systemStore.subscribe(sync);
-  }, []);
-
-  // Real rAF FPS counter
-  useEffect(() => {
+    if (!live) return;
     let frames = 0;
     let last = performance.now();
-    let raf: number;
+    let raf = 0;
     const loop = () => {
       frames++;
       const now = performance.now();
       if (now >= last + 1000) {
-        const currentFps = frames;
-        systemStore.setFPS(currentFps);
-
-        // Trigger safe mode if FPS is critically low
-        if (currentFps < 20 && !systemStore.getState().safeMode) {
-          systemStore.setSafeMode(true);
-          logEvent('LOW FPS DETECTED → SAFE MODE ENABLED', 'ERROR');
-        }
-
+        const measured = Math.round((frames * 1000) / (now - last));
+        setFps(measured);
+        systemStore.setFPS(measured);
         frames = 0;
         last = now;
       }
@@ -51,68 +80,75 @@ export const SystemMetrics: React.FC = () => {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [live]);
 
-  // Uptime is derived from the session start; refresh it once per second locally.
-  const [uptime, setUptime] = useState(0);
+  // Session time: seconds since this tab opened the site.
   useEffect(() => {
-    const update = () => setUptime(systemStore.getUptime());
+    const update = () => setSession(systemStore.getUptime());
     update();
+    if (!live) return;
     const id = setInterval(update, 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [live]);
 
-  const formatUptime = (s: number) => {
-    const h = Math.floor(s / 3600).toString().padStart(2, '0');
-    const m = Math.floor((s % 3600) / 60).toString().padStart(2, '0');
-    const sec = (s % 60).toString().padStart(2, '0');
-    return `${h}:${m}:${sec}`;
-  };
+  const handleMode = useCallback(
+    (m: CtxMode) => {
+      setPerformanceMode(m);
+      logEvent(`PERFORMANCE MODE → ${m.toUpperCase()}`, 'ACTION');
+    },
+    [setPerformanceMode],
+  );
 
-  const handleMode = useCallback((m: CtxMode) => {
-    setPerformanceMode(m);
-    logEvent(`PERFORMANCE MODE → ${m.toUpperCase()}`, 'ACTION');
-  }, [setPerformanceMode]);
+  const hms = (s: number) => [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, '0')).join(':');
 
-  const fpsColor = fps >= 55 ? 'text-primary phosphor-glow' : fps >= 30 ? 'text-yellow-400' : 'text-red-400';
+  const rows: Array<{ label: string; value: string; source: string }> = [
+    { label: 'Frame rate', value: fps === null ? '—' : `${fps} fps`, source: 'Measured: animation frames per second (capped by your display)' },
+    { label: 'Session', value: hms(session), source: 'Measured: time since this tab opened the site' },
+    { label: 'Viewport', value: snap?.viewport ?? '—', source: 'Browser: window size in CSS pixels' },
+    { label: 'Pixel ratio', value: snap?.dpr ?? '—', source: 'Browser: devicePixelRatio' },
+    { label: 'Pointer', value: snap?.pointer ?? '—', source: 'Browser: pointer media query' },
+    { label: 'Motion setting', value: snap?.motionPref ?? '—', source: 'Your OS: prefers-reduced-motion' },
+    { label: 'Logical processors', value: snap?.threads ?? '—', source: 'Browser: hardwareConcurrency' },
+    { label: 'Device memory', value: snap?.memory ?? '—', source: 'Browser: deviceMemory (rounded on purpose; Chromium only)' },
+    { label: 'Network type', value: snap?.network ?? '—', source: 'Browser estimate: connection.effectiveType (Chromium only)' },
+    { label: 'Effects quality', value: `${MODE_LABEL[performanceMode]} → ${actualPerformance === 'low' ? 'Low' : 'High'}`, source: 'Site setting below' },
+  ];
 
   return (
-    <div className="space-y-4">
-      <h3 className="text-xs font-mono tracking-[0.3em] opacity-80 uppercase">
-        &gt; PERFORMANCE_METRICS
-      </h3>
-
-      {/* Live readouts */}
-      <div className="bg-primary/5 border border-primary/10 p-4 space-y-2">
-        {[
-          { label: 'FPS',      value: fps.toString(),                        cls: fpsColor },
-          { label: 'MEMORY',   value: memory !== 'N/A' ? `${memory} GB` : 'N/A', cls: 'text-primary' },
-          { label: 'UPTIME',   value: formatUptime(uptime),                  cls: 'text-primary' },
-          { label: 'MODE',     value: MODE_LABEL[performanceMode],           cls: 'text-primary' },
-          { label: 'RESOLVED', value: actualPerformance.toUpperCase(),       cls: 'text-primary/50' },
-        ].map(({ label, value, cls }) => (
-          <div key={label} className="flex justify-between items-center font-mono text-xs">
-            <span className="opacity-80 uppercase">{label}</span>
-            <span className={`font-bold tabular-nums ${cls}`}>{value}</span>
-          </div>
-        ))}
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className={live ? 'status status-ok' : 'status status-idle'}>{live ? 'Live' : reducedMotion ? 'Paused (reduce motion)' : 'Paused'}</p>
+        <button type="button" className="btn" onClick={() => setPaused((p) => !p)} disabled={reducedMotion} aria-pressed={paused}>
+          Pause readings
+        </button>
       </div>
 
-      {/* Mode selector */}
-      <div className="grid grid-cols-3 gap-2">
-        {(['auto', 'high', 'low'] as CtxMode[]).map((m) => (
-          <button
-            key={m}
-            onClick={() => handleMode(m)}
-            className={`py-2 font-mono text-xs border uppercase transition-colors
-              ${performanceMode === m
-                ? 'bg-primary text-black phosphor-glow border-primary'
-                : 'border-primary/20 text-primary/40 hover:text-primary hover:bg-primary/5'}`}
-          >
-            [{MODE_LABEL[m]}]
-          </button>
-        ))}
+      <div className="panel overflow-hidden">
+        <dl className="divide-y divide-primary/10">
+          {rows.map((r) => (
+            <div key={r.label} className="grid gap-1 px-4 py-3 sm:grid-cols-[11rem_9rem_minmax(0,1fr)] sm:items-baseline sm:gap-4">
+              <dt className="font-mono text-xs uppercase tracking-[0.16em] text-meta">{r.label}</dt>
+              <dd className="font-mono text-sm font-bold tabular-nums text-primary">{r.value}</dd>
+              <dd className="font-mono text-xs text-meta">{r.source}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
+
+      <fieldset>
+        <legend className="sys-label mb-3">
+          <span aria-hidden="true">&gt; </span>Effects quality
+        </legend>
+        <div className="segmented">
+          {(['auto', 'high', 'low'] as CtxMode[]).map((m) => (
+            <React.Fragment key={m}>
+              <input type="radio" id={`${ids}-${m}`} name={`${ids}-mode`} checked={performanceMode === m} onChange={() => handleMode(m)} />
+              <label htmlFor={`${ids}-${m}`}>{MODE_LABEL[m]}</label>
+            </React.Fragment>
+          ))}
+        </div>
+        <p className="mt-2 font-mono text-xs text-meta">Low turns off the phosphor glow and lightens the scanlines. Auto picks Low on screens under 1024 px, touch devices, or devices reporting under 4 GB of memory.</p>
+      </fieldset>
     </div>
   );
 };

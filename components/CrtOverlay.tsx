@@ -16,6 +16,7 @@ export const CrtOverlay: React.FC = () => (
     <div className="crt-scanlines" />
     <div className="crt-vignette" />
     <div className="crt-reflection" />
+    <div className="crt-bezel" />
   </div>
 );
 

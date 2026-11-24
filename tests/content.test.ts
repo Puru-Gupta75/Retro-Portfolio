@@ -83,8 +83,13 @@ test('mapProject builds a page-ready project', () => {
     websiteUrl: 'javascript:alert(1)',
     isFeatured: true,
     lastUpdated: '2026-04-08T16:12:13Z',
+    tags: ['DATA_VIZ', 'python', 'DATA_VIZ'],
   });
   assert.equal(p.slug, 'social-lens');
+  assert.equal(p.repoId, '1');
+  assert.deepEqual(p.tags, ['DATA VIZ', 'python'], 'display text, deduplicated');
+  assert.equal(mapProject({ name: 'n', repoId: 42 }).repoId, '42', 'numeric IDs kept');
+  assert.equal(mapProject({ name: 'n' }).repoId, undefined);
   assert.equal(p.name, 'Social Lens');
   assert.deepEqual(p.stack, ['Tkinter', 'Python', 'Pandas', 'CSV'], 'deduplicated');
   assert.deepEqual(p.features, ['DATA UPLOAD']);

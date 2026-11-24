@@ -2,12 +2,20 @@
 
 import React, { useEffect } from 'react';
 import { logEvent } from '@/lib/systemLogger';
+import { COMMAND_REGISTRY } from '@/lib/command/registry';
 import { SystemMetrics } from '@/components/SystemMetrics';
 import { SystemLogs } from '@/components/SystemLogs';
 import { CommandTerminal } from '@/components/CommandTerminal';
 import { DisplaySettings } from '@/components/DisplaySettings';
 import { SystemActions } from '@/components/SystemActions';
 import { BuiltWithLink } from '@/components/BuiltWithLink';
+import { PageHeader, Section } from '@/components/site/ui';
+
+// Visible command reference (recognition rather than recall): generated from
+// the registry, so it can never list a command that doesn't exist.
+const COMMANDS = Object.values(COMMAND_REGISTRY)
+  .filter((c) => !c.hidden && c.name !== 'fix')
+  .map((c) => ({ name: c.name, description: c.description.toLowerCase().replace(/^\w/, (ch) => ch.toUpperCase()) }));
 
 export default function LabPage() {
   useEffect(() => {
@@ -15,44 +23,51 @@ export default function LabPage() {
   }, []);
 
   return (
-    <div className="space-y-12">
-      <header className="space-y-3">
-        <h1 className="font-space text-4xl font-bold uppercase tracking-[-0.04em] text-glow md:text-6xl">&gt; LAB</h1>
-        <p className="max-w-2xl font-mono text-base leading-relaxed text-primary/90">
-          The experimental side of AMBER_OS: a command terminal, mini-games, live readings from your browser, and display
-          settings.
-        </p>
-        <BuiltWithLink />
-      </header>
+    <div>
+      <PageHeader
+        label="LAB/EXPERIMENTS"
+        title="Lab"
+        intro={
+          <>
+            <p>The experimental side of AMBER_OS: a command terminal, mini-games, live readings from your browser, and display settings.</p>
+            <div className="mt-3">
+              <BuiltWithLink />
+            </div>
+          </>
+        }
+      />
 
-      <section aria-labelledby="lab-display" className="space-y-4">
-        <h2 id="lab-display" className="font-mono text-sm uppercase tracking-[0.3em] text-primary/90">
-          Display
-        </h2>
-        <div className="max-w-md border border-primary/20 p-5">
+      <Section id="lab-display" title="Display">
+        <div className="panel max-w-md p-5">
           <DisplaySettings compact />
         </div>
-      </section>
+      </Section>
 
-      <section aria-labelledby="lab-terminal" className="space-y-4">
-        <h2 id="lab-terminal" className="font-mono text-sm uppercase tracking-[0.3em] text-primary/90">
-          Terminal
-        </h2>
-        <p className="font-mono text-sm text-primary/80 md:hidden">The terminal needs a keyboard; open the Lab on a desktop to use it.</p>
+      <Section id="lab-terminal" title="Terminal">
+        <p className="mb-4 font-mono text-sm text-meta md:hidden">The terminal needs a keyboard; open the Lab on a desktop to use it.</p>
         <div className="hidden grid-cols-1 items-start gap-8 md:grid md:grid-cols-2">
           <SystemLogs />
           <CommandTerminal />
         </div>
-      </section>
+        <details className="panel mt-6 p-4">
+          <summary className="min-h-6 font-mono text-sm uppercase tracking-[0.16em] text-primary">Command reference ({COMMANDS.length})</summary>
+          <dl className="mt-4 grid gap-x-6 gap-y-2 font-mono text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
+            {COMMANDS.map((c) => (
+              <React.Fragment key={c.name}>
+                <dt className="text-primary">{c.name}</dt>
+                <dd className="text-meta">{c.description}</dd>
+              </React.Fragment>
+            ))}
+          </dl>
+        </details>
+      </Section>
 
-      <section aria-labelledby="lab-diagnostics" className="space-y-4">
-        <h2 id="lab-diagnostics" className="font-mono text-sm uppercase tracking-[0.3em] text-primary/90">
-          Diagnostics <span className="normal-case tracking-normal text-primary/75">(live readings from your browser)</span>
-        </h2>
+      <Section id="lab-diagnostics" title="Diagnostics">
+        <p className="prose-text mb-5 text-base">Live readings from your browser. Each row says where its value comes from; nothing here is simulated.</p>
         <SystemMetrics />
-      </section>
+      </Section>
 
-      <section className="border-t border-primary/10 pt-6">
+      <section aria-label="Reset" className="border-t border-primary/15 pt-6">
         <SystemActions />
       </section>
     </div>

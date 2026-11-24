@@ -98,7 +98,7 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
 
   return (
     <form method="post" noValidate onSubmit={onSubmit} aria-describedby="contact-form-note" className="space-y-6">
-      <p id="contact-form-note" className="text-sm text-primary/85">
+      <p id="contact-form-note" className="font-mono text-xs text-meta">
         All fields except subject are required.
       </p>
       <noscript>
@@ -107,7 +107,7 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
 
       {(['name', 'email'] as const).map((field) => (
         <div key={field} className="space-y-2">
-          <label htmlFor={`contact-${field}`} className="block font-mono text-sm uppercase tracking-widest text-primary">
+          <label htmlFor={`contact-${field}`} className="block font-mono text-sm uppercase tracking-[0.16em] text-primary">
             {field === 'name' ? 'Name' : 'Email'}
           </label>
           <input
@@ -135,7 +135,7 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
       ))}
 
       <div className="space-y-2">
-        <label htmlFor="contact-subject" className="block font-mono text-sm uppercase tracking-widest text-primary">
+        <label htmlFor="contact-subject" className="block font-mono text-sm uppercase tracking-[0.16em] text-primary">
           Subject <span className="normal-case tracking-normal text-primary/85">(optional)</span>
         </label>
         <input
@@ -160,7 +160,7 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="contact-message" className="block font-mono text-sm uppercase tracking-widest text-primary">
+        <label htmlFor="contact-message" className="block font-mono text-sm uppercase tracking-[0.16em] text-primary">
           Message
         </label>
         <textarea
@@ -179,7 +179,7 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
           aria-describedby={describedBy('message', 'message-hint')}
           className={inputClass('message')}
         />
-        <p id="message-hint" className="text-sm text-primary/85">
+        <p id="message-hint" className="font-mono text-xs text-meta">
           {values.message.length}/{CONTACT_LIMITS.message} characters
         </p>
         {errors.message && (
@@ -200,7 +200,7 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
           type="submit"
           disabled={!hydrated}
           aria-disabled={status.kind === 'sending'}
-          className="inline-flex min-h-11 items-center border border-primary bg-primary px-6 font-mono text-sm font-bold uppercase tracking-widest text-black hover:bg-glow aria-disabled:opacity-80"
+          className="btn btn-primary aria-disabled:opacity-80 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {status.kind === 'sending' ? 'Sending…' : 'Send message'}
         </button>

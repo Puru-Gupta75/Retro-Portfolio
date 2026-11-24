@@ -7,6 +7,7 @@ import { sounds } from '@/lib/soundEngine';
 import { logEvent } from '@/lib/systemLogger';
 import { systemStore } from '@/store/useSystemStore';
 import { PRIMARY_NAV, isActivePath, type NavItem } from '@/lib/navigation';
+import { useSystem } from '@/context/SystemContext';
 
 /**
  * Primary navigation: one <nav> landmark, laid out by CSS breakpoint.
@@ -20,6 +21,19 @@ import { PRIMARY_NAV, isActivePath, type NavItem } from '@/lib/navigation';
 export const Navigation: React.FC = () => {
   const pathname = usePathname();
   const [systemMode, setSystemMode] = useState(() => systemStore.getState().systemMode);
+  const { settings, reducedMotion } = useSystem();
+  // Real connection state from the browser (navigator.onLine + online/offline events).
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    update();
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
 
   useEffect(() => {
     const sync = () => {
@@ -68,10 +82,10 @@ export const Navigation: React.FC = () => {
                     ? 'text-red-400 hover:text-red-300'
                     : active
                       ? 'text-primary'
-                      : 'text-primary/75 hover:text-primary',
+                      : 'text-body hover:text-primary',
                 ].join(' ')}
               >
-                <span aria-hidden="true" className="hidden text-xs md:inline">
+                <span aria-hidden="true" className="hidden text-xs text-meta md:inline">
                   [{item.id}]
                 </span>
                 <span
@@ -87,9 +101,17 @@ export const Navigation: React.FC = () => {
           );
         })}
       </ul>
-      <p className="absolute bottom-6 left-4 hidden text-xs uppercase tracking-wide text-primary/70 md:block">
-        <kbd className="font-mono">Ctrl</kbd>+<kbd className="font-mono">K</kbd> · command
-      </p>
+      {/* Rail footer (desktop): real states only. Connection = navigator.onLine;
+          FX/motion = the visitor's display settings. */}
+      <div className="absolute bottom-6 left-4 right-3 hidden space-y-2 text-xs uppercase tracking-wide text-meta md:block">
+        <p className={online ? 'status status-ok' : 'status status-err'}>{online ? 'Online' : 'Offline'}</p>
+        <p>
+          FX: {settings.effects ? 'On' : 'Off'} · Motion: {reducedMotion ? 'Reduced' : 'Full'}
+        </p>
+        <p>
+          <kbd className="font-mono">Ctrl</kbd>+<kbd className="font-mono">K</kbd> · command
+        </p>
+      </div>
     </nav>
   );
 };
