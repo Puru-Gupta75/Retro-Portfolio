@@ -180,6 +180,21 @@ test.describe('signed in', () => {
     expect((await request.get('/api/admin/projects', { headers: { cookie: `${COOKIE}=${value}` } })).status()).toBe(401);
   });
 
+  test('a malformed session record (no expiry fields) is never valid', async ({ page, request }) => {
+    await uiLogin(page);
+    const value = (await page.context().cookies()).find((c) => c.name === COOKIE)!.value;
+    for (const s of await listDocs('adminSessions')) {
+      // Overwrite with only lastSeenAt: the shape a resurrecting merge-write would leave.
+      const path = s.name.split('/documents/')[1];
+      await fetch(`http://127.0.0.1:8181/v1/projects/demo-amber-os/databases/(default)/documents/${path}`, {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { lastSeenAt: { integerValue: String(Date.now()) } } }),
+      });
+    }
+    expect((await request.get('/api/admin/projects', { headers: { cookie: `${COOKIE}=${value}` } })).status()).toBe(401);
+  });
+
   test('sign out everywhere revokes all sessions', async ({ browser, baseURL }) => {
     const a = await browser.newContext({ baseURL, extraHTTPHeaders: freshIp() });
     const b = await browser.newContext({ baseURL, extraHTTPHeaders: freshIp() });
@@ -199,10 +214,15 @@ test.describe('signed in', () => {
     await seedAdmin();
     await uiLogin(page);
     await page.getByRole('tab', { name: 'Security' }).click();
+    // Without the current password, no two-factor change is possible.
+    await page.getByRole('button', { name: 'Set up an authenticator app' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'current password' })).toBeVisible();
+    await page.getByLabel(/Current password/).fill(ADMIN_PASSWORD);
     await page.getByRole('button', { name: 'Set up an authenticator app' }).click();
     const secretText = (await page.locator('p.break-all.font-mono').first().textContent())!.replace(/\s+/g, '');
     const secret = base32Decode(secretText);
     const step = Math.floor(Date.now() / 1000 / 30);
+    await page.getByLabel(/Current password/).fill(ADMIN_PASSWORD);
     await page.getByLabel('6-digit code').fill(hotp(secret, step));
     await page.getByRole('button', { name: 'Confirm and turn on' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Two-factor sign-in is now on.' })).toBeVisible();
@@ -217,6 +237,22 @@ test.describe('signed in', () => {
     expect(ok.status()).toBe(200);
     const replay = await apiLogin(request, baseURL!, { code: next });
     expect(replay.status()).toBe(401);
+
+    // Turning it off needs the password AND a fresh code. Every code in the ±1 window
+    // has been used (and replays are refused), so wait for a new 30-second step.
+    test.setTimeout(150_000);
+    await expect.poll(() => Math.floor(Date.now() / 1000 / 30), { timeout: 70_000, intervals: [1000] }).toBeGreaterThanOrEqual(step + 2);
+    const later = hotp(secret, Math.floor(Date.now() / 1000 / 30));
+    await page.reload(); // this page's session was rotated when 2FA was enabled
+    await page.getByRole('tab', { name: 'Security' }).click();
+    await page.getByLabel(/Current password/).fill(ADMIN_PASSWORD);
+    await page.getByLabel('6-digit code').fill('000000');
+    await page.getByRole('button', { name: 'Turn off two-factor sign-in' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'not valid' })).toBeVisible();
+    await page.getByLabel(/Current password/).fill(ADMIN_PASSWORD);
+    await page.getByLabel('6-digit code').fill(later);
+    await page.getByRole('button', { name: 'Turn off two-factor sign-in' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Two-factor sign-in is now off.' })).toBeVisible();
     await seedAdmin();
   });
 
@@ -226,9 +262,12 @@ test.describe('signed in', () => {
       if (/Content Security Policy|Refused to (execute|load)/i.test(m.text()) && !/_vercel\/insights/.test(m.text())) violations.push(m.text());
     });
     const res = await page.goto('/admin');
-    const csp = res!.headers()['content-security-policy'];
+    const cspHeaders = (await res!.headersArray()).filter((h) => h.name.toLowerCase() === 'content-security-policy');
+    expect(cspHeaders).toHaveLength(1); // only the strict admin policy, not the public one too
+    const csp = cspHeaders[0].value;
     expect(csp).toMatch(/script-src 'self' 'nonce-[^']+' 'sha256-/);
-    expect(csp).not.toContain("'unsafe-inline' 'unsafe"); // scripts: no unsafe-inline
+    const scriptSrc = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src'))!;
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
     expect(res!.headers()['x-robots-tag']).toContain('noindex');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const loginScan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();

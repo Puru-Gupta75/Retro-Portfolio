@@ -16,6 +16,8 @@ const TABS: Array<{ id: Tab; label: string }> = [
 
 async function api<T>(url: string, init?: RequestInit): Promise<{ ok: boolean; status: number; data: T }> {
   const res = await fetch(url, { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } });
+  // Session ended (idle timeout, signed out elsewhere): reload to the sign-in page.
+  if (res.status === 401 && typeof window !== 'undefined') window.location.reload();
   const data = (await res.json().catch(() => ({}))) as T;
   return { ok: res.ok, status: res.status, data };
 }
@@ -80,7 +82,7 @@ export function AdminDashboard({ mfa }: { mfa: boolean }) {
               role="tab"
               id={`${baseId}-tab-${t.id}`}
               aria-selected={tab === t.id}
-              aria-controls={`${baseId}-panel-${t.id}`}
+              aria-controls={tab === t.id ? `${baseId}-panel-${t.id}` : undefined}
               tabIndex={tab === t.id ? 0 : -1}
               onClick={() => setTab(t.id)}
               className={`min-h-11 px-4 text-sm ${tab === t.id ? 'border-b-2 border-primary font-bold text-primary' : 'text-primary/85 hover:text-primary'}`}
@@ -208,6 +210,7 @@ function Security({ onSignedOutEverywhere }: { onSignedOutEverywhere: () => void
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(null);
   const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -217,15 +220,16 @@ function Security({ onSignedOutEverywhere }: { onSignedOutEverywhere: () => void
   const post = async (body: object) => api<{ error?: string; secret?: string; uri?: string; enabled?: boolean }>('/api/admin/mfa', { method: 'POST', body: JSON.stringify(body) });
 
   const start = async () => {
-    const r = await post({ action: 'setup' });
+    const r = await post({ action: 'setup', password });
     if (r.ok && r.data.secret && r.data.uri) {
       setSetup({ secret: r.data.secret, uri: r.data.uri });
       setMessage('');
     } else setMessage(r.data.error ?? 'Could not start setup.');
   };
   const confirm = async (action: 'enable' | 'disable') => {
-    const r = await post({ action, code });
+    const r = await post({ action, code, password });
     setCode('');
+    setPassword('');
     if (r.ok) {
       setEnabled(r.data.enabled ?? false);
       setSetup(null);
@@ -245,6 +249,19 @@ function Security({ onSignedOutEverywhere }: { onSignedOutEverywhere: () => void
       <section aria-labelledby="sec-mfa" className="space-y-4">
         <h2 id="sec-mfa" className="text-lg font-bold text-primary">Two-factor sign-in (authenticator app)</h2>
         <p className="text-sm text-primary">Status: {enabled === null ? 'unknown' : enabled ? 'on' : 'off'}</p>
+        <div className="max-w-sm space-y-1">
+          <label htmlFor="mfa-password" className="block text-sm text-primary">
+            Current password (required for any two-factor change)
+          </label>
+          <input
+            id="mfa-password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={input}
+          />
+        </div>
         {!enabled && !setup && (
           <button type="button" onClick={start} className="min-h-11 border border-primary px-4 text-sm font-bold text-primary hover:bg-primary/10">
             Set up an authenticator app

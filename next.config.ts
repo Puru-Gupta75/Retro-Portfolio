@@ -49,7 +49,7 @@ const nextConfig: NextConfig = {
     // Admin-only deployment (APP_SURFACE=admin, plan §11.3 option B): every
     // public page redirects to the admin.
     if (process.env.APP_SURFACE === 'admin') {
-      return [...legacy, { source: '/((?!admin|api|_next|favicon).*)', destination: '/admin', permanent: false }];
+      return [...legacy, { source: '/((?!admin(?:/|$)|api/admin/|_next/|favicon\\.ico$).*)', destination: '/admin', permanent: false }];
     }
     return legacy;
   },

@@ -35,9 +35,12 @@ const COOKIE_OPTIONS = {
 
 /** Issues a fresh session (new id on every login: no session fixation). */
 export async function createSession({ mfa }: { mfa: boolean }): Promise<void> {
+  const store = await cookies();
+  // Signing in again replaces (not adds to) the session this browser already had.
+  const previous = store.get(SESSION_COOKIE)?.value;
+  if (isWellFormedSessionId(previous)) await deleteSession(sessionDocId(previous)).catch(() => undefined);
   const id = newSessionId();
   await storeSession(sessionDocId(id), newSessionRecord(Date.now(), mfa));
-  const store = await cookies();
   store.set(SESSION_COOKIE, id, { ...COOKIE_OPTIONS, maxAge: Math.floor(ABSOLUTE_TIMEOUT_MS / 1000) });
 }
 

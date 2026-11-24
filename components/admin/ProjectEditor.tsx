@@ -182,6 +182,26 @@ function TextArea({
   );
 }
 
+/**
+ * Multi-line list input (one item per line). Keeps the raw text so Enter adds a
+ * new line; the parsed list (blank lines dropped) is reported on every change.
+ */
+function ListTextArea({ value, onChange, label, rows = 4 }: { value: string[]; onChange: (v: string[]) => void; label: string; rows?: number }) {
+  const [raw, setRaw] = useState(() => value.join('\n'));
+  return (
+    <textarea
+      aria-label={label}
+      rows={rows}
+      value={raw}
+      onChange={(e) => {
+        setRaw(e.target.value);
+        onChange(e.target.value.split('\n').map((line) => line.trim()).filter(Boolean));
+      }}
+      className="w-full bg-primary/5 border border-primary/20 p-2 text-primary font-mono text-xs focus:border-primary/60 outline-none transition-colors"
+    />
+  );
+}
+
 function Checkbox({
   checked,
   onChange,
@@ -277,8 +297,13 @@ export function ProjectEditor() {
           setSaveSuccess(false);
         }, 1200);
       } else {
+        if (res.status === 401) {
+          window.location.reload(); // session ended: back to sign-in
+          return;
+        }
         const data = await res.json();
-        const errMsg = data.error || 'UPDATE_FAILED';
+        const details = Array.isArray(data.issues) ? `: ${data.issues.join('; ')}` : Array.isArray(data.fields) ? `: ${data.fields.join(', ')}` : '';
+        const errMsg = (data.error || 'UPDATE_FAILED') + details;
         setSaveError(errMsg);
         systemStore.addLog(`[ERROR] PROJECT UPDATE FAILED: ${errMsg}`, 'ERROR');
       }
@@ -556,16 +581,10 @@ export function ProjectEditor() {
                     {(['decisions', 'results'] as const).map((key) => (
                       <div key={key} className="space-y-1">
                         <FieldLabel>{key === 'decisions' ? 'Key decisions (one per line)' : 'Results, verifiable only (one per line)'}</FieldLabel>
-                        <TextArea
+                        <ListTextArea
                           label={`Case study ${key}, one per line`}
-                          rows={4}
-                          value={(formData.caseStudy[key] ?? []).join('\n')}
-                          onChange={(v) =>
-                            setField('caseStudy', {
-                              ...formData.caseStudy,
-                              [key]: v.split('\n').map((line) => line.trim()).filter(Boolean),
-                            })
-                          }
+                          value={formData.caseStudy[key] ?? []}
+                          onChange={(items) => setField('caseStudy', { ...formData.caseStudy, [key]: items })}
                         />
                       </div>
                     ))}

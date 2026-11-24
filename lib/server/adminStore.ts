@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash } from 'node:crypto';
+import { hashKey } from './rateLimit.ts';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getDb } from '@/utils/firestore';
 import type { SessionRecord } from './session';
@@ -22,11 +22,28 @@ export async function loadSession(docId: string): Promise<SessionRecord | null> 
   const snap = await sessions().doc(docId).get();
   if (!snap.exists) return null;
   const d = snap.data()!;
+  // Fail closed on malformed records (e.g. a partial document).
+  const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+  if (!finite(d.createdAt) || !finite(d.lastSeenAt) || !finite(d.expiresAt) || d.actor !== 'owner') return null;
   return { actor: 'owner', createdAt: d.createdAt, lastSeenAt: d.lastSeenAt, expiresAt: d.expiresAt, mfa: d.mfa === true };
 }
 
+/** update() (not merge-set): it fails if the session was deleted, so a touch can never resurrect it. */
 export async function touchSession(docId: string, now: number): Promise<void> {
-  await sessions().doc(docId).set({ lastSeenAt: now }, { merge: true });
+  await sessions().doc(docId).update({ lastSeenAt: now });
+}
+
+
+/** Deletes every session except `keepDocId` (used when security settings change). */
+export async function deleteOtherSessions(keepDocId: string): Promise<number> {
+  const snap = await sessions().get();
+  const others = snap.docs.filter((d) => d.id !== keepDocId);
+  for (let i = 0; i < others.length; i += 450) {
+    const batch = getDb().batch();
+    others.slice(i, i + 450).forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  return others.length;
 }
 
 export async function deleteSession(docId: string): Promise<void> {
@@ -70,7 +87,7 @@ export async function loadAdminConfig(): Promise<AdminConfig | null> {
   };
 }
 
-export async function updateAdminConfig(fields: Partial<Omit<AdminConfig, 'adminUser' | 'adminPasswordHash'>> & Record<string, unknown>): Promise<void> {
+export async function updateAdminConfig(fields: Partial<Omit<AdminConfig, 'adminUser'>> & Record<string, unknown>): Promise<void> {
   const update: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(fields)) update[k] = v === undefined ? FieldValue.delete() : v;
   await configRef().set(update, { merge: true });
@@ -110,7 +127,8 @@ export async function writeAudit(entry: AuditEntry, ip?: string): Promise<void> 
         ...entry,
         actor: 'owner',
         at: Date.now(),
-        ipHash: ip ? createHash('sha256').update(`audit:${ip}`).digest('hex').slice(0, 16) : null,
+        // Keyed hash (HMAC with a server secret): a plain hash of an IPv4 address is reversible.
+        ipHash: ip ? hashKey(['audit', ip]).slice(0, 16) : null,
         ttlAt: Timestamp.fromMillis(Date.now() + 365 * 24 * 60 * 60 * 1000),
       });
   } catch (error) {

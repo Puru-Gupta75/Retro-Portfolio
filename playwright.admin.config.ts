@@ -16,6 +16,7 @@ export const TEST_ENV = {
   GCLOUD_PROJECT: 'demo-amber-os',
   SESSION_SECRET: 'e2e-session-secret-0123456789-abcdefghij',
   CRON_SECRET: 'e2e-cron-secret-0123456789-abcdefghijklmn',
+  TOTP_ENCRYPTION_KEY: 'e2e-totp-encryption-key-0123456789-abcd',
   CONTACT_EMAIL: 'inbox@example.com',
   NEXT_TELEMETRY_DISABLED: '1',
 };

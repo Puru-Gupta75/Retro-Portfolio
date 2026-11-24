@@ -16,6 +16,13 @@ export interface RateLimitStore {
   increment(key: string, windowStart: number, windowMs: number): Promise<number>;
   /** Current count without incrementing. */
   peek(key: string, windowStart: number): Promise<number>;
+  /** Clears the counter for `key` in the window. */
+  reset(key: string, windowStart: number): Promise<void>;
+}
+
+/** Clears a limit's counter for the current window (e.g. after a successful sign-in). */
+export async function resetRateLimit(store: RateLimitStore, key: string, windowMs: number, now: number = Date.now()): Promise<void> {
+  await store.reset(key, now - (now % windowMs));
 }
 
 export interface RateLimitResult {
@@ -90,9 +97,18 @@ export class MemoryRateLimitStore implements RateLimitStore {
   async peek(key: string, windowStart: number): Promise<number> {
     return this.counts.get(`${key}:${windowStart}`)?.count ?? 0;
   }
+
+  async reset(key: string, windowStart: number): Promise<void> {
+    this.counts.delete(`${key}:${windowStart}`);
+  }
 }
 
 class FirestoreRateLimitStore implements RateLimitStore {
+  async reset(key: string, windowStart: number): Promise<void> {
+    const { getDb } = await import('@/utils/firestore');
+    await getDb().collection('rateLimits').doc(`${key}_${windowStart}`).delete();
+  }
+
   async peek(key: string, windowStart: number): Promise<number> {
     const { getDb } = await import('@/utils/firestore');
     const snap = await getDb().collection('rateLimits').doc(`${key}_${windowStart}`).get();
@@ -127,6 +143,15 @@ class ResilientStore implements RateLimitStore {
     }
   }
 
+  async reset(key: string, windowStart: number): Promise<void> {
+    await memoryStore.reset(key, windowStart);
+    try {
+      await firestoreStore.reset(key, windowStart);
+    } catch (error) {
+      console.error('[rateLimit] Firestore unavailable; reset only per-instance', error);
+    }
+  }
+
   async peek(key: string, windowStart: number): Promise<number> {
     try {
       return await firestoreStore.peek(key, windowStart);
@@ -140,6 +165,12 @@ const resilientStore = new ResilientStore();
 
 export function getRateLimitStore(): RateLimitStore {
   return process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIRESTORE_EMULATOR_HOST ? resilientStore : memoryStore;
+}
+
+/** Network bucket for per-account limits: IPv4 /24, IPv6 /64 (as from clientIp). */
+export function networkBucket(ip: string): string {
+  if (isIPv4(ip)) return ip.split('.').slice(0, 3).join('.') + '.0/24';
+  return ip; // clientIp already reduced IPv6 to /64; anything else is keyed whole
 }
 
 /** Reduces an IPv6 address to its /64 prefix ("2001:db8:1:2:a:b:c:d" → "2001:db8:1:2::/64"). */

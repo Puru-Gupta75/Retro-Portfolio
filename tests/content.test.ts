@@ -5,7 +5,7 @@ import { mapSiteContent, mapProject, selectFeatured, FALLBACK_SITE_CONTENT } fro
 import { toPublicProjects } from '../lib/server/publicDto.ts';
 import { findUnsafeUrls } from '../lib/safeUrl.ts';
 import { parseContact, isHoneypotFilled, isTooFast, escapeHtml, MIN_FILL_TIME_MS } from '../lib/contact/schema.ts';
-import { checkRateLimit, peekRateLimit, MemoryRateLimitStore, hashKey, ipv6Prefix64, clientIp } from '../lib/server/rateLimit.ts';
+import { checkRateLimit, peekRateLimit, resetRateLimit, networkBucket, MemoryRateLimitStore, hashKey, ipv6Prefix64, clientIp } from '../lib/server/rateLimit.ts';
 
 // ── Text helpers ────────────────────────────────────────────────────────────
 test('displayText only replaces separators; wording and case are preserved', () => {
@@ -185,4 +185,8 @@ test('rate limiter: fixed window, per key, resets next window', async () => {
   for (let i = 0; i < 10; i++) assert.ok((await peekRateLimit(fresh, 'acct', 5, 3_600_000, now)).allowed);
   for (let i = 0; i < 5; i++) await checkRateLimit(fresh, 'acct', 5, 3_600_000, now);
   assert.ok(!(await peekRateLimit(fresh, 'acct', 5, 3_600_000, now)).allowed, 'locked after 5 failures');
+  await resetRateLimit(fresh, 'acct', 3_600_000, now);
+  assert.ok((await peekRateLimit(fresh, 'acct', 5, 3_600_000, now)).allowed, 'a successful sign-in clears the counter');
+  assert.equal(networkBucket('203.0.113.77'), '203.0.113.0/24');
+  assert.equal(networkBucket('2001:db8:1:2::/64'), '2001:db8:1:2::/64');
 });

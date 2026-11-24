@@ -17,6 +17,7 @@ export function getDb(): Firestore {
     // Local testing against the Firestore emulator: no credentials, and only
     // "demo-" project ids, which can never reach a real Firebase project.
     if (process.env.FIRESTORE_EMULATOR_HOST) {
+      if (process.env.VERCEL_ENV === 'production') throw new Error('FIRESTORE_EMULATOR_HOST must not be set in production');
       const projectId = process.env.GCLOUD_PROJECT || 'demo-amber-os';
       if (!projectId.startsWith('demo-')) throw new Error('Emulator project ids must start with "demo-"');
       initializeApp({ projectId });
