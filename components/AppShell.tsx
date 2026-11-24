@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import BootScreen from './BootScreen';
 import { HUD } from './HUD';
 import { Navigation } from './Navigation';
@@ -44,7 +43,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { isBooting, setIsBooting, reducedMotion, settings } = useSystem();
   const [systemMode, setSystemMode] = useState(() => systemStore.getState().systemMode);
   const [showAnomalyFlash, setShowAnomalyFlash] = useState(false);
-  const pathname = usePathname();
 
   // System mode subscription (anomaly flash + recovery boot).
   const prevModeRef = useRef(systemMode);
@@ -163,11 +161,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 <AnomalyTerminal />
               </div>
             )}
-            {/* Keyed by path: the short page fade replays on each navigation. A mode
-                switch on the same path keeps the key, so the route tree stays mounted. */}
-            <div key={pathname} className={anomaly ? 'route-slot' : 'route-slot page-enter mx-auto max-w-6xl'}>
-              {children}
-            </div>
+            {/* Stable slot in both modes (the route fade lives in app/template.tsx). */}
+            <div className={anomaly ? 'route-slot' : 'route-slot mx-auto max-w-6xl'}>{children}</div>
           </main>
         </div>
 

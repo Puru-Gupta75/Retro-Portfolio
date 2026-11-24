@@ -166,6 +166,8 @@ test('rate-limit keys: keyed hash, IPv6 grouped by /64', () => {
   assert.equal(clientIp(new Headers({ 'x-real-ip': '::FFFF:198.51.100.9' })), '198.51.100.9');
   assert.notEqual(clientIp(new Headers({ 'x-real-ip': '::ffff:203.0.113.7' })), clientIp(new Headers({ 'x-real-ip': '::ffff:203.0.113.8' })));
   assert.equal(clientIp(new Headers({ 'x-real-ip': 'garbage:value' })), 'garbage:value', 'unparseable keyed whole');
+  assert.equal(clientIp(new Headers({ 'x-forwarded-for': '203.0.113.7:51000' })), '203.0.113.7', 'port stripped');
+  assert.equal(clientIp(new Headers({ 'x-forwarded-for': '[2001:db8:1:2::5]:443' })), '2001:db8:1:2::/64', 'brackets and port stripped');
 });
 
 test('rate limiter: fixed window, per key, resets next window', async () => {

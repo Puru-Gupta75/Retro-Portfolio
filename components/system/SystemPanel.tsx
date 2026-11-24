@@ -60,7 +60,7 @@ export function SystemPanel() {
             onClick={() => triggerSync()}
             disabled={status === 'SYNCING' || !isAdmin}
             className={`
-              relative px-4 py-1.5 overflow-hidden transition-colors duration-200 border
+              relative px-4 py-1.5 overflow-hidden transition-[color,background-color,border-color,box-shadow,transform] duration-200 border
               ${!isAdmin
                 ? 'opacity-20 cursor-not-allowed border-amber-900/20 text-amber-900/40'
                 : status === 'SYNCING' 

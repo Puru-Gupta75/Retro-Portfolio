@@ -75,6 +75,7 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
       if (res.ok) {
         setStatus({ kind: 'sent' });
         setValues({ name: '', email: '', subject: '', message: '' });
+        firstInputAt.current = null;
         setErrors({});
         return;
       }
@@ -100,6 +101,9 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail?: string }) {
       <p id="contact-form-note" className="text-sm text-primary/85">
         All fields except subject are required.
       </p>
+      <noscript>
+        <p className="text-sm text-primary">The form needs JavaScript.{fallbackEmail ? ` Please email ${fallbackEmail} instead.` : ''}</p>
+      </noscript>
 
       {(['name', 'email'] as const).map((field) => (
         <div key={field} className="space-y-2">

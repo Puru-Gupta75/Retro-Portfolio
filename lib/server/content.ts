@@ -20,25 +20,27 @@ export const CONTENT_TAG = 'public-content';
  * DTOs first.
  *
  * Failure policy:
- * - At build time, or with no content source configured, pages render neutral
- *   fallbacks so builds and previews still work.
- * - At request time (ISR regeneration) an error is re-thrown. Next.js then keeps
- *   serving the last good page instead of caching an outage (fallback copy, or
- *   404s on every case study).
+ * - With no content source configured, pages render neutral fallbacks so builds
+ *   and previews still work.
+ * - With a source configured, errors are re-thrown: a failing build keeps the
+ *   previous deployment live, and a failing ISR regeneration keeps the last good
+ *   page, instead of caching an outage (fallback copy, or 404s on every case study).
  *
- * Reads are cached across requests (tagged CONTENT_TAG, 5 min), so random
+ * Reads are cached across requests (tagged CONTENT_TAG, 60 s, below the pages'
+ * 5-minute ISR window so direct Firestore edits show within about 6 minutes), so random
  * case-study URLs, OG images and the sitemap don't each re-read Firestore.
  */
 function canUseFallback(): boolean {
-  const building = process.env.NEXT_PHASE === 'phase-production-build';
-  const unconfigured = !process.env.FIREBASE_SERVICE_ACCOUNT && !process.env.CONTENT_FIXTURE_DIR;
-  return building || unconfigured;
+  // Only when no content source is configured (CI builds, local previews). With a
+  // source configured, an error fails the build (so Vercel keeps the previous
+  // deployment) or keeps the stale ISR page; it never bakes in placeholder copy.
+  return !process.env.FIREBASE_SERVICE_ACCOUNT && !process.env.CONTENT_FIXTURE_DIR;
 }
 
 const readSiteContent = unstable_cache(
   async (): Promise<SiteContent> => mapSiteContent(toPublicSiteConfig(await loadSiteConfigDocs())),
   ['site-content'],
-  { tags: [CONTENT_TAG], revalidate: 300 },
+  { tags: [CONTENT_TAG], revalidate: 60 },
 );
 
 const readProjects = unstable_cache(
@@ -49,7 +51,7 @@ const readProjects = unstable_cache(
     return projects.filter((p) => p.slug && p.name && !seen.has(p.slug) && seen.add(p.slug));
   },
   ['projects'],
-  { tags: [CONTENT_TAG], revalidate: 300 },
+  { tags: [CONTENT_TAG], revalidate: 60 },
 );
 
 export const getSiteContent = cache(async (): Promise<SiteContent> => {

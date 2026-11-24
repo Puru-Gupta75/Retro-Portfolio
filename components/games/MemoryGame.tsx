@@ -281,7 +281,7 @@ export default function MemoryGame({ onGameOver, onExit, contained = false, them
             disabled={card.isMatched || card.isFlipped}
             className={`
               w-16 h-20 border-2 font-bold text-xl flex items-center justify-center
-              transition-colors duration-200
+              transition-[color,background-color,border-color,transform] duration-200
               ${card.isMatched
                 ? isRed ? 'border-red-500 bg-red-900/30 text-red-500' : 'border-primary bg-primary/20 text-primary'
                 : card.isFlipped

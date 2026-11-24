@@ -144,6 +144,8 @@ test('each section has its own canonical URL and link-preview data', async ({ re
     const html = await (await request.get(path)).text();
     expect(html, path).toMatch(new RegExp(`<link rel="canonical" href="[^"]*${path}"`));
     expect(html, path).toMatch(new RegExp(`<meta property="og:url" content="[^"]*${path}"`));
+    expect(html, path).toMatch(new RegExp(`<meta property="og:image" content="[^"]*${path}/opengraph-image`));
+    expect(html, path).toMatch(/<meta name="twitter:image" content="/);
   }
   const home = await (await request.get('/')).text();
   expect(home).toMatch(/<link rel="canonical" href="https?:\/\/[^"/]+\/?"/);

@@ -23,10 +23,16 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
+let warnedNoSecret = false;
+
 export function hashKey(parts: string[], secret: string | undefined = process.env.SESSION_SECRET): string {
   const data = parts.join('|');
   // Domain-separated key derived from the server secret; plain hash only when no
   // secret exists (local development).
+  if (!secret && process.env.VERCEL_ENV === 'production' && !warnedNoSecret) {
+    warnedNoSecret = true;
+    console.warn('[rateLimit] SESSION_SECRET missing: rate-limit keys fall back to a plain hash');
+  }
   const digest = secret
     ? createHmac('sha256', `rate-limit:${secret}`).update(data).digest('hex')
     : createHash('sha256').update(data).digest('hex');
@@ -116,7 +122,11 @@ export function ipv6Prefix64(ip: string): string {
  * through many addresses inside it.
  */
 export function clientIp(headers: { get(name: string): string | null }): string {
-  const ip = headers.get('x-real-ip') || headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  let ip = headers.get('x-real-ip') || headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  // Strip ports some proxies append: "[2001:db8::1]:443" and "203.0.113.7:51000".
+  const bracketed = /^\[([^\]]+)\](?::\d+)?$/.exec(ip);
+  if (bracketed) ip = bracketed[1];
+  else if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(ip)) ip = ip.slice(0, ip.lastIndexOf(':'));
   // IPv4-mapped / IPv4-compatible IPv6 ("::ffff:203.0.113.7"): key by the IPv4 address,
   // otherwise every such client would collapse into one shared /64 bucket.
   const embedded = /^(?:::ffff:|::)(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);

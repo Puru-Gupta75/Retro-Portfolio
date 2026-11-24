@@ -53,7 +53,7 @@ export const SystemAlert: React.FC<SystemAlertProps> = ({
 
   return (
     <div 
-      className={`fixed inset-0 z-[2000] flex items-center justify-center p-4 transition-colors duration-500 ${isOpen ? 'opacity-100' : 'opacity-0'}`}
+      className={`fixed inset-0 z-[2000] flex items-center justify-center p-4 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
     >
       {/* Backdrop with chromatic aberration effect */}
       <div 
