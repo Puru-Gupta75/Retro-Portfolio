@@ -5,7 +5,7 @@ import { mapSiteContent, mapProject, selectFeatured, FALLBACK_SITE_CONTENT } fro
 import { toPublicProjects } from '../lib/server/publicDto.ts';
 import { findUnsafeUrls } from '../lib/safeUrl.ts';
 import { parseContact, isHoneypotFilled, isTooFast, escapeHtml, MIN_FILL_TIME_MS } from '../lib/contact/schema.ts';
-import { checkRateLimit, MemoryRateLimitStore, hashKey, ipv6Prefix64, clientIp } from '../lib/server/rateLimit.ts';
+import { checkRateLimit, peekRateLimit, MemoryRateLimitStore, hashKey, ipv6Prefix64, clientIp } from '../lib/server/rateLimit.ts';
 
 // ── Text helpers ────────────────────────────────────────────────────────────
 test('displayText only replaces separators; wording and case are preserved', () => {
@@ -180,4 +180,9 @@ test('rate limiter: fixed window, per key, resets next window', async () => {
   assert.ok(blocked.retryAfterSeconds > 0);
   assert.ok((await checkRateLimit(store, hashKey(['contact', 'other']), 5, 3_600_000, now)).allowed, 'other keys unaffected');
   assert.ok((await checkRateLimit(store, key, 5, 3_600_000, now + 3_600_000)).allowed, 'next window resets');
+  // peek never consumes: only explicit failures count toward a lockout.
+  const fresh = new MemoryRateLimitStore();
+  for (let i = 0; i < 10; i++) assert.ok((await peekRateLimit(fresh, 'acct', 5, 3_600_000, now)).allowed);
+  for (let i = 0; i < 5; i++) await checkRateLimit(fresh, 'acct', 5, 3_600_000, now);
+  assert.ok(!(await peekRateLimit(fresh, 'acct', 5, 3_600_000, now)).allowed, 'locked after 5 failures');
 });

@@ -14,6 +14,15 @@ export function getDb(): Firestore {
   if (firestore) return firestore;
 
   if (!getApps().length) {
+    // Local testing against the Firestore emulator: no credentials, and only
+    // "demo-" project ids, which can never reach a real Firebase project.
+    if (process.env.FIRESTORE_EMULATOR_HOST) {
+      const projectId = process.env.GCLOUD_PROJECT || 'demo-amber-os';
+      if (!projectId.startsWith('demo-')) throw new Error('Emulator project ids must start with "demo-"');
+      initializeApp({ projectId });
+      firestore = getFirestore();
+      return firestore;
+    }
     const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
     if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT is not configured');
     let serviceAccount: Record<string, string>;

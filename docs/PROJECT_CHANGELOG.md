@@ -4,6 +4,67 @@ Newest first. Record every significant change, decision, and the docs it affects
 
 ---
 
+## 2026-11-24 · Phase 5: secure admin (local commit, not deployed)
+
+**Why:** [MODERNISATION_PLAN.md §11](MODERNISATION_PLAN.md#11-admin-architecture-domain-and-deployment) and §14 Phase 5a, plus the Phase 4 review fixes. This covers SEC-06, SEC-12, SEC-16, the admin parts of SEC-09 and M-07, and the removal of the terminal-gated admin.
+
+### Phase 4 review fixes
+
+- **Section link previews:** each section has its own `opengraph-image`. A segment's `openGraph` metadata had replaced the root image.
+- **Alert dialog:** it fades with `transition-opacity` and ignores clicks while closing.
+- **Content fallbacks:** they now apply only when no content source is configured, so a configured build fails instead of shipping placeholder copy.
+- **Route fade:** moved to `app/template.tsx`.
+- **Press and scale feedback:** restored where the transition codemod over-reached.
+- **IPv4-mapped clients:** keyed by their IPv4 address, plus port and bracket stripping (security-review finding).
+- **Contact form:** a no-JavaScript note.
+- **Data cache:** 60 s.
+
+### Phase 5 changes
+
+| Area | Change |
+|---|---|
+| Sessions (SEC-12, SEC-16) | The stateless JWT is replaced by **server-side sessions**: `lib/server/session.ts` (pure policy, tested) and `lib/server/adminStore.ts` (Firestore `adminSessions/{sha256(id)}`). A random 32-byte id in the **`__Host-amber_admin`** cookie (Secure, HttpOnly, SameSite=Strict, Path=/). **Idle 30 min (sliding), absolute 8 h**, enforced in code. A new id on every login, logout deletes the record (a copied cookie stops working), and "sign out everywhere" deletes all. `jose` removed |
+| Data-access layer | `lib/admin/auth.ts`: `verifySession` / `verifySessionFromCookies` / `requireAdmin`, called by **every** admin route and the admin page. `proxy.ts` does only an optimistic cookie-presence check |
+| CSRF | `lib/server/csrf.ts`: every admin mutation and the login require same-origin `Origin` (or `Sec-Fetch-Site: same-origin`; same-site siblings are refused) **and** `application/json`. This is on top of SameSite=Strict |
+| Login (SEC-06) | zod-validated. A **per-IP limit** (10 / 15 min, every attempt) and a **per-account lockout** (5 **failed** attempts / 15 min, OWASP; successful sign-ins never count), shared across instances. bcrypt always runs (a dummy hash for unknown users), the error is generic, and the password is never trimmed. **bcrypt cost raised to 12** for new hashes |
+| Two-factor (D-8 default, opt-in) | `lib/server/totp.ts`: RFC 6238 TOTP on `node:crypto` (no dependency; RFC test vectors pass). Secrets are **encrypted at rest** (AES-256-GCM, key derived from `SESSION_SECRET`). ±1 step drift, **replay protection** (an atomic `totpLastStep` transaction). Enrolment, confirmation and disabling are in Security. Passkeys wait until the admin hostname is final (plan §11.3) |
+| Audit log | `auditLog` collection: login success/failure (with reason category), logout, revoke-all, MFA changes, project and site-config updates, syncs. It records an actor id ("owner"), a hashed IP and a timestamp, and **never** passwords, codes, tokens or session ids. `modifiedBy` now stores the opaque "owner", not the login name |
+| Admin UI | `/admin` is a **server component** that checks the session per request, with no terminal gate. It is a plain dashboard (not a terminal) outside the CRT shell, with WAI-ARIA tabs: **Overview** (real counts by visibility, last sync, "Sync now", recent audit events), **Projects & case studies** (existing editor plus a **case-study editor**: status draft/published, problem, approach, role/timeframe/team, decisions, results, limitations), **Site content**, and **Security** (TOTP and sign out everywhere). The editors' inputs now have accessible names. The identity editor no longer crashes on partial documents. Dead editors (navigation, stats, lab modules) and the dead `profile/update` route are removed |
+| Case studies | `caseStudy` is an admin-owned manual field (sync can never overwrite it), validated by a strict zod schema with length limits. Only `published` is public |
+| Admin CSP (SEC-09) | `proxy.ts` sets a **per-request nonce CSP** on `/admin`: no `'unsafe-inline'` scripts, the pre-paint script allowed by SHA-256 hash, `'strict-dynamic'`, `base-uri 'none'`, `frame-ancestors 'none'`. Also `X-Robots-Tag: noindex` and `Cache-Control: no-store`. Public pages keep their static policy |
+| Split-deployment readiness (plan §11.3 B) | `APP_SURFACE=public` makes the admin 404; `APP_SURFACE=admin` redirects public pages to /admin (build-time redirects). **Nothing is deployed or configured**; this waits for D-2 and the deploy step |
+| Local testing | Firestore **emulator** support in `getDb()` (only `demo-` project ids). `firebase.emulator.json`. `playwright.admin.config.ts` + `e2e-admin/` (seed via the emulator REST API) |
+
+### Verification (run locally)
+
+- `npm test`: **55/55 pass**, including RFC 6238 vectors, replay/drift, encryption-at-rest tamper detection, session timeouts, CSRF matrix, admin CSP, case-study schema, and the failure-only lockout.
+- `tsc`: **0 errors**.
+- Lint: **68 problems (48 errors, 20 warnings)**; ceiling lowered.
+- Build: passes.
+- **Admin e2e against the Firestore emulator: 13/13 pass.**
+  - Unauthenticated access gives 401, including a well-formed forged cookie. Wrong and unknown users get the same generic error. Login from a foreign Origin gets 403.
+  - The lockout returns 429 with Retry-After, and 7 successful sign-ins in a row never lock the account.
+  - The cookie is `__Host-`, HttpOnly, Secure and Strict, and only a hash of its id is stored.
+  - The dashboard shows real counts, and the audit log records the login.
+  - CSRF with a valid session: a foreign Origin gets 403, and a `text/plain` body gets 403.
+  - Draft case study stays private; invalid → 400; published appears on the public page; `javascript:` URL → 400
+  - Logout revokes a copied cookie. Idle expiry gives 401. Sign out everywhere kills a second browser's session.
+  - The TOTP flow: set up, then confirm with a real code. A password alone is refused, a valid code works, and a **replayed code is refused**.
+  - `/admin` has a nonce CSP, is noindex, has **no CSP violations**, and shows **axe WCAG 2.2 A/AA: zero violations** on the login page and all four dashboard tabs.
+- Public e2e: **100/100 pass** on a fresh build. The admin suite regenerates the shared ISR cache from emulator data, so CI builds each suite separately.
+
+**Not verified:** a real Firestore project and Vercel (nothing deployed), passkeys (deferred), the Vercel WAF rule (dashboard configuration, a deploy step).
+
+**Deployment notes (added to the release checklist):**
+- Firestore TTL policies on `adminSessions.ttlAt`, `auditLog.ttlAt` and `rateLimits.expiresAt`.
+- Re-hash the admin password at cost 12 (optional).
+- The new cookie name means existing admin sessions end on deploy.
+- Optional WAF rate-limit rule on `/api/admin/login`.
+
+**Rollback:** revert. Old JWT cookies are ignored; signing in again issues the new cookie.
+
+---
+
 ## 2026-11-24 · Phase 4: motion and performance (local commit, not deployed)
 
 **Why:** [MODERNISATION_PLAN.md §14](MODERNISATION_PLAN.md#14-prioritised-implementation-roadmap), Phase 4, plus the Phase 3 code-review fixes. Most of the motion work landed in Phase 2: the boot sequence (≈ 2.4 s), lens opt-in, removal of flicker and flashes, reduced-motion handling and motion tokens. Phase 4 finishes it and measures the result.

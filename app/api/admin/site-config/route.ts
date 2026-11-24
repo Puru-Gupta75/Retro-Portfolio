@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { refreshPublicContent } from '@/lib/server/revalidate';
 import { getDb } from '@/utils/firestore';
 import { findUnsafeUrls } from '@/lib/safeUrl';
-import { verifySession } from '@/lib/admin/auth';
+import { requireAdmin } from '@/lib/admin/auth';
+import { writeAudit } from '@/lib/server/adminStore';
+import { clientIp } from '@/lib/server/rateLimit';
 import { FieldValue } from 'firebase-admin/firestore';
 import { safetyLogger } from '@/lib/safety/logger';
 
@@ -23,8 +25,8 @@ type AllowedDoc = (typeof ALLOWED_DOCS)[number];
  */
 export async function GET(req: NextRequest) {
   try {
-    const session = await verifySession(req);
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const guard = await requireAdmin(req);
+    if ('response' in guard) return guard.response;
 
     const doc = req.nextUrl.searchParams.get('doc') as AllowedDoc | null;
     if (!doc || !ALLOWED_DOCS.includes(doc)) {
@@ -46,8 +48,8 @@ export async function GET(req: NextRequest) {
  */
 export async function PATCH(req: NextRequest) {
   try {
-    const session = await verifySession(req);
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const guard = await requireAdmin(req);
+    if ('response' in guard) return guard.response;
 
     const body = await req.json();
     const { doc, updates } = body as { doc: AllowedDoc; updates: Record<string, any> };
@@ -72,16 +74,17 @@ export async function PATCH(req: NextRequest) {
     }
 
     await getDb().collection('siteConfig').doc(doc).set(
-      { ...updates, lastModifiedAt: FieldValue.serverTimestamp(), modifiedBy: session.username },
+      { ...updates, lastModifiedAt: FieldValue.serverTimestamp(), modifiedBy: 'owner' },
       { merge: true }
     );
 
     // Public pages are statically rendered; refresh them now.
     refreshPublicContent();
+    await writeAudit({ action: 'site-config.update', result: 'success', target: doc, detail: Object.keys(updates).join(', ') }, clientIp(req.headers));
 
     await safetyLogger.action(`Admin siteConfig update: ${doc}`, {
       fields: Object.keys(updates),
-      admin: session.username,
+      admin: 'owner',
     });
 
     return NextResponse.json({ success: true });

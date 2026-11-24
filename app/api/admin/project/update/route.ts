@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { refreshPublicContent } from '@/lib/server/revalidate';
 import { getDb } from '@/utils/firestore';
 import { findUnsafeUrls } from '@/lib/safeUrl';
-import { verifySession } from '@/lib/admin/auth';
+import { requireAdmin } from '@/lib/admin/auth';
+import { writeAudit } from '@/lib/server/adminStore';
+import { CaseStudyInputSchema } from '@/lib/content/caseStudySchema';
+import { clientIp } from '@/lib/server/rateLimit';
 import { FieldValue } from 'firebase-admin/firestore';
 import { writeGuard } from '@/lib/safety/writeGuard';
 import { safetyLogger } from '@/lib/safety/logger';
@@ -10,10 +13,8 @@ import { safetyLogger } from '@/lib/safety/logger';
 export async function PATCH(req: NextRequest) {
   try {
     // 1. Verify admin session
-    const session = await verifySession(req);
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const guard = await requireAdmin(req);
+    if ('response' in guard) return guard.response;
 
     const { id, updates } = await req.json();
 
@@ -36,6 +37,15 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
+    // Case studies must match the schema (status, bounded text fields).
+    if (filteredUpdates.caseStudy !== undefined) {
+      const parsed = CaseStudyInputSchema.safeParse(filteredUpdates.caseStudy);
+      if (!parsed.success) {
+        return NextResponse.json({ error: 'Invalid case study', issues: parsed.error.issues.map((i) => i.path.join('.') + ': ' + i.message) }, { status: 400 });
+      }
+      filteredUpdates.caseStudy = parsed.data;
+    }
+
     // Links must be https/http/mailto or a same-site path.
     const unsafe = findUnsafeUrls(filteredUpdates);
     if (unsafe.length > 0) {
@@ -53,15 +63,17 @@ export async function PATCH(req: NextRequest) {
     await docRef.update({
       ...filteredUpdates,
       lastModifiedAt: FieldValue.serverTimestamp(),
-      modifiedBy: session.username,
+      modifiedBy: 'owner',
     });
 
     // Public pages are statically rendered; refresh them now.
     refreshPublicContent();
 
+    await writeAudit({ action: 'project.update', result: 'success', target: id, detail: Object.keys(filteredUpdates).join(', ') }, clientIp(req.headers));
+
     await safetyLogger.action(`Admin project update: ${id}`, {
       fields: Object.keys(filteredUpdates),
-      admin: session.username,
+      admin: 'owner',
     });
 
     return NextResponse.json({ success: true });

@@ -15,7 +15,7 @@ import { getDb } from '@/utils/firestore';
  */
 function fixtureDir(): string | null {
   // Never on a configured or production deployment (defence in depth).
-  if (process.env.FIREBASE_SERVICE_ACCOUNT || process.env.VERCEL_ENV === 'production') return null;
+  if (process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIRESTORE_EMULATOR_HOST || process.env.VERCEL_ENV === 'production') return null;
   const dir = process.env.CONTENT_FIXTURE_DIR;
   return dir ? path.resolve(dir) : null;
 }

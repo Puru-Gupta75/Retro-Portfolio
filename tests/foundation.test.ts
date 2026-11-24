@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { isSafeLinkUrl, findUnsafeUrls } from '../lib/safeUrl.ts';
 
 // ── URL safety (SEC-15) ─────────────────────────────────────────────────────
@@ -63,13 +63,16 @@ test('security headers are configured', () => {
   }
 });
 
-test('no route returns raw error messages to clients', () => {
-  const routes = [
-    'app/api/admin/login/route.ts', 'app/api/admin/profile/update/route.ts', 'app/api/admin/project/update/route.ts',
-    'app/api/admin/projects/route.ts', 'app/api/admin/site-config/route.ts', 'app/api/admin/sync/route.ts',
-    'app/api/leaderboard/route.ts', 'app/api/site-config/route.ts', 'app/api/projects/route.ts',
-  ];
-  for (const r of routes) assert.ok(!readFileSync(r, 'utf8').includes('message: error.message'), r);
+test('no API route returns raw error messages to clients', () => {
+  const routes = (readdirSync('app/api', { recursive: true }) as string[])
+    .map((f) => `app/api/${f}`.split('\\').join('/'))
+    .filter((f) => f.endsWith('route.ts'));
+  assert.ok(routes.length >= 10, `found ${routes.length} routes`);
+  for (const r of routes) {
+    const src = readFileSync(r, 'utf8');
+    assert.ok(!/message:\s*(error|err|e)\.message/.test(src), r);
+    assert.ok(!/details?:\s*(error|err|e)\.message/.test(src), r);
+  }
 });
 
 // ── Dead code and dependencies (M-01, M-02) ─────────────────────────────────

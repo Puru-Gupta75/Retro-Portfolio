@@ -62,6 +62,13 @@ The new `firestore.rules` denies all direct client access. The site is unaffecte
 - `CONTACT_EMAIL` (Production and Preview) enables the contact form. `RESEND_API_KEY` sends mail; until a sending domain is verified in Resend, the test sender `onboarding@resend.dev` only delivers to the Resend account's own address (decision D-7).
 - Firestore → TTL policies: add a TTL on `rateLimits.expiresAt` (rate-limit counters), so old counters are deleted automatically.
 - Optional `SITE_URL` when a custom domain is added (canonical URLs, sitemap, Open Graph).
+- **Admin (Phase 5):**
+  - Firestore TTL policies on `adminSessions.ttlAt` and `auditLog.ttlAt` (clean-up only; expiry is enforced in code).
+  - The session cookie changes to `__Host-amber_admin`, so you sign in again after deploying.
+  - Optionally re-hash the password at cost 12: `node scripts/generate_admin_hash.js '<password>'`, then update `internal/config.adminPasswordHash`.
+  - Turn on two-factor sign-in under Admin → Security once signed in.
+  - Optional Vercel WAF rule: rate-limit `POST /api/admin/login` (Hobby allows one rate-limit rule).
+  - For a separate admin deployment (plan §11.3 B): a second Vercel project from the same repo with `APP_SURFACE=admin` (plus Vercel Authentication on all its deployments), and `APP_SURFACE=public` on the main project.
 
 ## 7. Optional, recommended
 

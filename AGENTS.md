@@ -58,6 +58,7 @@ Env (`.env.local`, never committed): `FIREBASE_SERVICE_ACCOUNT`, `GITHUB_TOKEN`,
 - Checks before finishing any change: `npx tsc --noEmit`, `npm test`, `npm run lint:ratchet` (must not exceed the ceiling; lower it when you fix problems), `npm run build` (works with no env vars).
 - Server clients are lazy: use `getDb()` / `getOctokit()`, never module-level clients.
 - E2E and accessibility: `npm run build`, then `PW_CHANNEL=msedge npx playwright test` (it starts `next start` with the synthetic `e2e/fixtures`). Point `CONTENT_FIXTURE_DIR` at a local copy of real public content for visual checks; never commit real content as fixtures.
+- Admin: server-side sessions (`lib/server/session.ts`, `lib/server/adminStore.ts`); every admin route starts with `requireAdmin(req)` (session + CSRF); never trust `proxy.ts` alone. Admin e2e runs against the Firestore emulator (`npm run test:e2e:admin`, needs Java); run the public suite on a fresh build afterwards (shared ISR cache).
 - Navigation is code-defined in `lib/navigation.ts`. Display settings live in `lib/settings.ts` (pre-paint script). Respect `prefers-reduced-motion` and `[data-motion=reduced]`; only animate transform/opacity.
 - Brand fonts are not applied (H-07).
 - Memory and Snake game bugs (H-08).

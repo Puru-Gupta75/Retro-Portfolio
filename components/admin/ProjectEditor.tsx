@@ -41,6 +41,19 @@ interface Project {
   features: string[];
   systemFlow: string;
   sortOrder: number;
+  caseStudy?: CaseStudyDraft;
+}
+
+interface CaseStudyDraft {
+  status: 'draft' | 'published';
+  problem?: string;
+  role?: string;
+  timeframe?: string;
+  team?: string;
+  approach?: string;
+  decisions?: string[];
+  results?: string[];
+  limitations?: string;
 }
 
 type ManualFields = Pick<
@@ -60,7 +73,7 @@ type ManualFields = Pick<
   | 'features'
   | 'systemFlow'
   | 'sortOrder'
->;
+> & { caseStudy: CaseStudyDraft };
 
 const EMPTY_MANUAL: ManualFields = {
   displayName: '',
@@ -78,6 +91,7 @@ const EMPTY_MANUAL: ManualFields = {
   features: [],
   systemFlow: '',
   sortOrder: 0,
+  caseStudy: { status: 'draft' },
 };
 
 const CATEGORIES = ['', 'FULLSTACK', 'AI', 'DATA', 'SYSTEM', 'TOOL', 'OTHER'];
@@ -101,6 +115,7 @@ function toManualFields(p: Project): ManualFields {
     features: p.features ?? [],
     systemFlow: p.systemFlow ?? '',
     sortOrder: p.sortOrder ?? 0,
+    caseStudy: p.caseStudy ?? { status: 'draft' },
   };
 }
 
@@ -118,24 +133,24 @@ function parseArray(value: string): string[] {
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <label className="text-xs text-primary/40 uppercase tracking-widest font-mono">
-      {children}
-    </label>
-  );
+  // Visual label; the paired input receives the same text as its accessible name.
+  return <span className="text-xs text-primary/85 uppercase tracking-widest font-mono">{children}</span>;
 }
 
 function TextInput({
   value,
   onChange,
   placeholder,
+  label,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  label?: string;
 }) {
   return (
     <input
+      aria-label={label}
       type="text"
       value={value}
       onChange={(e) => onChange(e.target.value)}
@@ -149,13 +164,16 @@ function TextArea({
   value,
   onChange,
   rows = 3,
+  label,
 }: {
   value: string;
   onChange: (v: string) => void;
   rows?: number;
+  label?: string;
 }) {
   return (
     <textarea
+      aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       rows={rows}
@@ -286,7 +304,7 @@ export function ProjectEditor() {
 
   if (loading) {
     return (
-      <div className="text-primary/40 font-mono text-xs animate-pulse uppercase tracking-[0.5em]">
+      <div className="text-primary/85 font-mono text-xs uppercase tracking-widest">
         FETCHING PROJECT REGISTRY...
       </div>
     );
@@ -348,7 +366,7 @@ export function ProjectEditor() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1">
                       <FieldLabel>Display Title</FieldLabel>
-                      <TextInput
+                      <TextInput label="Display Title"
                         value={formData.displayName}
                         onChange={(v) => setField('displayName', v)}
                         placeholder={project.name}
@@ -373,7 +391,7 @@ export function ProjectEditor() {
                   {/* Row 2: customDesc */}
                   <div className="space-y-1">
                     <FieldLabel>Custom Highlight / Description</FieldLabel>
-                    <TextArea
+                    <TextArea label="Custom Highlight / Description"
                       value={formData.customDesc}
                       onChange={(v) => setField('customDesc', v)}
                       rows={3}
@@ -388,6 +406,7 @@ export function ProjectEditor() {
                         <label className="flex items-center gap-1.5 cursor-pointer">
                           <input
                             type="checkbox"
+                            aria-label="Show repository link on the site"
                             checked={formData.showRepoLink}
                             onChange={(e) => setField('showRepoLink', e.target.checked)}
                             className="accent-primary w-3 h-3"
@@ -407,6 +426,7 @@ export function ProjectEditor() {
                         <label className="flex items-center gap-1.5 cursor-pointer">
                           <input
                             type="checkbox"
+                            aria-label="Show website link on the site"
                             checked={formData.showWebsiteLink}
                             onChange={(e) => setField('showWebsiteLink', e.target.checked)}
                             className="accent-primary w-3 h-3"
@@ -426,7 +446,7 @@ export function ProjectEditor() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1">
                       <FieldLabel>Tags (comma-separated)</FieldLabel>
-                      <TextInput
+                      <TextInput label="Tags (comma-separated)"
                         value={arrayField(formData.tags)}
                         onChange={(v) => setField('tags', parseArray(v))}
                         placeholder="react, typescript, api"
@@ -435,6 +455,7 @@ export function ProjectEditor() {
                     <div className="space-y-1">
                       <FieldLabel>Sort Order (lower = higher priority)</FieldLabel>
                       <input
+                        aria-label="Sort order (lower = higher priority)"
                         type="number"
                         value={formData.sortOrder}
                         onChange={(e) => setField('sortOrder', Number(e.target.value))}
@@ -451,6 +472,7 @@ export function ProjectEditor() {
                         <div key={layer} className="space-y-1">
                           <FieldLabel>{layer}</FieldLabel>
                           <TextInput
+                            label={`Tech stack: ${layer}`}
                             value={arrayField(formData.techStack?.[layer])}
                             onChange={(v) => setTechStackField(layer, v)}
                             placeholder="React, TypeScript"
@@ -463,7 +485,7 @@ export function ProjectEditor() {
                   {/* Row 5: features */}
                   <div className="space-y-1">
                     <FieldLabel>Features (comma-separated)</FieldLabel>
-                    <TextInput
+                    <TextInput label="Features (comma-separated)"
                       value={arrayField(formData.features)}
                       onChange={(v) => setField('features', parseArray(v))}
                       placeholder="AUTH_SYSTEM, REALTIME_SYNC, DARK_MODE"
@@ -473,7 +495,7 @@ export function ProjectEditor() {
                   {/* Row 6: systemFlow */}
                   <div className="space-y-1">
                     <FieldLabel>System Flow</FieldLabel>
-                    <TextInput
+                    <TextInput label="System Flow"
                       value={formData.systemFlow}
                       onChange={(v) => setField('systemFlow', v)}
                       placeholder="USER -> UI -> API -> DB"
@@ -493,6 +515,61 @@ export function ProjectEditor() {
                       label="Hidden"
                     />
                   </div>
+
+                  {/* Case study (only "published" is shown on the site) */}
+                  <fieldset className="space-y-3 border border-primary/20 p-3">
+                    <legend className="px-1 text-xs uppercase tracking-widest font-mono text-primary">Case study</legend>
+                    <label className="flex items-center gap-3 text-xs font-mono uppercase tracking-widest text-primary/90">
+                      Status
+                      <select
+                        value={formData.caseStudy.status}
+                        onChange={(e) => setField('caseStudy', { ...formData.caseStudy, status: e.target.value as 'draft' | 'published' })}
+                        className="bg-background border border-primary/40 p-2 text-primary font-mono text-xs"
+                      >
+                        <option value="draft">Draft (not public)</option>
+                        <option value="published">Published</option>
+                      </select>
+                    </label>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {(['role', 'timeframe', 'team'] as const).map((key) => (
+                        <div key={key} className="space-y-1">
+                          <FieldLabel>{key}</FieldLabel>
+                          <TextInput
+                            label={`Case study ${key}`}
+                            value={formData.caseStudy[key] ?? ''}
+                            onChange={(v) => setField('caseStudy', { ...formData.caseStudy, [key]: v })}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    {(['problem', 'approach', 'limitations'] as const).map((key) => (
+                      <div key={key} className="space-y-1">
+                        <FieldLabel>{key === 'limitations' ? 'Limitations and next steps' : key}</FieldLabel>
+                        <TextArea
+                          label={`Case study ${key}`}
+                          rows={4}
+                          value={formData.caseStudy[key] ?? ''}
+                          onChange={(v) => setField('caseStudy', { ...formData.caseStudy, [key]: v })}
+                        />
+                      </div>
+                    ))}
+                    {(['decisions', 'results'] as const).map((key) => (
+                      <div key={key} className="space-y-1">
+                        <FieldLabel>{key === 'decisions' ? 'Key decisions (one per line)' : 'Results, verifiable only (one per line)'}</FieldLabel>
+                        <TextArea
+                          label={`Case study ${key}, one per line`}
+                          rows={4}
+                          value={(formData.caseStudy[key] ?? []).join('\n')}
+                          onChange={(v) =>
+                            setField('caseStudy', {
+                              ...formData.caseStudy,
+                              [key]: v.split('\n').map((line) => line.trim()).filter(Boolean),
+                            })
+                          }
+                        />
+                      </div>
+                    ))}
+                  </fieldset>
 
                   {/* GitHub read-only info */}
                   <div className="border border-primary/10 p-3 space-y-1 bg-primary/5">

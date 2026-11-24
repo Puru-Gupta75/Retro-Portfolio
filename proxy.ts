@@ -1,42 +1,57 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { jwtVerify } from 'jose';
-import { COOKIE_NAME, getSessionKey } from '@/lib/admin/sessionKey';
+import { SESSION_COOKIE } from '@/lib/server/session';
+import { adminCsp, newNonce } from '@/lib/server/adminCsp';
 
 /**
- * Optimistic gate for admin API routes (Next 16 `proxy`, formerly `middleware`).
+ * Next.js 16 proxy (formerly middleware).
  *
- * This is not the security boundary. Every admin route handler re-checks the
- * session with verifySession(). The gate fails closed: a missing or weak
- * SESSION_SECRET rejects every request.
+ * 1. /api/admin/*: optimistic gate. Requests without a session cookie are
+ *    rejected early. This is NOT the security boundary; every admin route
+ *    validates the session itself against the server-side store.
+ * 2. /admin pages: a strict per-request nonce Content-Security-Policy. Admin
+ *    pages are dynamic, so nonces cost nothing there; public pages keep their
+ *    static header policy (next.config.ts) and stay statically rendered.
+ * 3. APP_SURFACE=public (optional, split deployments, plan §11.3 option B)
+ *    hides the admin entirely (404). For APP_SURFACE=admin, next.config.ts
+ *    redirects every public page to /admin at build time (no proxy cost on
+ *    public pages).
  */
-export async function proxy(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
+  const isAdminApi = pathname.startsWith('/api/admin/');
+  const surface = process.env.APP_SURFACE;
 
-  if (pathname === '/api/admin/login' || pathname === '/api/admin/logout') {
+  if (surface === 'public' && (isAdminPage || isAdminApi)) {
+    return new NextResponse('Not found', { status: 404 });
+  }
+
+  if (isAdminApi) {
+    const open = pathname === '/api/admin/login' || pathname === '/api/admin/logout';
+    if (!open && !req.cookies.get(SESSION_COOKIE)?.value) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     return NextResponse.next();
   }
 
-  const token = req.cookies.get(COOKIE_NAME)?.value;
-  if (!token) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (isAdminPage) {
+    const nonce = newNonce();
+    const csp = adminCsp(nonce, process.env.NODE_ENV !== 'production');
+    // Next.js reads the nonce from the request's CSP header and applies it to
+    // its own scripts; the response header enforces the policy.
+    const requestHeaders = new Headers(req.headers);
+    requestHeaders.set('x-nonce', nonce);
+    requestHeaders.set('content-security-policy', csp);
+    const res = NextResponse.next({ request: { headers: requestHeaders } });
+    res.headers.set('Content-Security-Policy', csp);
+    res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    res.headers.set('Cache-Control', 'no-store');
+    return res;
   }
 
-  let key: Uint8Array;
-  try {
-    key = getSessionKey();
-  } catch (error) {
-    console.error('[proxy] admin session key unavailable', error);
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  try {
-    await jwtVerify(token, key, { algorithms: ['HS256'] });
-    return NextResponse.next();
-  } catch {
-    return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
-  }
+  return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/api/admin/:path*'],
+  matcher: ['/admin', '/admin/:path*', '/api/admin/:path*'],
 };

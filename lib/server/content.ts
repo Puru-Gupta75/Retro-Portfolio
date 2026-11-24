@@ -34,7 +34,7 @@ function canUseFallback(): boolean {
   // Only when no content source is configured (CI builds, local previews). With a
   // source configured, an error fails the build (so Vercel keeps the previous
   // deployment) or keeps the stale ISR page; it never bakes in placeholder copy.
-  return !process.env.FIREBASE_SERVICE_ACCOUNT && !process.env.CONTENT_FIXTURE_DIR;
+  return !process.env.FIREBASE_SERVICE_ACCOUNT && !process.env.FIRESTORE_EMULATOR_HOST && !process.env.CONTENT_FIXTURE_DIR;
 }
 
 const readSiteContent = unstable_cache(

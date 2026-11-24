@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import BootScreen from './BootScreen';
 import { HUD } from './HUD';
 import { Navigation } from './Navigation';
@@ -43,6 +44,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { isBooting, setIsBooting, reducedMotion, settings } = useSystem();
   const [systemMode, setSystemMode] = useState(() => systemStore.getState().systemMode);
   const [showAnomalyFlash, setShowAnomalyFlash] = useState(false);
+  const pathname = usePathname();
 
   // System mode subscription (anomaly flash + recovery boot).
   const prevModeRef = useRef(systemMode);
@@ -88,6 +90,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     }
   }, [setIsBooting]);
 
+  // When the boot overlay closes, start keyboard focus at the content (the Skip
+  // button unmounted with it). Runs after the commit that removed `inert`, so the
+  // focus call can't land while <main> is still inert.
+  const wasBootingRef = useRef(isBooting);
+  useEffect(() => {
+    if (wasBootingRef.current && !isBooting) document.getElementById('main')?.focus({ preventScroll: true });
+    wasBootingRef.current = isBooting;
+  }, [isBooting]);
+
   // Theme attribute for anomaly mode.
   useEffect(() => {
     const root = document.documentElement;
@@ -99,8 +110,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const handleBootComplete = () => {
     delete document.documentElement.dataset.boot;
     setIsBooting(false);
-    // The Skip button unmounts with the dialog; start keyboard focus at the content.
-    requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }));
     // Recovery from anomaly mode ends with a clean load of the home page.
     if (systemStore.getState().systemMode === 'BOOT') {
       systemStore.resetAnomalyState();
@@ -110,6 +119,19 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   };
 
   const anomaly = systemMode === 'ANOMALY';
+
+  // The admin is a plain content-management UI with its own layout: no HUD,
+  // navigation, CRT layers or boot screen.
+  if (pathname === '/admin' || pathname?.startsWith('/admin/')) {
+    return (
+      <>
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
+        {children}
+      </>
+    );
+  }
 
   return (
     <>

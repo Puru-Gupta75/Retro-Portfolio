@@ -14,6 +14,8 @@ import { isIPv4, isIPv6 } from 'node:net';
 export interface RateLimitStore {
   /** Increments the counter for `key` in the window starting at `windowStart`; returns the new count. */
   increment(key: string, windowStart: number, windowMs: number): Promise<number>;
+  /** Current count without incrementing. */
+  peek(key: string, windowStart: number): Promise<number>;
 }
 
 export interface RateLimitResult {
@@ -56,6 +58,22 @@ export async function checkRateLimit(
   };
 }
 
+/**
+ * Checks a limit without consuming it (e.g. per-account login failures are only
+ * counted when an attempt fails; see recordFailure).
+ */
+export async function peekRateLimit(
+  store: RateLimitStore,
+  key: string,
+  limit: number,
+  windowMs: number,
+  now: number = Date.now(),
+): Promise<RateLimitResult> {
+  const windowStart = now - (now % windowMs);
+  const count = await store.peek(key, windowStart);
+  return { allowed: count < limit, count, limit, retryAfterSeconds: Math.ceil((windowStart + windowMs - now) / 1000) };
+}
+
 export class MemoryRateLimitStore implements RateLimitStore {
   private counts = new Map<string, { count: number; expiresAt: number }>();
 
@@ -68,9 +86,19 @@ export class MemoryRateLimitStore implements RateLimitStore {
     this.counts.set(id, entry);
     return entry.count;
   }
+
+  async peek(key: string, windowStart: number): Promise<number> {
+    return this.counts.get(`${key}:${windowStart}`)?.count ?? 0;
+  }
 }
 
 class FirestoreRateLimitStore implements RateLimitStore {
+  async peek(key: string, windowStart: number): Promise<number> {
+    const { getDb } = await import('@/utils/firestore');
+    const snap = await getDb().collection('rateLimits').doc(`${key}_${windowStart}`).get();
+    return snap.exists ? Number(snap.get('count')) || 0 : 0;
+  }
+
   async increment(key: string, windowStart: number, windowMs: number): Promise<number> {
     const { getDb } = await import('@/utils/firestore');
     const { Timestamp } = await import('firebase-admin/firestore');
@@ -98,11 +126,20 @@ class ResilientStore implements RateLimitStore {
       return memoryStore.increment(key, windowStart, windowMs);
     }
   }
+
+  async peek(key: string, windowStart: number): Promise<number> {
+    try {
+      return await firestoreStore.peek(key, windowStart);
+    } catch (error) {
+      console.error('[rateLimit] Firestore unavailable; using per-instance limit', error);
+      return memoryStore.peek(key, windowStart);
+    }
+  }
 }
 const resilientStore = new ResilientStore();
 
 export function getRateLimitStore(): RateLimitStore {
-  return process.env.FIREBASE_SERVICE_ACCOUNT ? resilientStore : memoryStore;
+  return process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIRESTORE_EMULATOR_HOST ? resilientStore : memoryStore;
 }
 
 /** Reduces an IPv6 address to its /64 prefix ("2001:db8:1:2:a:b:c:d" → "2001:db8:1:2::/64"). */

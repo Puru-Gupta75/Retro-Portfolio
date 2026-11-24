@@ -8,7 +8,7 @@
  */
 import { execFileSync } from 'node:child_process';
 
-const CEILING = { errors: 48, warnings: 23 }; // 2026-11-24, Phase 3
+const CEILING = { errors: 48, warnings: 20 }; // 2026-11-24, Phase 5
 
 let output;
 try {

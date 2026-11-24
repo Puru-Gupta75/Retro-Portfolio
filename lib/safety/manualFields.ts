@@ -26,6 +26,7 @@ export const PROJECT_MANUAL_FIELDS = [
   'features',      // Array of feature strings
   'systemFlow',    // "USER -> UI -> API -> DB" — admin-curated
   'sortOrder',     // Manual sort override (lower = higher priority)
+  'caseStudy',     // Admin-authored case study { status: draft|published, problem, ... }
 ] as const;
 
 export type ProjectManualField = typeof PROJECT_MANUAL_FIELDS[number];

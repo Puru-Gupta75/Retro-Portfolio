@@ -1,57 +1,93 @@
-import { SignJWT, jwtVerify } from 'jose';
+import 'server-only';
 import { cookies } from 'next/headers';
-import { NextRequest } from 'next/server';
-import { COOKIE_NAME, getSessionKey } from './sessionKey';
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  SESSION_COOKIE,
+  ABSOLUTE_TIMEOUT_MS,
+  evaluateSession,
+  isWellFormedSessionId,
+  needsTouch,
+  newSessionId,
+  newSessionRecord,
+  sessionDocId,
+} from '@/lib/server/session';
+import { deleteSession, loadSession, storeSession, touchSession } from '@/lib/server/adminStore';
+import { checkSameOriginJson } from '@/lib/server/csrf';
 
+/**
+ * Admin session data-access layer. Every admin page, route handler and action
+ * must call verifySession / requireAdmin itself. proxy.ts only does an
+ * optimistic cookie-presence check (Next.js 16 guidance: the proxy is not the
+ * security boundary).
+ */
 export interface AdminSession {
-  username: string;
+  actor: 'owner';
+  sessionDocId: string;
+  mfa: boolean;
 }
 
-/**
- * Creates a signed HttpOnly JWT session cookie.
- * Called after successful credential verification. Throws (and the login route
- * returns 500) if SESSION_SECRET is not configured.
- */
-export async function createSession(username: string): Promise<void> {
-  const token = await new SignJWT({ username })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime('2h')
-    .sign(getSessionKey());
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: true, // required by the __Host- prefix; browsers treat localhost as secure
+  sameSite: 'strict' as const,
+  path: '/',
+};
 
-  const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    maxAge: 60 * 60 * 2, // 2 hours
-    path: '/',
-  });
+/** Issues a fresh session (new id on every login: no session fixation). */
+export async function createSession({ mfa }: { mfa: boolean }): Promise<void> {
+  const id = newSessionId();
+  await storeSession(sessionDocId(id), newSessionRecord(Date.now(), mfa));
+  const store = await cookies();
+  store.set(SESSION_COOKIE, id, { ...COOKIE_OPTIONS, maxAge: Math.floor(ABSOLUTE_TIMEOUT_MS / 1000) });
 }
 
-/**
- * Verifies the session cookie and returns the admin session payload.
- * Returns null if the token is missing, invalid or expired, or if the session
- * key is not configured (fail closed).
- */
-export async function verifySession(req: NextRequest): Promise<AdminSession | null> {
-  const token = req.cookies.get(COOKIE_NAME)?.value;
-  if (!token) return null;
-
-  let key: Uint8Array;
+async function resolve(cookieValue: string | undefined): Promise<AdminSession | null> {
+  if (!isWellFormedSessionId(cookieValue)) return null;
+  const docId = sessionDocId(cookieValue);
   try {
-    key = getSessionKey();
+    const record = await loadSession(docId);
+    if (!record) return null;
+    const now = Date.now();
+    const state = evaluateSession(record, now);
+    if (state !== 'valid') {
+      await deleteSession(docId).catch(() => undefined);
+      return null;
+    }
+    if (needsTouch(record, now)) await touchSession(docId, now).catch(() => undefined);
+    return { actor: 'owner', sessionDocId: docId, mfa: record.mfa };
   } catch (error) {
-    console.error('[auth] admin session key unavailable', error);
-    return null;
+    console.error('[auth] session lookup failed', error);
+    return null; // fail closed
   }
+}
 
-  try {
-    const { payload } = await jwtVerify(token, key, { algorithms: ['HS256'] });
-    const username = payload.username;
-    if (typeof username !== 'string' || !username) return null;
-    return { username };
-  } catch {
-    return null;
+/** For route handlers. */
+export async function verifySession(req: NextRequest): Promise<AdminSession | null> {
+  return resolve(req.cookies.get(SESSION_COOKIE)?.value);
+}
+
+/** For server components (the admin page). */
+export async function verifySessionFromCookies(): Promise<AdminSession | null> {
+  return resolve((await cookies()).get(SESSION_COOKIE)?.value);
+}
+
+/** Deletes the current session record and clears the cookie. */
+export async function destroySession(req: NextRequest): Promise<void> {
+  const value = req.cookies.get(SESSION_COOKIE)?.value;
+  if (isWellFormedSessionId(value)) await deleteSession(sessionDocId(value)).catch(() => undefined);
+  (await cookies()).set(SESSION_COOKIE, '', { ...COOKIE_OPTIONS, maxAge: 0 });
+}
+
+/**
+ * Guard for admin route handlers: same-origin JSON for mutations (CSRF), then
+ * a valid session. Returns a response to send back, or the session.
+ */
+export async function requireAdmin(req: NextRequest): Promise<{ session: AdminSession } | { response: NextResponse }> {
+  const csrf = checkSameOriginJson(req.method, req.headers, req.url);
+  if (!csrf.ok) {
+    return { response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
   }
+  const session = await verifySession(req);
+  if (!session) return { response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+  return { session };
 }

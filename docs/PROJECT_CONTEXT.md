@@ -116,7 +116,7 @@ Uptime is derived (`systemStore.getUptime()`); there is no global per-second sto
 | `/about` (was `/profile`, 308) | Role, résumé, experience, skills, education, activities | components/site/ui.tsx | lib/server/content.ts |
 | `/contact` (was `/uplink`, 308) | Visible email + copy, links, accessible form | ContactForm, CopyButton | POST /api/contact |
 | `/lab` (was `/system`, 308) | Display settings, command terminal (md+), browser diagnostics, sync panel, reset | DisplaySettings, SystemLogs, CommandTerminal, SystemMetrics, SystemPanel, SystemActions | systemStore, SyncContext |
-| `/admin` | Only reachable after typing `admin` in a terminal (store flag). Login, then edit projects and site-config docs (Phase 5 replaces this) | ProjectEditor, SiteConfigEditor | /api/admin/* |
+| `/admin` | Server-checked admin (no terminal gate): sign-in (optional TOTP), dashboard tabs Overview / Projects & case studies / Site content / Security; strict nonce CSP; noindex | AdminLogin, AdminDashboard, ProjectEditor, SiteConfigEditor | /api/admin/* (login, logout, sessions, mfa, overview, projects, project/update, site-config, sync) |
 | any unknown path | ANOMALY mode: visible exits (home, work, terminal) plus a red terminal with `help/status/fix/home/play/leaderboard/clear` | AnomalyTerminal, games/* | /api/leaderboard |
 
 **Shell (Phase 2):** a skip link, then `HUD` (banner: site link, decorative clock, Display settings), `Navigation` (one `<nav>`: left rail at md+, bottom tab bar below), `main#main`, a fixed non-interactive `CrtOverlay`, and the optional lens filter. The document scrolls; layout is chosen by CSS breakpoints only. Display settings live in `lib/settings.ts`, applied to `<html>` by a pre-paint script.

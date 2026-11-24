@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifySession } from '@/lib/admin/auth';
+import { requireAdmin } from '@/lib/admin/auth';
+import { writeAudit } from '@/lib/server/adminStore';
+import { clientIp } from '@/lib/server/rateLimit';
 import { getDb } from '@/utils/firestore';
 import { runSync } from '@/lib/sync/run';
 import { errorHandler } from '@/lib/safety/errorHandler';
@@ -9,10 +11,8 @@ import { errorHandler } from '@/lib/safety/errorHandler';
  * Returns the most recent sync record from syncHistory.
  */
 export async function GET(req: NextRequest) {
-  const session = await verifySession(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const guard = await requireAdmin(req);
+  if ('response' in guard) return guard.response;
 
   try {
     const snap = await getDb()
@@ -50,14 +50,13 @@ export async function GET(req: NextRequest) {
  * secret is forwarded over HTTP.
  */
 export async function POST(req: NextRequest) {
-  const session = await verifySession(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const guard = await requireAdmin(req);
+  if ('response' in guard) return guard.response;
 
   return errorHandler.wrap(
     async () => {
       const result = await runSync('ADMIN');
+      await writeAudit({ action: 'sync', result: result.ok ? 'success' : 'failure', detail: result.ok ? `${result.itemsProcessed} projects` : result.reason }, clientIp(req.headers));
       if (!result.ok) {
         return NextResponse.json({ error: 'GitHub API budget exhausted' }, { status: 429 });
       }

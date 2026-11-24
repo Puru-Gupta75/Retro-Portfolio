@@ -10,19 +10,13 @@ import type {
   ExperienceEntry,
   EducationEntry,
   UplinkCommand,
-  LabModule,
-  NavItem,
-  SystemStat,
 } from '@/lib/useSiteConfig';
 
 // ─── Shared primitives ────────────────────────────────────────────────────────
 
 function FL({ children }: { children: React.ReactNode }) {
-  return (
-    <label className="text-xs text-primary/40 uppercase tracking-widest font-mono block mb-1">
-      {children}
-    </label>
-  );
+  // Visual label; the paired input receives the same text as its accessible name.
+  return <span className="text-xs text-primary/85 uppercase tracking-widest font-mono block mb-1">{children}</span>;
 }
 
 function TI({
@@ -31,15 +25,18 @@ function TI({
   placeholder,
   type = 'text',
   className = '',
+  label,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
   type?: string;
   className?: string;
+  label?: string;
 }) {
   return (
     <input
+      aria-label={label ?? placeholder}
       type={type}
       value={value}
       onChange={(e) => onChange(e.target.value)}
@@ -53,13 +50,16 @@ function TA({
   value,
   onChange,
   rows = 3,
+  label,
 }: {
   value: string;
   onChange: (v: string) => void;
   rows?: number;
+  label?: string;
 }) {
   return (
     <textarea
+      aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       rows={rows}
@@ -165,11 +165,26 @@ function IdentityEditor() {
   useEffect(() => {
     fetch('/api/admin/site-config?doc=identity')
       .then((r) => r.json())
-      .then((d) => { setData(d); setLoading(false); })
+      .then((d) => {
+        // Normalise partial documents (missing fields must not crash the editor).
+        const str = (v: unknown) => (typeof v === 'string' ? v : '');
+        setData({
+          ...d,
+          systemName: str(d?.systemName),
+          systemStatus: str(d?.systemStatus),
+          systemTagline: str(d?.systemTagline),
+          profileSystemId: str(d?.profileSystemId),
+          profileStatus: str(d?.profileStatus),
+          profileRole: str(d?.profileRole),
+          profileTagline: str(d?.profileTagline),
+          pageContent: d?.pageContent && typeof d.pageContent === 'object' ? d.pageContent : {},
+        });
+        setLoading(false);
+      })
       .catch(() => setLoading(false));
   }, []);
 
-  if (loading || !data) return <p className="text-primary/30 font-mono text-xs animate-pulse">LOADING...</p>;
+  if (loading || !data) return <p className="text-primary/85 font-mono text-xs">LOADING...</p>;
 
   const set = (key: keyof IdentityData, val: string) =>
     setData((prev) => prev ? { ...prev, [key]: val } : prev);
@@ -184,17 +199,17 @@ function IdentityEditor() {
     <div className="space-y-6">
       <SectionHeader>HERO / SYSTEM IDENTITY</SectionHeader>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div><FL>System Name</FL><TI value={data.systemName} onChange={(v) => set('systemName', v)} placeholder="PURU_GUPTA" /></div>
-        <div><FL>System Status</FL><TI value={data.systemStatus} onChange={(v) => set('systemStatus', v)} placeholder="SYSTEM_ONLINE" /></div>
-        <div className="md:col-span-2"><FL>System Tagline</FL><TI value={data.systemTagline} onChange={(v) => set('systemTagline', v)} /></div>
+        <div><FL>System Name</FL><TI label="System Name" value={data.systemName} onChange={(v) => set('systemName', v)} placeholder="PURU_GUPTA" /></div>
+        <div><FL>System Status</FL><TI label="System Status" value={data.systemStatus} onChange={(v) => set('systemStatus', v)} placeholder="SYSTEM_ONLINE" /></div>
+        <div className="md:col-span-2"><FL>System Tagline</FL><TI label="System Tagline" value={data.systemTagline} onChange={(v) => set('systemTagline', v)} /></div>
       </div>
 
       <SectionHeader>PROFILE IDENTITY PANEL</SectionHeader>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div><FL>Profile System ID</FL><TI value={data.profileSystemId} onChange={(v) => set('profileSystemId', v)} placeholder="USER_772090" /></div>
-        <div><FL>Profile Status</FL><TI value={data.profileStatus} onChange={(v) => set('profileStatus', v)} placeholder="ACTIVE_NODE" /></div>
-        <div><FL>Profile Role</FL><TI value={data.profileRole} onChange={(v) => set('profileRole', v)} placeholder="FULL_STACK_ENGINEER" /></div>
-        <div><FL>Profile Tagline</FL><TI value={data.profileTagline} onChange={(v) => set('profileTagline', v)} /></div>
+        <div><FL>Profile System ID</FL><TI label="Profile System ID" value={data.profileSystemId} onChange={(v) => set('profileSystemId', v)} placeholder="USER_772090" /></div>
+        <div><FL>Profile Status</FL><TI label="Profile Status" value={data.profileStatus} onChange={(v) => set('profileStatus', v)} placeholder="ACTIVE_NODE" /></div>
+        <div><FL>Profile Role</FL><TI label="Profile Role" value={data.profileRole} onChange={(v) => set('profileRole', v)} placeholder="FULL_STACK_ENGINEER" /></div>
+        <div><FL>Profile Tagline</FL><TI label="Profile Tagline" value={data.profileTagline} onChange={(v) => set('profileTagline', v)} /></div>
       </div>
 
       <SectionHeader>PAGE DESCRIPTIONS</SectionHeader>
@@ -203,8 +218,8 @@ function IdentityEditor() {
           <div key={page} className="pl-3 border-l border-primary/10 space-y-2">
             <p className="text-xs text-primary/50 uppercase font-mono tracking-widest">{page}/</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div><FL>Title</FL><TI value={data.pageContent[page].title} onChange={(v) => setPage(page, 'title', v)} /></div>
-              <div><FL>Description</FL><TI value={data.pageContent[page].description} onChange={(v) => setPage(page, 'description', v)} /></div>
+              <div><FL>Title</FL><TI label={`${page} page title`} value={data.pageContent[page]?.title ?? ''} onChange={(v) => setPage(page, 'title', v)} /></div>
+              <div><FL>Description</FL><TI label={`${page} page description`} value={data.pageContent[page]?.description ?? ''} onChange={(v) => setPage(page, 'description', v)} /></div>
             </div>
           </div>
         ))}
@@ -292,10 +307,10 @@ function ExperienceEditor() {
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div><FL>Year</FL><TI value={entry.year} onChange={(v) => update(i, 'year', v)} placeholder="2025" /></div>
-              <div><FL>Role</FL><TI value={entry.role} onChange={(v) => update(i, 'role', v)} placeholder="LEAD_DEV @ COMPANY" /></div>
+              <div><FL>Year</FL><TI label="Year" value={entry.year} onChange={(v) => update(i, 'year', v)} placeholder="2025" /></div>
+              <div><FL>Role</FL><TI label="Role" value={entry.role} onChange={(v) => update(i, 'role', v)} placeholder="LEAD_DEV @ COMPANY" /></div>
             </div>
-            <div><FL>Description</FL><TA value={entry.description} onChange={(v) => update(i, 'description', v)} rows={2} /></div>
+            <div><FL>Description</FL><TA label="Description" value={entry.description} onChange={(v) => update(i, 'description', v)} rows={2} /></div>
           </div>
         ))}
       </div>
@@ -342,10 +357,10 @@ function EducationEditor() {
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div className="md:col-span-2"><FL>Degree</FL><TI value={entry.degree} onChange={(v) => update(i, 'degree', v)} placeholder="B.TECH COMPUTER SCIENCE" /></div>
-              <div><FL>Year</FL><TI value={entry.year} onChange={(v) => update(i, 'year', v)} placeholder="2021-2025" /></div>
+              <div className="md:col-span-2"><FL>Degree</FL><TI label="Degree" value={entry.degree} onChange={(v) => update(i, 'degree', v)} placeholder="B.TECH COMPUTER SCIENCE" /></div>
+              <div><FL>Year</FL><TI label="Year" value={entry.year} onChange={(v) => update(i, 'year', v)} placeholder="2021-2025" /></div>
             </div>
-            <div><FL>Institution</FL><TI value={entry.institution} onChange={(v) => update(i, 'institution', v)} placeholder="TECH_INSTITUTE_OF_DELHI" /></div>
+            <div><FL>Institution</FL><TI label="Institution" value={entry.institution} onChange={(v) => update(i, 'institution', v)} placeholder="TECH_INSTITUTE_OF_DELHI" /></div>
           </div>
         ))}
       </div>
@@ -438,10 +453,10 @@ function UplinkEditor() {
               <button onClick={() => removeCmd(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-colors">[ REMOVE ]</button>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              <div><FL>CMD Key</FL><TI value={cmd.cmd} onChange={(v) => updateCmd(i, 'cmd', v)} placeholder="GITHUB" /></div>
-              <div><FL>Label</FL><TI value={cmd.label} onChange={(v) => updateCmd(i, 'label', v)} placeholder="OPEN_PROFILE" /></div>
-              <div><FL>URL</FL><TI value={cmd.url ?? ''} onChange={(v) => updateCmd(i, 'url', v)} placeholder="https://..." /></div>
-              <div><FL>Copy Value (optional)</FL><TI value={cmd.value ?? ''} onChange={(v) => updateCmd(i, 'value', v)} placeholder="email@domain.com" /></div>
+              <div><FL>CMD Key</FL><TI label="CMD Key" value={cmd.cmd} onChange={(v) => updateCmd(i, 'cmd', v)} placeholder="GITHUB" /></div>
+              <div><FL>Label</FL><TI label="Label" value={cmd.label} onChange={(v) => updateCmd(i, 'label', v)} placeholder="OPEN_PROFILE" /></div>
+              <div><FL>URL</FL><TI label="URL" value={cmd.url ?? ''} onChange={(v) => updateCmd(i, 'url', v)} placeholder="https://..." /></div>
+              <div><FL>Copy Value (optional)</FL><TI label="Copy Value (optional)" value={cmd.value ?? ''} onChange={(v) => updateCmd(i, 'value', v)} placeholder="email@domain.com" /></div>
             </div>
           </div>
         ))}
@@ -457,170 +472,11 @@ function UplinkEditor() {
 
 // ─── 7. Navigation Editor ─────────────────────────────────────────────────────
 
-function NavigationEditor() {
-  const [items, setItems] = useState<NavItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { save, saving, error, success } = useSave('navigation', 'NAVIGATION');
-
-  useEffect(() => {
-    fetch('/api/admin/site-config?doc=navigation')
-      .then((r) => r.json())
-      .then((d) => { setItems(d.items ?? []); setLoading(false); })
-      .catch(() => setLoading(false));
-  }, []);
-
-  if (loading) return <p className="text-primary/30 font-mono text-xs animate-pulse">LOADING...</p>;
-
-  const update = (i: number, key: keyof NavItem, val: string) =>
-    setItems((prev) => prev.map((item, idx) => idx === i ? { ...item, [key]: val } : item));
-  const add = () => setItems((prev) => [...prev, { id: String(prev.length + 1).padStart(2, '0'), label: '', path: '/' }]);
-  const remove = (i: number) => setItems((prev) => prev.filter((_, idx) => idx !== i));
-
-  return (
-    <div className="space-y-4">
-      <SectionHeader>NAVIGATION ITEMS</SectionHeader>
-      <p className="text-xs text-primary/30 font-mono">Order determines keyboard shortcut number.</p>
-      <div className="space-y-2">
-        {items.map((item, i) => (
-          <div key={i} className="flex gap-2 items-end">
-            <div className="w-12 shrink-0"><FL>ID</FL><TI value={item.id} onChange={(v) => update(i, 'id', v)} /></div>
-            <div className="flex-1"><FL>Label</FL><TI value={item.label} onChange={(v) => update(i, 'label', v)} placeholder="HOME" /></div>
-            <div className="flex-1"><FL>Path</FL><TI value={item.path} onChange={(v) => update(i, 'path', v)} placeholder="/" /></div>
-            <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-colors shrink-0 mb-0.5">✕</button>
-          </div>
-        ))}
-      </div>
-      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-colors">
-        [ + ADD NAV ITEM ]
-      </button>
-      <SaveBar saving={saving} error={error} success={success} onSave={() => save({ items })} label="COMMIT_NAVIGATION" />
-    </div>
-  );
-}
-
-// ─── 8. System Stats Editor ───────────────────────────────────────────────────
-
-function SystemStatsEditor() {
-  const [stats, setStats] = useState<SystemStat[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { save, saving, error, success } = useSave('systemStats', 'SYSTEM_STATS');
-
-  useEffect(() => {
-    fetch('/api/admin/site-config?doc=systemStats')
-      .then((r) => r.json())
-      .then((d) => { setStats(d.stats ?? []); setLoading(false); })
-      .catch(() => setLoading(false));
-  }, []);
-
-  if (loading) return <p className="text-primary/30 font-mono text-xs animate-pulse">LOADING...</p>;
-
-  const update = (i: number, key: keyof SystemStat, val: string) =>
-    setStats((prev) => prev.map((s, idx) => idx === i ? { ...s, [key]: val } : s));
-  const add = () => setStats((prev) => [...prev, { label: '', value: '' }]);
-  const remove = (i: number) => setStats((prev) => prev.filter((_, idx) => idx !== i));
-
-  return (
-    <div className="space-y-4">
-      <SectionHeader>SYSTEM STATS (HOME PAGE)</SectionHeader>
-      <div className="space-y-2">
-        {stats.map((stat, i) => (
-          <div key={i} className="flex gap-2 items-end">
-            <div className="flex-1"><FL>Label</FL><TI value={stat.label} onChange={(v) => update(i, 'label', v)} placeholder="MODULES" /></div>
-            <div className="flex-1"><FL>Value</FL><TI value={stat.value} onChange={(v) => update(i, 'value', v)} placeholder="06_ACTIVE" /></div>
-            <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-1.5 hover:border-red-500 transition-colors shrink-0 mb-0.5">✕</button>
-          </div>
-        ))}
-      </div>
-      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-colors">
-        [ + ADD STAT ]
-      </button>
-      <SaveBar saving={saving} error={error} success={success} onSave={() => save({ stats })} label="COMMIT_STATS" />
-    </div>
-  );
-}
-
-// ─── 9. Lab Modules Editor ────────────────────────────────────────────────────
-
-const LAB_TYPES = ['ANALYZER', 'DATA_VISUAL', 'SIMULATOR'];
-const LAB_STATUSES = ['EXPERIMENTAL', 'TESTING', 'PROTOTYPE'];
-
-function LabModulesEditor() {
-  const [modules, setModules] = useState<LabModule[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { save, saving, error, success } = useSave('labModules', 'LAB_MODULES');
-
-  useEffect(() => {
-    fetch('/api/admin/site-config?doc=labModules')
-      .then((r) => r.json())
-      .then((d) => { setModules(d.modules ?? []); setLoading(false); })
-      .catch(() => setLoading(false));
-  }, []);
-
-  if (loading) return <p className="text-primary/30 font-mono text-xs animate-pulse">LOADING...</p>;
-
-  const update = (i: number, key: keyof LabModule, val: string) =>
-    setModules((prev) => prev.map((m, idx) => idx === i ? { ...m, [key]: val } : m));
-  const add = () => setModules((prev) => [...prev, { id: `LAB-0${prev.length + 1}`, name: '', type: 'ANALYZER', status: 'EXPERIMENTAL', description: '' }]);
-  const remove = (i: number) => setModules((prev) => prev.filter((_, idx) => idx !== i));
-
-  const selectClass = "w-full bg-primary/5 border border-primary/20 p-2 text-primary font-mono text-xs focus:border-primary/60 outline-none transition-colors";
-
-  return (
-    <div className="space-y-4">
-      <SectionHeader>LAB MODULES</SectionHeader>
-      <div className="space-y-4">
-        {modules.map((mod, i) => (
-          <div key={i} className="border border-primary/10 p-4 space-y-3">
-            <div className="flex justify-between items-center">
-              <span className="text-xs text-primary/50 font-mono uppercase">{mod.id || `Module [${i + 1}]`}</span>
-              <button onClick={() => remove(i)} className="text-xs text-red-700 hover:text-red-500 font-mono border border-red-900/30 px-2 py-0.5 hover:border-red-500 transition-colors">[ REMOVE ]</button>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <div><FL>ID</FL><TI value={mod.id} onChange={(v) => update(i, 'id', v)} placeholder="LAB-01" /></div>
-              <div><FL>Name</FL><TI value={mod.name} onChange={(v) => update(i, 'name', v)} placeholder="SENTIMENT_NODE" /></div>
-              <div>
-                <FL>Type</FL>
-                <select value={mod.type} onChange={(e) => update(i, 'type', e.target.value)} className={selectClass}>
-                  {LAB_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
-              </div>
-              <div>
-                <FL>Status</FL>
-                <select value={mod.status} onChange={(e) => update(i, 'status', e.target.value)} className={selectClass}>
-                  {LAB_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </div>
-            </div>
-            <div><FL>Description</FL><TA value={mod.description} onChange={(v) => update(i, 'description', v)} rows={2} /></div>
-          </div>
-        ))}
-      </div>
-      <button onClick={add} className="w-full border border-primary/20 text-primary/50 font-mono text-xs p-2 tracking-widest uppercase hover:border-primary/60 hover:text-primary transition-colors">
-        [ + ADD MODULE ]
-      </button>
-      <SaveBar saving={saving} error={error} success={success} onSave={() => save({ modules })} label="COMMIT_LAB_MODULES" />
-    </div>
-  );
-}
-
 // ─── Root SiteConfigEditor ────────────────────────────────────────────────────
 
-type SiteTab =
-  | 'IDENTITY'
-  | 'SKILLS'
-  | 'EXPERIENCE'
-  | 'EDUCATION'
-  | 'ACHIEVEMENTS'
-  | 'UPLINK';
+type SiteTab = 'IDENTITY' | 'SKILLS' | 'EXPERIENCE' | 'EDUCATION' | 'ACHIEVEMENTS' | 'UPLINK';
 
-const SITE_TABS: SiteTab[] = [
-  'IDENTITY',
-  'SKILLS',
-  'EXPERIENCE',
-  'EDUCATION',
-  'ACHIEVEMENTS',
-  'UPLINK',
-];
+const SITE_TABS: SiteTab[] = ['IDENTITY', 'SKILLS', 'EXPERIENCE', 'EDUCATION', 'ACHIEVEMENTS', 'UPLINK'];
 
 export function SiteConfigEditor() {
   const [activeTab, setActiveTab] = useState<SiteTab>('IDENTITY');

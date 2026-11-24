@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 
 async function generateHash(password) {
-  const salt = await bcrypt.genSalt(10);
+  const salt = await bcrypt.genSalt(12);
   const hash = await bcrypt.hash(password, salt);
   console.log('-------------------------------------------');
   console.log('ADMIN_PASSWORD_HASH:');

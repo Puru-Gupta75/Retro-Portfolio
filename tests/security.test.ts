@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { SignJWT, jwtVerify } from 'jose';
 import { requireSecret, safeEqual, isValidBearer, MissingSecretError } from '../lib/server/secrets.ts';
 import { authorizeSyncRequest } from '../lib/server/syncAuth.ts';
 import { toPublicProjects, toPublicSiteConfig, findForbiddenKeys } from '../lib/server/publicDto.ts';
@@ -17,20 +16,14 @@ test('requireSecret throws when unset, empty or shorter than 32 chars', () => {
   assert.equal(requireSecret('S', { S: STRONG }), STRONG);
 });
 
-test('the old hardcoded fallback key is no longer accepted anywhere in source', () => {
-  for (const file of ['proxy.ts', 'lib/admin/auth.ts', 'lib/admin/sessionKey.ts']) {
-    assert.ok(!readFileSync(file, 'utf8').includes('fallback-secret-change-me'), file);
+test('no hardcoded fallback secrets and no stateless JWT sessions remain', () => {
+  for (const file of ['proxy.ts', 'lib/admin/auth.ts']) {
+    const src = readFileSync(file, 'utf8');
+    assert.ok(!src.includes('fallback-secret-change-me'), file);
+    assert.ok(!src.includes('jwtVerify'), file);
   }
   assert.ok(!existsSync('middleware.ts'), 'middleware.ts should be renamed to proxy.ts');
-});
-
-test('a token signed with the old fallback string fails verification with a real key', async () => {
-  const forged = await new SignJWT({ username: 'attacker' })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime('2h')
-    .sign(new TextEncoder().encode('fallback-secret-change-me'));
-  await assert.rejects(jwtVerify(forged, new TextEncoder().encode(STRONG), { algorithms: ['HS256'] }));
+  assert.ok(!existsSync('lib/admin/sessionKey.ts'), 'JWT session key removed (server-side sessions)');
 });
 
 test('safeEqual / isValidBearer', () => {

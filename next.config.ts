@@ -45,10 +45,21 @@ const nextConfig: NextConfig = {
     // Old route names keep working (shared links, the résumé, search results).
     // Exact paths only: the old routes had no sub-pages, and a wildcard would also
     // catch static files such as /profile/puru.jpeg.
-    return LEGACY_REDIRECTS.map(({ source, destination }) => ({ source, destination, permanent: true }));
+    const legacy = LEGACY_REDIRECTS.map(({ source, destination }) => ({ source, destination, permanent: true }));
+    // Admin-only deployment (APP_SURFACE=admin, plan §11.3 option B): every
+    // public page redirects to the admin.
+    if (process.env.APP_SURFACE === 'admin') {
+      return [...legacy, { source: '/((?!admin|api|_next|favicon).*)', destination: '/admin', permanent: false }];
+    }
+    return legacy;
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      // Admin pages get a strict per-request nonce policy from proxy.ts instead.
+      { source: "/((?!admin(?:/|$)).*)", headers: securityHeaders },
+      { source: "/admin/:path*", headers: securityHeaders.filter((h) => h.key !== "Content-Security-Policy") },
+      { source: "/admin", headers: securityHeaders.filter((h) => h.key !== "Content-Security-Policy") },
+    ];
   },
 };
 

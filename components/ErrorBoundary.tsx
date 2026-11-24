@@ -86,13 +86,13 @@ export const SystemFallback: React.FC<FallbackProps> = ({ message, onRetry }) =>
       <div className="border border-red-500/40 bg-red-950/10 p-10 max-w-lg w-full space-y-6 text-center">
         {/* Header */}
         <div className="space-y-1">
-          <p className="text-xs tracking-[0.5em] text-red-400/60 uppercase">
+          <p className="text-xs tracking-[0.3em] text-red-300 uppercase">
             &gt; SYSTEM_ERROR _
           </p>
           <h1 className="text-2xl font-bold text-red-400 tracking-widest uppercase">
             RUNTIME FAILURE DETECTED
           </h1>
-          <p className="text-xs text-red-400/50 uppercase tracking-widest">
+          <p className="text-xs text-red-300 uppercase tracking-widest">
             [ACTION REQUIRED]
           </p>
         </div>
@@ -100,7 +100,7 @@ export const SystemFallback: React.FC<FallbackProps> = ({ message, onRetry }) =>
         {/* Error detail */}
         {message && (
           <div className="bg-red-950/20 border border-red-500/20 p-3 text-left">
-            <p className="text-xs text-red-400/70 wrap-break-word leading-relaxed">
+            <p className="text-xs text-red-300 wrap-break-word leading-relaxed">
               {message}
             </p>
           </div>

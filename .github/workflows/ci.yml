@@ -80,3 +80,40 @@ jobs:
           name: playwright-traces
           path: test-results/
           retention-days: 7
+
+  e2e-admin:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      # The Firestore emulator needs a Java runtime.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build
+        run: npm run build
+        env:
+          CONTENT_FIXTURE_DIR: e2e/fixtures
+          CONTACT_EMAIL: inbox@example.com
+          NEXT_TELEMETRY_DISABLED: 1
+
+      # Admin flows against the Firestore emulator (demo project only).
+      - name: Admin end-to-end (sessions, CSRF, lockout, 2FA, CSP, axe)
+        run: npx playwright test -c playwright.admin.config.ts
+        env:
+          CI: true
