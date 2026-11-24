@@ -53,32 +53,45 @@ export const CommandPalette: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [close]);
 
+  // Opening reacts to `open` only. It must not re-run on other state (e.g. the
+  // project list arriving): between Escape closing the dialog and its async
+  // `close` event, `open` is still true, and a re-run would call showModal()
+  // again, steal focus into the input and then lose it to <body>.
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-      setQuery('');
-      setActive(0);
-      inputRef.current?.focus();
-      if (projects.length === 0) {
-        fetch('/api/projects')
-          .then((r) => (r.ok ? r.json() : []))
-          .then((data: unknown) => {
-            // Same mapping and de-duplication as the server (lib/server/content.ts),
-            // so palette links always match the real /work/<slug> pages.
-            const seen = new Set<string>();
-            setProjects(
-              (Array.isArray(data) ? data : [])
-                .map((doc) => mapProject(doc as Record<string, unknown>))
-                .filter((p) => p.slug && p.name && !seen.has(p.slug) && seen.add(p.slug))
-                .map((p) => ({ name: p.name, slug: p.slug })),
-            );
-          })
-          .catch(() => undefined);
-      }
-    }
-  }, [open, projects.length]);
+    if (!dialog || !open || dialog.open) return;
+    dialog.showModal();
+    setQuery('');
+    setActive(0);
+    inputRef.current?.focus();
+  }, [open]);
+
+  // Project list: fetched the first time the palette opens; a failed request
+  // is retried on the next open.
+  const projectsRequestedRef = useRef(false);
+  useEffect(() => {
+    if (!open || projectsRequestedRef.current) return;
+    projectsRequestedRef.current = true;
+    fetch('/api/projects')
+      .then((r) => {
+        if (!r.ok) throw new Error(`projects ${r.status}`);
+        return r.json();
+      })
+      .then((data: unknown) => {
+        // Same mapping and de-duplication as the server (lib/server/content.ts),
+        // so palette links always match the real /work/<slug> pages.
+        const seen = new Set<string>();
+        setProjects(
+          (Array.isArray(data) ? data : [])
+            .map((doc) => mapProject(doc as Record<string, unknown>))
+            .filter((p) => p.slug && p.name && !seen.has(p.slug) && seen.add(p.slug))
+            .map((p) => ({ name: p.name, slug: p.slug })),
+        );
+      })
+      .catch(() => {
+        projectsRequestedRef.current = false; // pages and settings still work
+      });
+  }, [open]);
 
   // The native dialog emits `close` for Escape, the backdrop and close() alike.
   const onDialogClose = () => {

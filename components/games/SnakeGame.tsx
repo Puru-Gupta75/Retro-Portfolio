@@ -25,6 +25,9 @@ const STEPS_PER_MOVE = Math.round(INITIAL_SPEED / STEP_MS);
 export default function SnakeGame({ onGameOver, onExit, contained = false, theme = 'amber' }: SnakeGameProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [score, setScore] = useState(0);
+  // The final score comes from this ref: state read in endGame could lag a
+  // point scored earlier in the same frame (several fixed steps per frame).
+  const scoreRef = useRef(0);
   const [gameState, setGameState] = useState<'playing' | 'over'>('playing');
   
   const snakeRef = useRef<Position[]>([{ x: 10, y: 10 }]);
@@ -40,8 +43,8 @@ export default function SnakeGame({ onGameOver, onExit, contained = false, theme
 
   const endGame = useCallback(() => {
     setGameState('over');
-    onGameOver(score);
-  }, [score, onGameOver]);
+    onGameOver(scoreRef.current);
+  }, [onGameOver]);
 
   const gameLoop = useCallback((): boolean | void => {
     const snake = snakeRef.current;
@@ -76,7 +79,8 @@ export default function SnakeGame({ onGameOver, onExit, contained = false, theme
 
     // Check food collision
     if (head.x === food.x && head.y === food.y) {
-      setScore(s => s + 10);
+      scoreRef.current += 10;
+      setScore(scoreRef.current);
       foodRef.current = generateFood();
       GameAudio.playSuccess();
     } else {
@@ -142,7 +146,7 @@ export default function SnakeGame({ onGameOver, onExit, contained = false, theme
     );
 
     return true;
-  }, [endGame, contained]);
+  }, [endGame, contained, theme]);
 
   // One move every STEPS_PER_MOVE fixed steps; the loop starts once per mount
   // (hooks/useFixedStepLoop.ts), so eating food never restarts or hurries it.

@@ -46,6 +46,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [showAnomalyFlash, setShowAnomalyFlash] = useState(false);
   const pathname = usePathname();
 
+  // Readiness marker: parent effects run after their children's, so once this
+  // runs every handler in the page (palette shortcut, forms) is attached. The
+  // e2e helper `gotoReady` waits for it instead of guessing with timeouts.
+  useEffect(() => {
+    document.documentElement.dataset.hydrated = 'true';
+  }, []);
+
   // System mode subscription (anomaly flash + recovery boot).
   const prevModeRef = useRef(systemMode);
   useEffect(() => {

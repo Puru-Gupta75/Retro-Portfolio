@@ -4,6 +4,7 @@
  * keys typed into the command palette or any other text field, and Escape
  * would close the palette and exit the game at once.
  */
+
 /** True while a *modal* dialog (showModal(), e.g. the command palette) is open. */
 export function isModalOpen(doc: Document = document): boolean {
   try {

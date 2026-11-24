@@ -23,6 +23,9 @@ const JUMP_FORCE = -12;
 export default function RunnerGame({ onGameOver, onExit, contained = false, theme = 'amber' }: RunnerGameProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [score, setScore] = useState(0);
+  // The final score comes from this ref: state read in endGame could lag a
+  // point scored earlier in the same frame (several fixed steps per frame).
+  const scoreRef = useRef(0);
   const [gameState, setGameState] = useState<'playing' | 'over'>('playing');
   
   const playerRef = useRef({ y: HEIGHT - PLAYER_SIZE - 10, velocityY: 0, isJumping: false });
@@ -32,8 +35,8 @@ export default function RunnerGame({ onGameOver, onExit, contained = false, them
 
   const endGame = useCallback(() => {
     setGameState('over');
-    onGameOver(score);
-  }, [score, onGameOver]);
+    onGameOver(scoreRef.current);
+  }, [onGameOver]);
 
   const gameLoop = useCallback((): boolean | void => {
     const canvas = canvasRef.current;
@@ -88,7 +91,8 @@ export default function RunnerGame({ onGameOver, onExit, contained = false, them
       // Score point
       if (!obs.passed && obs.x + OBSTACLE_WIDTH < playerX) {
         obs.passed = true;
-        setScore(s => s + 1);
+        scoreRef.current += 1;
+        setScore(scoreRef.current);
         GameAudio.playClick();
       }
 

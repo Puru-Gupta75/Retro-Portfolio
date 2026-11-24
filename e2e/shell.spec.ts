@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { ROUTES, asReturningVisitor, infiniteRunningAnimations } from './helpers';
+import { ROUTES, asReturningVisitor, gotoReady, infiniteRunningAnimations } from './helpers';
 
 test.describe('shell, navigation and routes', () => {
   test.beforeEach(async ({ page }) => {
@@ -127,7 +127,7 @@ test.describe('shell, navigation and routes', () => {
   });
 
   test('command palette: Ctrl+K opens a combobox, arrows choose, Enter navigates', async ({ page }) => {
-    await page.goto('/');
+    await gotoReady(page, '/');
     await page.keyboard.press('Control+k');
     const dialog = page.getByRole('dialog', { name: 'Command palette' });
     await expect(dialog).toBeVisible();
@@ -145,7 +145,7 @@ test.describe('shell, navigation and routes', () => {
   });
 
   test('command palette: Escape closes and returns focus; "go work" command', async ({ page }) => {
-    await page.goto('/');
+    await gotoReady(page, '/');
     const skip = page.getByRole('link', { name: /skip to content/i });
     await page.keyboard.press('Tab');
     await expect(skip).toBeFocused();
@@ -165,7 +165,7 @@ test.describe('shell, navigation and routes', () => {
 
   test('a running game does not swallow keys typed into the palette', async ({ page, isMobile }) => {
     test.skip(isMobile, 'the lab terminal is desktop-only');
-    await page.goto('/lab');
+    await gotoReady(page, '/lab');
     const cmd = page.getByLabel('Terminal command');
     await cmd.fill('play snake');
     await cmd.press('Enter');
@@ -185,7 +185,7 @@ test.describe('shell, navigation and routes', () => {
   });
 
   test('wipe all data asks for confirmation first', async ({ page }) => {
-    await page.goto('/lab');
+    await gotoReady(page, '/lab');
     await page.getByRole('button', { name: '[ WIPE_ALL_DATA ]' }).click();
     const confirm = page.getByRole('alertdialog');
     await expect(confirm).toBeVisible();

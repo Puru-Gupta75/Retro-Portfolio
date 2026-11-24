@@ -18,6 +18,7 @@ Newest first. Record every significant change, decision, and the docs it affects
   - the "How AMBER_OS was built" link needs a published case study;
   - `TextLink` gets an `inline` variant for links inside running text, which keep the text flow.
 - **Not run:** Lighthouse (blocked by the environment's permission policy), INP traces and the screen-reader passes. These are listed in the report with what to do.
+- **Final pre-merge review fixes:** the env template documents TOTP_ENCRYPTION_KEY, SITE_URL and APP_SURFACE; Lab game contrast and target size fixed, with an axe e2e; final scores come from refs; key-guard unit tests; a palette focus-restore race fixed (Escape could drop focus to <body> when the project list arrived mid-close); a hydration marker for e2e. Now unit 63/63 and public e2e 108 pass / 2 skipped. Details are in the report.
 
 ## 2026-11-24 · Phase 6: terminal, palette and games (local commit, not deployed)
 

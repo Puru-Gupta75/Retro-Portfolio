@@ -211,12 +211,12 @@ export const CommandTerminal: React.FC = () => {
     return (
       <div className="border border-primary/10 bg-black w-full overflow-hidden" style={{ minHeight: 380 }}>
         <div className="border-b border-primary/10 px-3 py-2 flex justify-between items-center">
-          <span className="font-mono text-xs text-primary/30 uppercase tracking-[0.3em]">
+          <span className="font-mono text-xs text-primary/70 uppercase tracking-[0.3em]">
             {currentGame.toUpperCase()}_SESSION · HANDLE: {currentHandle}
           </span>
           <button
             onClick={sharedProps.onExit}
-            className="font-mono text-xs text-primary/20 hover:text-primary uppercase tracking-widest transition-colors"
+            className="inline-flex min-h-6 items-center py-1 font-mono text-xs text-primary/85 hover:text-primary uppercase tracking-widest transition-colors"
           >
             [ ESC / EXIT ]
           </button>
@@ -290,7 +290,7 @@ export const CommandTerminal: React.FC = () => {
       </div>
 
       {mode.kind !== 'command' && (
-        <p className="text-xs font-mono text-primary/30 uppercase tracking-widest">
+        <p className="text-xs font-mono text-primary/70 uppercase tracking-widest">
           ↳ Awaiting handle — letters, digits and _ only, max 20 chars
         </p>
       )}

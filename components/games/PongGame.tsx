@@ -21,6 +21,9 @@ const BALL_SIZE = 8;
 export default function PongGame({ onGameOver, onExit, contained = false, theme = 'amber' }: PongGameProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [score, setScore] = useState(0);
+  // The final score comes from this ref: state read in endGame could lag a
+  // point scored earlier in the same frame (several fixed steps per frame).
+  const scoreRef = useRef(0);
   const [gameState, setGameState] = useState<'playing' | 'over'>('playing');
   
   const paddleYRef = useRef(HEIGHT / 2 - PADDLE_HEIGHT / 2);
@@ -29,8 +32,8 @@ export default function PongGame({ onGameOver, onExit, contained = false, theme 
 
   const endGame = useCallback(() => {
     setGameState('over');
-    onGameOver(score);
-  }, [score, onGameOver]);
+    onGameOver(scoreRef.current);
+  }, [onGameOver]);
 
   const gameLoop = useCallback((): boolean | void => {
     const canvas = canvasRef.current;
@@ -72,7 +75,8 @@ export default function PongGame({ onGameOver, onExit, contained = false, theme 
     ) {
       ball.dx *= -1;
       ball.x = PADDLE_WIDTH;
-      setScore(s => s + 1);
+      scoreRef.current += 1;
+      setScore(scoreRef.current);
       GameAudio.playClick();
       
       // Increase difficulty

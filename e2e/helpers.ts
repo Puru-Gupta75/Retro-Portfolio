@@ -25,3 +25,13 @@ export async function infiniteRunningAnimations(page: Page): Promise<string[]> {
       }),
   );
 }
+
+/**
+ * Navigates and waits until the app shell has hydrated (AppShell sets
+ * `data-hydrated` on <html>). Use before key presses or form submits that
+ * need React handlers; under parallel load they can otherwise arrive first.
+ */
+export async function gotoReady(page: Page, url: string): Promise<void> {
+  await page.goto(url);
+  await page.waitForSelector('html[data-hydrated="true"]', { state: 'attached' });
+}

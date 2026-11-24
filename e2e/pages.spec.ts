@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { ROUTES, asReturningVisitor } from './helpers';
+import { ROUTES, asReturningVisitor, gotoReady } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await asReturningVisitor(page);
@@ -84,7 +84,7 @@ test('about: experience, skills, education, activities, résumé', async ({ page
 
 test.describe('contact', () => {
   test('email is visible and the form validates with focus on the first error', async ({ page }) => {
-    await page.goto('/contact');
+    await gotoReady(page, '/contact');
     await expect(page.getByRole('link', { name: 'sample@example.com' })).toHaveAttribute('href', 'mailto:sample@example.com');
     await page.getByRole('button', { name: 'Send message' }).click();
     await expect(page.getByLabel('Name', { exact: true })).toBeFocused();
@@ -101,7 +101,7 @@ test.describe('contact', () => {
 
   test('success state is announced', async ({ page }) => {
     await page.route('**/api/contact', (route) => route.fulfill({ status: 200, json: { ok: true } }));
-    await page.goto('/contact');
+    await gotoReady(page, '/contact');
     await fill(page);
     await page.getByRole('button', { name: 'Send message' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Message sent' })).toBeVisible();
@@ -110,7 +110,7 @@ test.describe('contact', () => {
 
   test('a server failure is shown as a failure, never as success', async ({ page }) => {
     await page.route('**/api/contact', (route) => route.fulfill({ status: 502, json: { error: 'The message could not be sent.' } }));
-    await page.goto('/contact');
+    await gotoReady(page, '/contact');
     await fill(page);
     await page.getByRole('button', { name: 'Send message' }).click();
     const status = page.getByRole('status').filter({ hasText: 'could not be sent' });
