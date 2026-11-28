@@ -71,6 +71,10 @@ export interface ProjectView {
   flow: string[];
   repoUrl?: string;
   liveUrl?: string;
+  /** Every live address, labelled ("Corporate site", "Live site"). The first one is `liveUrl`. */
+  liveLinks: Array<{ label: string; url: string }>;
+  /** Client work without a public repository (content/external-projects.json). */
+  client: boolean;
   featured: boolean;
   /** Last repository activity (YYYY-MM-DD), from the GitHub sync. Not a creation or release date. */
   updated?: string;
@@ -185,7 +189,13 @@ export function mapProject(doc: Doc): ProjectView {
     .filter((g) => g.items.length > 0);
   const stack = [...new Set(stackGroups.flatMap((g) => g.items))];
   const repoUrl = [doc.repoUrl, doc.url].find(isSafeLinkUrl) as string | undefined;
-  const liveUrl = isSafeLinkUrl(doc.websiteUrl) ? (doc.websiteUrl as string) : undefined;
+  const client = doc.client === true;
+  const liveLinks = asArray(doc.liveLinks)
+    .map(asDoc)
+    .map((l) => ({ label: str(l.label), url: str(l.url) }))
+    .filter((l) => l.label && isSafeLinkUrl(l.url));
+  if (liveLinks.length === 0 && isSafeLinkUrl(doc.websiteUrl)) liveLinks.push({ label: 'Live demo', url: doc.websiteUrl as string });
+  const liveUrl = liveLinks[0]?.url;
   const updated = str(doc.lastUpdated).slice(0, 10) || undefined;
 
   return {
@@ -199,6 +209,8 @@ export function mapProject(doc: Doc): ProjectView {
     flow: flowSteps(doc.systemFlow).map(displayText),
     repoUrl,
     liveUrl,
+    liveLinks,
+    client,
     featured: doc.isFeatured === true,
     updated,
     built: isBuiltDate(str(doc.builtDate)) ? str(doc.builtDate) : undefined,

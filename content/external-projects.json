@@ -1,0 +1,49 @@
+[
+  {
+    "id": "ext-astrrra",
+    "name": "astrrra",
+    "displayName": "Astrrra",
+    "client": true,
+    "category": "FULLSTACK",
+    "customDesc": "Client work for Astrrra, a group of manufacturing and supply businesses: packaging and print, stainless-steel products, industrial engineering, and food and agricultural supply. Four applications: a corporate website, a B2B marketplace, a customer account and an operations workspace. The public showcase runs as static copies with fictional demo data.",
+    "techStack": {
+      "frontend": ["Next.js", "React", "TypeScript", "Tailwind CSS"],
+      "backend": ["Spring Boot", "Java 21", "Keycloak"],
+      "database": ["PostgreSQL", "MinIO"]
+    },
+    "features": [
+      "Corporate website for the group and its businesses",
+      "B2B marketplace: specify, configure, quote and order across four businesses",
+      "Customer account: orders, approvals, quotations, deliveries and invoices",
+      "Operations workspace: group and business-unit views of orders, production, quality, stock and receivables"
+    ],
+    "liveLinks": [
+      { "label": "Corporate site", "url": "https://astrrra-corporate.pages.dev" },
+      { "label": "Marketplace", "url": "https://astrrra-shop.pages.dev" },
+      { "label": "Customer account", "url": "https://astrrra-account.pages.dev" },
+      { "label": "Operations workspace", "url": "https://astrrra-admin.pages.dev" }
+    ]
+  },
+  {
+    "id": "ext-nk-gold",
+    "name": "nk-gold",
+    "displayName": "N.K. Gold",
+    "client": true,
+    "category": "FULLSTACK",
+    "customDesc": "Client work: the website for N.K. Gold, a stainless-steel sieve and strainer manufacturer in Mayapuri, New Delhi. Product catalogue, product pages, an enquiry form that sends email, and an admin for managing products, categories and images.",
+    "techStack": {
+      "frontend": ["Next.js", "React", "TypeScript", "Tailwind CSS"],
+      "backend": ["Firebase", "Resend", "Zod"],
+      "database": ["Firestore"],
+      "other": ["Cloudinary"]
+    },
+    "features": [
+      "Product catalogue",
+      "Product pages",
+      "Enquiry form with email delivery",
+      "Admin for products, categories and site content",
+      "Image uploads and delivery through Cloudinary"
+    ],
+    "liveLinks": [{ "label": "Live site", "url": "https://www.nkgoldstrainers.com" }]
+  }
+]

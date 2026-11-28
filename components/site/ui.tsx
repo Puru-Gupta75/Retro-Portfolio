@@ -159,17 +159,27 @@ export function RepoMeta({ project }: { project: ProjectView }) {
           <span className="sr-only">Category</span> {project.category}
         </span>
       )}
+      {project.client && <span className="border border-primary/60 px-1.5 py-0.5 text-primary">Client work</span>}
       {project.featured && <span className="border border-primary/60 px-1.5 py-0.5 text-primary">Featured</span>}
     </p>
   );
+}
+
+function liveLabel(project: ProjectView): string {
+  const n = project.liveLinks.length;
+  if (n === 0) return 'No live demo';
+  if (n > 1) return `Live: ${n} sites`;
+  return project.client ? 'Live site' : 'Live demo';
 }
 
 /** Real availability of a project's links: live demo and source code. */
 export function Availability({ project }: { project: ProjectView }) {
   return (
     <ul aria-label="Availability" className="flex flex-wrap gap-2">
-      <li className={project.liveUrl ? 'status status-ok' : 'status status-idle'}>{project.liveUrl ? 'Live demo' : 'No live demo'}</li>
-      <li className={project.repoUrl ? 'status status-ok' : 'status status-idle'}>{project.repoUrl ? 'Source' : 'Source not linked'}</li>
+      <li className={project.liveUrl ? 'status status-ok' : 'status status-idle'}>{liveLabel(project)}</li>
+      <li className={project.repoUrl ? 'status status-ok' : 'status status-idle'}>
+        {project.repoUrl ? 'Source' : project.client ? 'Source not public' : 'Source not linked'}
+      </li>
     </ul>
   );
 }
