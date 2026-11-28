@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import type { ProjectView } from '@/lib/content/model';
 import { ProjectCard, RepoMeta } from '@/components/site/ui';
-import { categoryKey, filterProjects, groupByMonth, type RepoView } from '@/lib/content/repository';
+import { categoryKey, filterProjects, groupByMonth, timelineDate, type RepoView } from '@/lib/content/repository';
 
 /**
  * Work repository: category filter + grid/timeline view over the same data.
@@ -163,7 +163,9 @@ function ProjectTimeline({ projects }: { projects: ProjectView[] }) {
   const groups = groupByMonth(projects);
   return (
     <div>
-      <p className="mb-6 font-mono text-xs text-meta">Ordered by each repository&apos;s last update on GitHub, newest first.</p>
+      <p className="mb-6 font-mono text-xs text-meta">
+        Ordered by when each project was built, newest first. Projects without a build date use their repository&apos;s last update on GitHub, and say so.
+      </p>
       <ol className="relative space-y-10 border-l border-primary/30 pl-6 md:pl-8">
         {groups.map((g) => (
           <li key={g.month}>
@@ -176,11 +178,7 @@ function ProjectTimeline({ projects }: { projects: ProjectView[] }) {
                 <li key={p.slug} className="repo-card panel relative p-5">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <RepoMeta project={p} />
-                    {p.updated && (
-                      <time dateTime={p.updated} className="font-mono text-xs text-meta">
-                        Updated {p.updated}
-                      </time>
-                    )}
+                    <TimelineDate project={p} />
                   </div>
                   <h3 className="mb-2 font-space text-xl font-bold text-primary">
                     <Link href={`/work/${p.slug}`} className="after:absolute after:inset-0 after:content-['']">
@@ -195,5 +193,16 @@ function ProjectTimeline({ projects }: { projects: ProjectView[] }) {
         ))}
       </ol>
     </div>
+  );
+}
+
+/** "Built 2025-06" or "Last updated 2026-04-24": the entry always says which kind of date it shows. */
+function TimelineDate({ project }: { project: ProjectView }) {
+  const t = timelineDate(project);
+  if (!t) return <span className="font-mono text-xs text-meta">No date</span>;
+  return (
+    <time dateTime={t.date} className="font-mono text-xs text-meta">
+      {t.kind === 'built' ? 'Built' : 'Last updated'} {t.date}
+    </time>
   );
 }

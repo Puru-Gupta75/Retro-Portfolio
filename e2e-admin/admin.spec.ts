@@ -152,6 +152,21 @@ test.describe('signed in', () => {
     expect(unsafe.status()).toBe(400);
   });
 
+  test('built date: validated on save and shown on the public dossier', async ({ page, request, baseURL }) => {
+    await uiLogin(page);
+    const headers = { origin: baseURL!, 'content-type': 'application/json' };
+    for (const bad of ['2025-13', 'June 2025', '2023-02-29', 2025]) {
+      const res = await page.request.patch('/api/admin/project/update', { headers, data: { id: '101', updates: { builtDate: bad } } });
+      expect(res.status(), String(bad)).toBe(400);
+    }
+    const ok = await page.request.patch('/api/admin/project/update', { headers, data: { id: '101', updates: { builtDate: '2024-11' } } });
+    expect(ok.status()).toBe(200);
+    await expect.poll(async () => (await request.get('/work/admin-fixture-project')).text(), { timeout: 15_000 }).toContain('2024-11');
+    // Empty clears it.
+    const clear = await page.request.patch('/api/admin/project/update', { headers, data: { id: '101', updates: { builtDate: '' } } });
+    expect(clear.status()).toBe(200);
+  });
+
   test('logout revokes the session server-side (a copied cookie stops working)', async ({ page, request, baseURL }) => {
     await uiLogin(page);
     const value = (await page.context().cookies()).find((c) => c.name === COOKIE)!.value;

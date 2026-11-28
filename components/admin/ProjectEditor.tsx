@@ -41,6 +41,7 @@ interface Project {
   features: string[];
   systemFlow: string;
   sortOrder: number;
+  builtDate?: string;
   caseStudy?: CaseStudyDraft;
 }
 
@@ -73,7 +74,7 @@ type ManualFields = Pick<
   | 'features'
   | 'systemFlow'
   | 'sortOrder'
-> & { caseStudy: CaseStudyDraft };
+> & { caseStudy: CaseStudyDraft; builtDate: string };
 
 const EMPTY_MANUAL: ManualFields = {
   displayName: '',
@@ -91,6 +92,7 @@ const EMPTY_MANUAL: ManualFields = {
   features: [],
   systemFlow: '',
   sortOrder: 0,
+  builtDate: '',
   caseStudy: { status: 'draft' },
 };
 
@@ -115,6 +117,7 @@ function toManualFields(p: Project): ManualFields {
     features: p.features ?? [],
     systemFlow: p.systemFlow ?? '',
     sortOrder: p.sortOrder ?? 0,
+    builtDate: p.builtDate ?? '',
     caseStudy: p.caseStudy ?? { status: 'draft' },
   };
 }
@@ -467,8 +470,8 @@ export function ProjectEditor() {
                     </div>
                   </div>
 
-                  {/* Row 3: tags + sortOrder */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Row 3: tags + sortOrder + built date */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="space-y-1">
                       <FieldLabel>Tags (comma-separated)</FieldLabel>
                       <TextInput label="Tags (comma-separated)"
@@ -486,6 +489,18 @@ export function ProjectEditor() {
                         onChange={(e) => setField('sortOrder', Number(e.target.value))}
                         className="w-full bg-primary/5 border border-primary/20 p-2 text-primary font-mono text-xs focus:border-primary/60 outline-none transition-colors"
                       />
+                    </div>
+                    <div className="space-y-1">
+                      <FieldLabel>Built (month you made it)</FieldLabel>
+                      <input
+                        aria-label="Built: the month you made this project"
+                        type="month"
+                        min="1990-01"
+                        value={formData.builtDate.slice(0, 7)}
+                        onChange={(e) => setField('builtDate', e.target.value)}
+                        className="w-full bg-primary/5 border border-primary/20 p-2 text-primary font-mono text-xs focus:border-primary/60 outline-none transition-colors [color-scheme:dark]"
+                      />
+                      <p className="text-xs font-mono text-primary/60">Orders the Work timeline. Leave empty to use the last GitHub update.</p>
                     </div>
                   </div>
 

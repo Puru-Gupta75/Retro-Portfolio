@@ -19,6 +19,7 @@ const PUBLIC_PROJECT_FIELDS = [
   'displayName',
   'description',
   'customDesc',
+  'builtDate',
   'longDescription',
   'status',
   'category',

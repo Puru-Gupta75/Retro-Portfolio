@@ -26,6 +26,7 @@ export const PROJECT_MANUAL_FIELDS = [
   'features',      // Array of feature strings
   'systemFlow',    // "USER -> UI -> API -> DB" — admin-curated
   'sortOrder',     // Manual sort override (lower = higher priority)
+  'builtDate',     // When the owner built it: "YYYY-MM" or "YYYY-MM-DD" (empty = not set). Drives the Work timeline
   'caseStudy',     // Admin-authored case study { status: draft|published, problem, ... }
 ] as const;
 

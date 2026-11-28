@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { displayText, slugify, flowSteps, isEmailAddress } from '../lib/text.ts';
-import { mapSiteContent, mapProject, selectFeatured, FALLBACK_SITE_CONTENT } from '../lib/content/model.ts';
+import { mapSiteContent, mapProject, selectFeatured, isBuiltDate, FALLBACK_SITE_CONTENT } from '../lib/content/model.ts';
 import { toPublicProjects } from '../lib/server/publicDto.ts';
 import { findUnsafeUrls } from '../lib/safeUrl.ts';
 import { parseContact, isHoneypotFilled, isTooFast, escapeHtml, MIN_FILL_TIME_MS } from '../lib/contact/schema.ts';
@@ -194,4 +194,13 @@ test('rate limiter: fixed window, per key, resets next window', async () => {
   assert.ok((await peekRateLimit(fresh, 'acct', 5, 3_600_000, now)).allowed, 'a successful sign-in clears the counter');
   assert.equal(networkBucket('203.0.113.77'), '203.0.113.0/24');
   assert.equal(networkBucket('2001:db8:1:2::/64'), '2001:db8:1:2::/64');
+});
+
+test('built date: only real months or days are accepted', () => {
+  for (const ok of ['2025-06', '2024-02-29', '1999-12', '2026-11-28']) assert.equal(isBuiltDate(ok), true, ok);
+  for (const bad of ['', '2025', '2025-13', '2025-00', '2023-02-29', '2025-6', '25-06', '1989-01', '2025-06-31', '2025-06x']) {
+    assert.equal(isBuiltDate(bad), false, bad);
+  }
+  assert.equal(mapProject({ name: 'n', builtDate: '2025-06' }).built, '2025-06');
+  assert.equal(mapProject({ name: 'n', builtDate: 'soon' }).built, undefined, 'invalid stored values are ignored');
 });

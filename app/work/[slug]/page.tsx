@@ -89,6 +89,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<Params
             {cs?.team && <SummaryRow term="Team">{cs.team}</SummaryRow>}
             {project.category && <SummaryRow term="Category">{project.category}</SummaryRow>}
             {project.stack.length > 0 && <SummaryRow term="Stack">{project.stack.slice(0, 8).join(', ')}</SummaryRow>}
+            {project.built && <SummaryRow term="Built">{project.built}</SummaryRow>}
             {project.updated && <SummaryRow term="Last repository update">{project.updated}</SummaryRow>}
           </dl>
           <DossierIndex

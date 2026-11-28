@@ -44,9 +44,12 @@ test.describe('work repository', () => {
   test('a shared URL restores filter and timeline view; the timeline is ordered by last update', async ({ page }) => {
     await gotoReady(page, '/work?view=timeline');
     await expect(page.getByRole('group', { name: 'View' }).getByRole('radio', { name: 'Timeline' })).toBeChecked();
-    await expect(page.getByText(/Ordered by each repository's last update/)).toBeVisible();
+    await expect(page.getByText(/Ordered by when each project was built/)).toBeVisible();
+    // Fixture: project A has a build date (2025-06); B and C only have last updates.
     const months = page.locator('ol > li > h2');
-    await expect(months).toHaveText(['March 2026', 'February 2026', 'January 2026']);
+    await expect(months).toHaveText(['March 2026', 'February 2026', 'June 2025']);
+    await expect(page.getByText('Built 2025-06')).toBeVisible();
+    await expect(page.getByText('Last updated 2026-03-01')).toBeVisible();
 
     await gotoReady(page, '/work?cat=data&view=timeline');
     await expect(page.getByRole('status').filter({ hasText: /Showing/ })).toContainText('Showing 1 of 3');

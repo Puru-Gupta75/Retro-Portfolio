@@ -4,6 +4,18 @@ Newest first. Record every significant change, decision, and the docs it affects
 
 ---
 
+## 2026-11-28 · Project build dates for the Work timeline
+
+**Why:** the owner agreed to record when each project was built, so the timeline can show real history instead of last-push activity.
+
+- **Data:** new admin-owned project field `builtDate` (`YYYY-MM` or `YYYY-MM-DD`). It is listed in `lib/safety/manualFields.ts`, so the GitHub sync never writes it. It is validated on save (`isBuiltDate` in `lib/content/model.ts`: real calendar dates only, 1990–2099; empty clears it) and exposed through the public allow-list.
+- **Admin:** a "Built (month you made it)" month picker in the project editor.
+- **Site:** the timeline orders by build date, falling back to the last repository update. Every entry says which ("Built 2025-06" / "Last updated 2026-04-24"). The case-study dossier shows "Built" when set.
+- **Tests:** unit 71/71 (date validation, timeline ordering); public e2e 123 passed / 3 skipped (the fixture project A now has a build date); admin e2e 18/18 (new test: invalid dates are refused, a valid one appears on the public dossier).
+- **Owner action:** enter a built month for each project in the admin, after deployment.
+
+---
+
 ## 2026-11-24 · AMBER_OS 2.0 redesign (branch `redesign/amber-os-2`, local only)
 
 **Why:** the owner's brief. Phases 2–7 made the site clear but plain; 2.0 restores the old site's character (CRT, amber, RGB split, brackets, IDs, metadata, filters, timeline, skill tree) while keeping the new structure, accessibility and honesty rules.

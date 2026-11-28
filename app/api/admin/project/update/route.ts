@@ -9,6 +9,7 @@ import { clientIp } from '@/lib/server/rateLimit';
 import { FieldValue } from 'firebase-admin/firestore';
 import { writeGuard } from '@/lib/safety/writeGuard';
 import { safetyLogger } from '@/lib/safety/logger';
+import { isBuiltDate } from '@/lib/content/model';
 
 export async function PATCH(req: NextRequest) {
   try {
@@ -44,6 +45,14 @@ export async function PATCH(req: NextRequest) {
         return NextResponse.json({ error: 'Invalid case study', issues: parsed.error.issues.map((i) => i.path.join('.') + ': ' + i.message) }, { status: 400 });
       }
       filteredUpdates.caseStudy = parsed.data;
+    }
+
+    // Built date: owner-entered month or day ("YYYY-MM" / "YYYY-MM-DD"), or empty to clear.
+    if (filteredUpdates.builtDate !== undefined) {
+      const value = filteredUpdates.builtDate;
+      if (typeof value !== 'string' || (value !== '' && !isBuiltDate(value))) {
+        return NextResponse.json({ error: 'Invalid built date (use YYYY-MM or YYYY-MM-DD)' }, { status: 400 });
+      }
     }
 
     // Links must be https/http/mailto or a same-site path.

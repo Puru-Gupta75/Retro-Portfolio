@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mapProject } from '../lib/content/model.ts';
-import { categoryKey, filterProjects, groupByMonth } from '../lib/content/repository.ts';
+import { categoryKey, filterProjects, groupByMonth, timelineDate } from '../lib/content/repository.ts';
 
-const p = (name: string, category: string, lastUpdated?: string) => mapProject({ name, category, lastUpdated });
+const p = (name: string, category: string, lastUpdated?: string, builtDate?: string) => mapProject({ name, category, lastUpdated, builtDate });
 
 test('categoryKey makes URL-safe keys', () => {
   assert.equal(categoryKey('AI'), 'ai');
@@ -29,5 +29,18 @@ test('groupByMonth: newest month first, undated last', () => {
       ['2026-03', ['old']],
       ['undated', ['none']],
     ],
+  );
+});
+
+test('timeline prefers the owner-entered build date and labels the kind', () => {
+  const built = p('built', 'AI', '2026-04-24T00:00:00Z', '2024-11');
+  const plain = p('plain', 'AI', '2026-03-01T00:00:00Z');
+  assert.deepEqual(timelineDate(built), { date: '2024-11', kind: 'built' });
+  assert.deepEqual(timelineDate(plain), { date: '2026-03-01', kind: 'updated' });
+  assert.equal(timelineDate(p('none', 'AI')), undefined);
+  assert.deepEqual(
+    groupByMonth([built, plain]).map((g) => g.month),
+    ['2026-03', '2024-11'],
+    'build date, not the later push, decides the position',
   );
 });

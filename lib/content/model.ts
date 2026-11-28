@@ -74,6 +74,8 @@ export interface ProjectView {
   featured: boolean;
   /** Last repository activity (YYYY-MM-DD), from the GitHub sync. Not a creation or release date. */
   updated?: string;
+  /** When the owner built it ("YYYY-MM" or "YYYY-MM-DD"), admin-entered. Preferred by the timeline. */
+  built?: string;
   /** GitHub repository ID, shown as the project identifier. */
   repoId?: string;
   /** Owner-curated topic tags (display text). */
@@ -199,10 +201,20 @@ export function mapProject(doc: Doc): ProjectView {
     liveUrl,
     featured: doc.isFeatured === true,
     updated,
+    built: isBuiltDate(str(doc.builtDate)) ? str(doc.builtDate) : undefined,
     repoId: str(doc.repoId) || (typeof doc.repoId === 'number' ? String(doc.repoId) : undefined) || undefined,
     tags: [...new Set(strings(doc.tags).map(displayText))],
     caseStudy: mapCaseStudy(doc.caseStudy),
   };
+}
+
+/** A real calendar month or day: "YYYY-MM" or "YYYY-MM-DD" (years 1990–2099). */
+export function isBuiltDate(value: string): boolean {
+  const m = /^(199\d|20\d\d)-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?$/.exec(value);
+  if (!m) return false;
+  if (!m[3]) return true;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCMonth() === Number(m[2]) - 1;
 }
 
 /** Featured projects first (in their existing order), up to `limit`. */

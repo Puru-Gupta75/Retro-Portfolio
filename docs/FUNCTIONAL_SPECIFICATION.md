@@ -29,7 +29,7 @@ Every interactive element, what it does, its states, and how it is tested. "e2e"
 | Category filter | Show one category | Radio → list filtered, URL `?cat=`, status updates | All (default); unknown `cat` → All; disabled before hydration / without JS (full list shown) | `fieldset` / `legend` "Filter by category", arrow keys, count in name | e2e redesign |
 | View switch | Grid or timeline | Radio → view, URL `?view=timeline` | Grid default | `fieldset` "View" | e2e redesign |
 | Result status | Announce the count | "Showing N of M projects · category · view" | Present from first render | `role="status"` | e2e redesign |
-| Timeline | Projects by month of last repository update | Newest first; undated last | Labelled "Ordered by each repository's last update" | `h2` month, `h3` project | e2e redesign, unit |
+| Timeline | Projects by month of their build date (admin field `builtDate`), else their last repository update | Newest first; undated last; each entry says "Built …" or "Last updated …" | Intro explains the ordering | `h2` month, `h3` project | e2e redesign, unit, admin e2e (validation) |
 | Project card | Open the dossier | Click anywhere → `/work/<slug>` | Hover/focus inversion | One link, name = project name | e2e pages |
 | History | Filter changes replace the entry | Back leaves `/work` | — | — | e2e redesign (`history.length`) |
 
