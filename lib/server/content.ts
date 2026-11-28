@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import { loadProjectDocs, loadSiteConfigDocs } from './contentSource';
 import { toPublicProjects, toPublicSiteConfig } from './publicDto';
+import { EXTERNAL_PROJECT_DOCS } from '@/lib/content/external';
 import {
   FALLBACK_SITE_CONTENT,
   mapProject,
@@ -45,7 +46,8 @@ const readSiteContent = unstable_cache(
 
 const readProjects = unstable_cache(
   async (): Promise<ProjectView[]> => {
-    const projects = toPublicProjects(await loadProjectDocs()).map(mapProject);
+    // Synced projects first, then client work without a public repository.
+    const projects = [...toPublicProjects(await loadProjectDocs()), ...EXTERNAL_PROJECT_DOCS].map(mapProject);
     // Guard against two projects producing the same slug, and nameless stubs.
     const seen = new Set<string>();
     return projects.filter((p) => p.slug && p.name && !seen.has(p.slug) && seen.add(p.slug));

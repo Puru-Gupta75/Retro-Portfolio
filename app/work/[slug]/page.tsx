@@ -66,11 +66,11 @@ export default async function CaseStudyPage({ params }: { params: Promise<Params
           <p className="prose-text md:text-lg">{project.summary}</p>
           <Availability project={project} />
           <div className="flex flex-wrap gap-3 pt-2">
-            {project.liveUrl && (
-              <ButtonLink href={project.liveUrl} variant="primary" external>
-                Live demo
+            {project.liveLinks.map((link, i) => (
+              <ButtonLink key={link.url} href={link.url} variant={i === 0 ? 'primary' : 'secondary'} external>
+                {project.liveLinks.length === 1 && !project.client ? 'Live demo' : link.label}
               </ButtonLink>
-            )}
+            ))}
             {project.repoUrl && (
               <ButtonLink href={project.repoUrl} external>
                 Source code

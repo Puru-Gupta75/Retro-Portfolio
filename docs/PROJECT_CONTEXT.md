@@ -109,7 +109,7 @@ Uptime is derived (`systemStore.getUptime()`); there is no global per-second sto
 | Route | Purpose | Main components | Data |
 |---|---|---|---|
 | `/` | System entry (name, role, CTAs, CRT portrait, binary-of-name backdrop), module tiles with real counts, selected work, repository activity (real last-update dates), experience, skills, contact strip (server component, ISR 300 s) | components/site/*, PersonJsonLd | lib/server/content.ts |
-| `/work` (was `/archive`, 308) | Repository: category filter and Grid / Timeline view (radio groups, URL `?cat=&view=`, result status); cards with ID, category, featured, stack, live/source availability | RepositoryExplorer, ProjectCard; lib/content/repository.ts | lib/server/content.ts |
+| `/work` (was `/archive`, 308) | Synced GitHub projects plus client work from `content/external-projects.json` (no repository; live links only). Repository: category filter and Grid / Timeline view (radio groups, URL `?cat=&view=`, result status); cards with ID, category, featured, stack, live/source availability | RepositoryExplorer, ProjectCard; lib/content/repository.ts | lib/server/content.ts |
 | `/work/[slug]` | Shareable case study: summary panel, links, features, architecture, technology, optional published case study, Dossier index (documented vs not written yet), prev/next | app/work/[slug]/page.tsx, opengraph-image | lib/server/content.ts |
 | `/about` (was `/profile`, 308) | Profile readout, résumé, experience timeline, skills Tree / Matrix (matrix marks only stack-listed skills), education, activities | SkillArchitecture; lib/content/skills.ts | lib/server/content.ts |
 | `/contact` (was `/uplink`, 308) | Visible email + copy, links, accessible form | ContactForm, CopyButton | POST /api/contact |

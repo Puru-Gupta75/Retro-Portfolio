@@ -4,6 +4,23 @@ Newest first. Record every significant change, decision, and the docs it affects
 
 ---
 
+## 2026-11-28 · Client work: Astrrra and N.K. Gold
+
+**Why:** the owner asked to show two client projects that have no public repository, linking only their live sites. N.K. Gold links to the current site for now; its description is revised when the multi-domain release ships.
+
+- **Data:** `content/external-projects.json` (loaded by `lib/content/external.ts`) holds client projects in the repository, not in Firestore, so the GitHub sync can never hide or overwrite them. Changes go through a reviewed pull request.
+- **Model:** `ProjectView` gains `client` and labelled `liveLinks` (unsafe links are dropped; a legacy `websiteUrl` becomes one "Live demo" link). `getProjects()` and `/api/projects` append the client projects after the synced ones, so the Work page, timeline, filters, skill matrix and command palette include them.
+- **Display:** a "Client work" badge; availability "Live site" or "Live: N sites" and "Source not public"; case studies list every live site as a labelled button. No repository links, repository IDs or build dates are shown for client work (owner's instruction).
+- **Content (owner-approved):**
+  - Astrrra: summary taken from the client's own showcase wording. Four live sites: corporate site, marketplace, customer account, operations workspace.
+  - N.K. Gold: stack and features taken from its live repository. One live site, www.nkgoldstrainers.com.
+- **Tests:**
+  - unit 73/73: the data file is complete, uses https links, has unique slugs, and has no repository fields or dates; plus live-link mapping;
+  - public e2e: the badge, live links, no source link, the API and the palette; counts updated for 5 fixture projects;
+  - real-content screenshots at 1440 and 390 px with no overflow.
+
+---
+
 ## 2026-11-28 · Project build dates for the Work timeline
 
 **Why:** the owner agreed to record when each project was built, so the timeline can show real history instead of last-push activity.
